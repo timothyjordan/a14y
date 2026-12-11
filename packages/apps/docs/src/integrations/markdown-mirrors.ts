@@ -50,6 +50,10 @@ export const HTML_DERIVED_PAGES: Record<string, string> = {
   // JSON snapshot automatically.
   research: 'research/index.html',
   'research/scorecard-evals': 'research/scorecard-evals/index.html',
+  'research/llms-txt-linking': 'research/llms-txt-linking/index.html',
+  'research/per-feature-ablation': 'research/per-feature-ablation/index.html',
+  'research/state-of-agent-readability': 'research/state-of-agent-readability/index.html',
+  'research/web': 'research/web/index.html',
   // The leaderboard, badge generator, and badge embed guide are
   // likewise data-driven / interactive `.astro` pages with no
   // markdown source. Deriving their mirrors from the rendered HTML
@@ -109,8 +113,7 @@ export function markdownMirrorsIntegration(): AstroIntegration {
         const lastUpdated = new Date().toISOString();
         const sitemapHref = '/sitemap.md';
 
-        const scorecard = listPublishedScorecards()[0]; // current = v0.2.0
-        const docVersion = scorecard?.version ?? '0.2.0';
+        const docVersion = getLatestScorecardVersion();
 
         // Index every check id pinned by ANY shipped or draft scorecard so
         // pages under `/scorecards/<v>/checks/<id>/` route to the source
@@ -494,7 +497,7 @@ export function renderShippedVersionsList(): string {
   if (!published.length) {
     lines.push('_No shipped scorecards yet._');
   } else {
-    const latestVersion = published[0]?.version;
+    const latestVersion = getLatestScorecardVersion();
     for (const card of published) {
       const isLatest = card.version === latestVersion;
       const label = `v${card.version}${isLatest ? ' (latest)' : ''}`;
