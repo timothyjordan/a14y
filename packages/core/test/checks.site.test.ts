@@ -14,6 +14,7 @@ import {
   robotsTxtAllowsLlmsTxt,
 } from '../src/checks/site/robotsTxt';
 import {
+  loadSitemapXml,
   sitemapXmlExists,
   sitemapXmlValid,
   sitemapXmlHasLastmod,
@@ -236,6 +237,72 @@ describe('site/sitemapXml', () => {
     const lastmod = await run(sitemapXmlHasLastmod, ctx);
     expect(lastmod.status).toBe('pass');
     expect(lastmod.message).toContain(`${N - 1} entries`);
+  });
+
+  it('skips off-origin and non-http(s) child sitemaps in a sitemapindex', async () => {
+    const indexBody = `<?xml version="1.0"?><sitemapindex>
+      <sitemap><loc>https://example.com/good.xml</loc></sitemap>
+      <sitemap><loc>https://evil.com/ssrf.xml</loc></sitemap>
+      <sitemap><loc>http://169.254.169.254/latest/meta-data</loc></sitemap>
+      <sitemap><loc>file:///etc/passwd</loc></sitemap>
+    </sitemapindex>`;
+    const baseCtx = makeSiteCtx(BASE, {
+      'https://example.com/sitemap.xml': { body: indexBody },
+      'https://example.com/good.xml': {
+        body: `<urlset><url><loc>https://example.com/p1</loc><lastmod>2026-01-01</lastmod></url></urlset>`,
+      },
+      'https://evil.com/ssrf.xml': {
+        body: `<urlset><url><loc>https://evil.com/pwn</loc><lastmod>2026-01-01</lastmod></url></urlset>`,
+      },
+    });
+    const fetchedUrls: string[] = [];
+    const ctx = {
+      ...baseCtx,
+      http: {
+        async fetch(url: string) {
+          fetchedUrls.push(url);
+          return baseCtx.http.fetch(url);
+        },
+        fetchPage: baseCtx.http.fetchPage,
+      },
+    };
+
+    const res = await loadSitemapXml(ctx);
+    expect(res.found).toBe(true);
+    expect(res.parsed).toBe(true);
+    expect(res.raw).toBeUndefined();
+    expect(res.urls).toEqual(['https://example.com/p1']);
+    expect(fetchedUrls).toEqual([
+      'https://example.com/sitemap.xml',
+      'https://example.com/good.xml',
+    ]);
+  });
+
+  it('caps total collected URL entries across child sitemaps', async () => {
+    // Two children with 30,000 URLs each -> 60,000 raw entries, capped at 50,000.
+    const makeChild = (prefix: string, count: number) => {
+      const parts = ['<urlset>'];
+      for (let i = 0; i < count; i++) {
+        parts.push(`<url><loc>https://example.com/${prefix}/${i}</loc></url>`);
+      }
+      parts.push('</urlset>');
+      return parts.join('');
+    };
+    const ctx = makeSiteCtx(BASE, {
+      'https://example.com/sitemap.xml': {
+        body: `<sitemapindex>
+          <sitemap><loc>https://example.com/c1.xml</loc></sitemap>
+          <sitemap><loc>https://example.com/c2.xml</loc></sitemap>
+        </sitemapindex>`,
+      },
+      'https://example.com/c1.xml': { body: makeChild('a', 30_000) },
+      'https://example.com/c2.xml': { body: makeChild('b', 30_000) },
+    });
+
+    const res = await loadSitemapXml(ctx);
+    expect(res.found).toBe(true);
+    expect(res.entries?.length).toBe(50_000);
+    expect(res.urls?.length).toBe(50_000);
   });
 });
 

@@ -5,15 +5,6 @@ import type { FetchedPage } from '../fetch/types';
 /** Markdown-shaped pathname (`.md` / `.mdx`). */
 const MARKDOWN_PATH_RE = /\.(md|mdx)(\?|$)/i;
 
-/**
- * Markdown fenced code block: lines opened by 3+ backticks or tildes, an
- * optional info string, then matched closing fence. Greedy across newlines.
- */
-const MD_FENCED_BLOCK_RE = /(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\2[ \t]*(?=\n|$)/g;
-
-/** Markdown inline code span: `` `code` `` or `` ``code`` ``. */
-const MD_INLINE_CODE_RE = /`+[^`\n]+`+/g;
-
 function looksLikeMarkdown(page: FetchedPage): boolean {
   const ct = (page.headers.get('content-type') ?? '').toLowerCase();
   if (ct.startsWith('text/markdown')) return true;
@@ -24,8 +15,110 @@ function looksLikeMarkdown(page: FetchedPage): boolean {
   }
 }
 
+/**
+ * Strip inline code spans (`` `...` `` or `` ``...`` ``) from a single line in
+ * strictly O(n) time so pathological backtick runs cannot trigger backtracking.
+ */
+function stripInlineCodeLine(line: string): string {
+  if (!line.includes('`')) return line;
+  const runs: Array<{ start: number; end: number; len: number }> = [];
+  const byLen = new Map<number, number[]>();
+  const n = line.length;
+  let i = 0;
+  while (i < n) {
+    if (line.charCodeAt(i) === 96) {
+      const start = i;
+      while (i < n && line.charCodeAt(i) === 96) i++;
+      const len = i - start;
+      const runIdx = runs.length;
+      runs.push({ start, end: i, len });
+      let list = byLen.get(len);
+      if (!list) {
+        list = [];
+        byLen.set(len, list);
+      }
+      list.push(runIdx);
+    } else {
+      i++;
+    }
+  }
+  if (runs.length < 2) return line;
+
+  const cursorByLen = new Map<number, number>();
+  let out = '';
+  let pos = 0;
+  for (let r = 0; r < runs.length; r++) {
+    const run = runs[r];
+    const list = byLen.get(run.len)!;
+    let c = cursorByLen.get(run.len) ?? 0;
+    while (c < list.length && list[c] <= r) c++;
+    cursorByLen.set(run.len, c);
+    if (c < list.length) {
+      const closeIdx = list[c];
+      out += line.slice(pos, run.start);
+      pos = runs[closeIdx].end;
+      r = closeIdx;
+    }
+  }
+  out += line.slice(pos);
+  return out;
+}
+
+/**
+ * Single-pass O(n) stripper for Markdown fenced code blocks (``` / ~~~) and
+ * inline code spans (`...`). Tracks open fence character and length (`>= 3`)
+ * line-by-line so unclosed fences never backtrack quadratically.
+ */
 function stripMarkdownExamples(body: string): string {
-  return body.replace(MD_FENCED_BLOCK_RE, '\n').replace(MD_INLINE_CODE_RE, '');
+  const lines = body.split('\n');
+  const kept: string[] = [];
+  let fenceChar: '`' | '~' | null = null;
+  let fenceLen = 0;
+
+  for (const rawLine of lines) {
+    const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+    // Allow up to 3 leading spaces per CommonMark fenced code block rules.
+    let i = 0;
+    while (i < line.length && i < 3 && line.charCodeAt(i) === 32) i++;
+
+    if (fenceChar === null) {
+      const ch = line[i];
+      if (ch === '`' || ch === '~') {
+        let j = i;
+        while (j < line.length && line[j] === ch) j++;
+        const runLen = j - i;
+        // Per CommonMark, backtick fence info strings cannot contain backticks.
+        if (runLen >= 3 && (ch === '~' || line.indexOf('`', j) === -1)) {
+          fenceChar = ch;
+          fenceLen = runLen;
+          continue;
+        }
+      }
+      kept.push(stripInlineCodeLine(rawLine));
+    } else {
+      if (line[i] === fenceChar) {
+        let j = i;
+        while (j < line.length && line[j] === fenceChar) j++;
+        if (j - i >= fenceLen) {
+          let onlyWs = true;
+          for (let k = j; k < line.length; k++) {
+            const c = line.charCodeAt(k);
+            if (c !== 32 && c !== 9) {
+              onlyWs = false;
+              break;
+            }
+          }
+          if (onlyWs) {
+            fenceChar = null;
+            fenceLen = 0;
+            continue;
+          }
+        }
+      }
+    }
+  }
+
+  return kept.join('\n');
 }
 
 /**

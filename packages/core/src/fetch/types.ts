@@ -52,6 +52,11 @@ export interface HttpFetchOptions {
    * worker. Defaults to the client-level `defaultTimeoutMs`.
    */
   timeoutMs?: number;
+  /**
+   * Maximum response body size in bytes to read before cancelling the stream
+   * and truncating. Defaults to the client-level `maxBodyBytes` (10 MB).
+   */
+  maxBodyBytes?: number;
 }
 
 export interface HttpResponse {

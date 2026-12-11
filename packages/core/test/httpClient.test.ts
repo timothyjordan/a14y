@@ -172,4 +172,102 @@ it('honours per-call timeoutMs override', async () => {
       client.fetch('https://stalled.example/', { timeoutMs: 20 }),
     ).rejects.toThrow(/exceeded 20ms timeout/);
   });
+
+  it('cancels the response body stream on HEAD requests', async () => {
+    const cancel = vi.fn(async () => {});
+    const mockResp = {
+      status: 200,
+      headers: new Headers(),
+      body: { cancel },
+      text: vi.fn(async () => 'should not be read'),
+    } as unknown as Response;
+    const { fake } = makeFakeFetch([{ url: 'https://example.com/h', response: mockResp }]);
+    const client = createHttpClient({ fetchImpl: fake });
+    const resp = await client.fetch('https://example.com/h', { method: 'HEAD' });
+    expect(resp.body).toBe('');
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(mockResp.text).not.toHaveBeenCalled();
+  });
+
+  it('cancels 3xx redirect bodies on normal hops, maxRedirects overflow, and invalid Location', async () => {
+    const hopCancel = vi.fn(async () => {});
+    const hopResp = {
+      status: 301,
+      headers: new Headers({ location: '/next' }),
+      body: { cancel: hopCancel },
+      text: vi.fn(async () => 'huge redirect body'),
+    } as unknown as Response;
+    const { fake: fakeNormal } = makeFakeFetch([
+      { url: 'https://example.com/start', response: hopResp },
+      { url: 'https://example.com/next', response: htmlResponse('ok') },
+    ]);
+    const clientNormal = createHttpClient({ fetchImpl: fakeNormal });
+    const res = await clientNormal.fetch('https://example.com/start');
+    expect(res.body).toBe('ok');
+    expect(hopCancel).toHaveBeenCalledTimes(1);
+    expect(hopResp.text).not.toHaveBeenCalled();
+
+    const overflowCancel = vi.fn(async () => {});
+    const overflowResp = {
+      status: 302,
+      headers: new Headers({ location: '/too-far' }),
+      body: { cancel: overflowCancel },
+    } as unknown as Response;
+    const { fake: fakeOverflow } = makeFakeFetch([
+      { url: 'https://example.com/a', response: overflowResp },
+    ]);
+    const clientOverflow = createHttpClient({ fetchImpl: fakeOverflow, defaultMaxRedirects: 0 });
+    await expect(clientOverflow.fetch('https://example.com/a')).rejects.toThrow(
+      /Too many redirects/,
+    );
+    expect(overflowCancel).toHaveBeenCalledTimes(1);
+
+    const invalidLocCancel = vi.fn(async () => {});
+    const invalidLocResp = {
+      status: 302,
+      headers: new Headers({ location: 'http://[invalid' }),
+      body: { cancel: invalidLocCancel },
+    } as unknown as Response;
+    const { fake: fakeInvalid } = makeFakeFetch([
+      { url: 'https://example.com/bad', response: invalidLocResp },
+    ]);
+    const clientInvalid = createHttpClient({ fetchImpl: fakeInvalid });
+    await expect(clientInvalid.fetch('https://example.com/bad')).rejects.toThrow();
+    expect(invalidLocCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('truncates streaming bodies exceeding maxBodyBytes and cancels the stream', async () => {
+    let streamCancelled = false;
+    let chunksPulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksPulled++;
+        controller.enqueue(new TextEncoder().encode('abcdefghij')); // 10 bytes per chunk
+      },
+      cancel() {
+        streamCancelled = true;
+      },
+    });
+    const { fake } = makeFakeFetch([
+      { url: 'https://example.com/big', response: new Response(stream, { status: 200 }) },
+    ]);
+    const client = createHttpClient({ fetchImpl: fake, maxBodyBytes: 25 });
+    const resp = await client.fetch('https://example.com/big');
+    expect(resp.body).toBe('abcdefghijabcdefghijabcde');
+    expect(streamCancelled).toBe(true);
+    expect(chunksPulled).toBeLessThanOrEqual(4);
+  });
+
+  it('falls back to response.text() when mock Response lacks body.getReader', async () => {
+    const mockResp = {
+      status: 200,
+      headers: new Headers({ 'content-type': 'text/plain' }),
+      body: null,
+      text: async () => '0123456789abcdef',
+    } as unknown as Response;
+    const { fake } = makeFakeFetch([{ url: 'https://example.com/mock', response: mockResp }]);
+    const client = createHttpClient({ fetchImpl: fake, maxBodyBytes: 10 });
+    const resp = await client.fetch('https://example.com/mock');
+    expect(resp.body).toBe('0123456789');
+  });
 });

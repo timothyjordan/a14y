@@ -22,6 +22,11 @@ const CHILD_SITEMAP_CONCURRENCY = 8;
  * checks remain meaningful on the sample.
  */
 const MAX_CHILD_SITEMAPS = 200;
+/**
+ * Defense-in-depth cap on total `<url><loc>` entries retained across a
+ * sitemap or sitemapindex so a pathological sitemap cannot exhaust memory.
+ */
+const MAX_TOTAL_URLS = 50_000;
 
 interface SitemapEntry {
   loc: string;
@@ -98,26 +103,42 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
     if (resp.status < 200 || resp.status >= 300) return { found: false };
     const parsed = parseSitemapBody(resp.body);
     if (!parsed.ok) {
-      return { found: true, url: resp.url, raw: resp.body, parsed: false };
+      return { found: true, url: resp.url, parsed: false };
     }
     if (parsed.kind === 'urlset') {
+      const entries = parsed.entries.slice(0, MAX_TOTAL_URLS);
       return {
         found: true,
         url: resp.url,
-        raw: resp.body,
         parsed: true,
         isIndex: false,
-        entries: parsed.entries,
-        urls: parsed.entries.map((e) => e.loc),
+        entries,
+        urls: entries.map((e) => e.loc),
       };
     }
-    // sitemapindex — follow children in parallel with bounded concurrency.
+    // sitemapindex — follow same-origin http(s) children in parallel with
+    // bounded concurrency. Rejecting off-origin / non-http(s) child locs
+    // prevents SSRF and cross-origin amplification via untrusted sitemaps.
     // The previous sequential loop hung audits on hosts whose child
     // sitemaps respond slowly (e.g. developers.google.com under our UA
     // takes ~24s per child × 40 children ≈ 16 minutes). With concurrency 8
     // and the per-request timeout from httpClient, the worst case is
     // bounded to roughly ceil(N/concurrency) × timeoutMs.
-    const childUrls = parsed.childSitemaps.slice(0, MAX_CHILD_SITEMAPS);
+    const baseHost = new URL(ctx.baseUrl).host;
+    const childUrls: string[] = [];
+    for (const rawChild of parsed.childSitemaps) {
+      if (childUrls.length >= MAX_CHILD_SITEMAPS) break;
+      let u: URL;
+      try {
+        u = new URL(rawChild, resp.url || ctx.baseUrl);
+      } catch {
+        continue;
+      }
+      if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.host !== baseHost) {
+        continue;
+      }
+      childUrls.push(u.toString());
+    }
     const queue = new ConcurrentQueue({ concurrency: CHILD_SITEMAP_CONCURRENCY });
     const allEntries: SitemapEntry[] = [];
     let visited = 0;
@@ -126,12 +147,16 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
     const tasks = childUrls.map((childUrl) =>
       queue.add(async () => {
         try {
+          if (allEntries.length >= MAX_TOTAL_URLS) return;
           const childResp = await ctx.http.fetch(childUrl);
           if (childResp.status >= 200 && childResp.status < 300) {
             const child = parseSitemapBody(childResp.body);
             if (child.ok && child.kind === 'urlset') {
               // Single-threaded JS — no lock needed.
-              for (const e of child.entries) allEntries.push(e);
+              for (const e of child.entries) {
+                if (allEntries.length >= MAX_TOTAL_URLS) break;
+                allEntries.push(e);
+              }
             }
           }
         } catch {
@@ -147,7 +172,6 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
     return {
       found: true,
       url: resp.url,
-      raw: resp.body,
       parsed: true,
       isIndex: true,
       entries: allEntries,

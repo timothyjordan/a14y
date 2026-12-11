@@ -39,16 +39,22 @@ export async function collectSeeds(ctx: SiteCheckContext): Promise<SeedCollectio
     wrap('sitemap-md', () => loadSitemapMd(ctx)),
   ]);
 
+  const baseHost = new URL(ctx.baseUrl).host;
   const urls = new Set<string>();
   const bySource = new Map<string, Set<DiscoverySource>>();
 
   const add = (raw: string, source: DiscoverySource) => {
-    let normalized: string;
+    let u: URL;
     try {
-      normalized = new URL(raw, ctx.baseUrl).toString();
+      u = new URL(raw, ctx.baseUrl);
     } catch {
       return;
     }
+    if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.host !== baseHost) {
+      return;
+    }
+    u.hash = '';
+    const normalized = u.toString();
     urls.add(normalized);
     let bucket = bySource.get(normalized);
     if (!bucket) {
