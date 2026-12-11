@@ -10,6 +10,7 @@ describe('check adoption helpers', () => {
     expect(themeForCheck('html.json-ld.breadcrumb')).toBe('Structured data');
     expect(themeForCheck('html.ssr-content')).toBe('Content structure');
     expect(themeForCheck('http.no-interstitial')).toBe('HTTP');
+    expect(themeForCheck('well-known.mcp')).toBe('Capabilities');
   });
   it('computes share-of-all and share-of-applicable', () => {
     const c = { checkId: 'x', name: 'X', scope: 'page' as const, applicable: 40, passing: 10 };

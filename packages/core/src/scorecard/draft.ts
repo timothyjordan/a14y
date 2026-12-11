@@ -83,5 +83,14 @@ export const SCORECARD_DRAFT: ScorecardManifest = {
     // in the follow-up implementation PR.
     'bot-policy.content-signals': '1.0.0',
     'bot-policy.granular-ai-bot-rules': '1.0.0',
+    // Capabilities: static /.well-known/ and RFC 8288 Link protocol discovery
+    // checks using tiered applicability (TJ-2237). Legacy ai-plugin.json is
+    // intentionally omitted. Spec PR: na-returning placeholders; detection
+    // ships in the follow-up implementation PR (TJ-2239).
+    'well-known.agent-skills': '1.0.0',
+    'well-known.mcp': '1.0.0',
+    'well-known.api-catalog': '1.0.0',
+    'well-known.oauth-protected-resource': '1.0.0',
+    'well-known.agent-card': '1.0.0',
   },
 };

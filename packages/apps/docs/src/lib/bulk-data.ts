@@ -146,6 +146,7 @@ export function bulkMeanScore(lb: BulkLeaderboard): number {
 /** Display theme per check-id prefix, in narrative order. */
 const THEME_RULES: Array<[RegExp, string]> = [
   [/^llms-txt\.|^robots-txt\.|^sitemap-|^agents-md\.|^discovery\.|^bot-policy\./, 'Discoverability'],
+  [/^well-known\./, 'Capabilities'],
   [/^markdown\./, 'Markdown mirror'],
   [/^html\.json-ld/, 'Structured data'],
   [/^html\.(headings|text-ratio|glossary|ssr-content)/, 'Content structure'],

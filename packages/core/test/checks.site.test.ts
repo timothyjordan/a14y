@@ -32,6 +32,14 @@ import {
   botPolicyContentSignals,
   botPolicyGranularAiBotRules,
 } from '../src/checks/site/botPolicy';
+import {
+  wellKnownAgentSkills,
+  wellKnownMcp,
+  wellKnownApiCatalog,
+  wellKnownOauthProtectedResource,
+  wellKnownAgentCard,
+} from '../src/checks/site/wellKnownCapabilities';
+import { getCheck } from '../src/scorecard/registry';
 import { DISCOVERY_INDEXED_KEY } from '../src/checks/page/discovery';
 
 const BASE = 'https://example.com';
@@ -868,4 +876,36 @@ describe('site/botPolicy (spec placeholders)', () => {
     expect(r.status).toBe('na');
     expect(r.message).toContain('spec placeholder');
   });
+});
+
+describe('site/wellKnownCapabilities (spec placeholders)', () => {
+  const specs: Array<{
+    spec: SiteCheckSpec;
+    id: string;
+    phase: 'before-pages' | 'after-pages';
+  }> = [
+    { spec: wellKnownAgentSkills, id: 'well-known.agent-skills', phase: 'after-pages' },
+    { spec: wellKnownMcp, id: 'well-known.mcp', phase: 'after-pages' },
+    { spec: wellKnownApiCatalog, id: 'well-known.api-catalog', phase: 'after-pages' },
+    {
+      spec: wellKnownOauthProtectedResource,
+      id: 'well-known.oauth-protected-resource',
+      phase: 'after-pages',
+    },
+    { spec: wellKnownAgentCard, id: 'well-known.agent-card', phase: 'before-pages' },
+  ];
+
+  for (const { spec, id, phase } of specs) {
+    it(`${id}: is registered under Capabilities with phase ${phase} and returns na`, async () => {
+      expect(spec.id).toBe(id);
+      expect(spec.scope).toBe('site');
+      expect(spec.group).toBe('Capabilities');
+      expect(getCheck(id)).toBe(spec);
+      expect(spec.implementations['1.0.0'].phase).toBe(phase);
+
+      const ctx = makeSiteCtx(BASE, {});
+      const result = await run(spec, ctx);
+      expect(result.status).toBe('na');
+    });
+  }
 });

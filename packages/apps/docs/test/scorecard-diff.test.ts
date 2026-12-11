@@ -102,6 +102,8 @@ describe('diffScorecards', () => {
     //     as a spec-PR addition.
     //   - TJ-2236 landed bot-policy.content-signals and
     //     bot-policy.granular-ai-bot-rules as spec-PR additions.
+    //   - TJ-2237 landed five well-known.* capability discoverability checks
+    //     as spec-PR additions.
     //   - The modified-date pair was bumped 1.0.0 → 1.1.0 to require
     //     the value to parse as the spec-defined date format.
     //   - The discovery-file existence trio (agents-md / llms-txt /
@@ -126,6 +128,11 @@ describe('diffScorecards', () => {
       'markdown.navigation-stripped',
       'markdown.size-reduction',
       'markdown.valid-markdown',
+      'well-known.agent-card',
+      'well-known.agent-skills',
+      'well-known.api-catalog',
+      'well-known.mcp',
+      'well-known.oauth-protected-resource',
     ]);
     expect(diff.removed).toEqual([]);
     expect(
@@ -177,6 +184,11 @@ describe('getDraftDiffEntries', () => {
       'sitemap-md.exists',
       'sitemap-md.has-structure',
       'sitemap-xml.has-lastmod',
+      'well-known.agent-card',
+      'well-known.agent-skills',
+      'well-known.api-catalog',
+      'well-known.mcp',
+      'well-known.oauth-protected-resource',
     ]);
   });
 
