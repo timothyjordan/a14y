@@ -27,7 +27,7 @@ The check runs once per site after pages have been fetched and inspects these di
 
 Every non-HTML 2xx response (soft-200 HTML shells and styled HTML 404 pages are treated as absent) must parse as a JSON object and satisfy its standard's required fields:
 
-- **RFC 9728** (`oauth-protected-resource` or `resource_metadata` target): must contain a non-empty string `resource` field (required by RFC 9728 Section 2). When `authorization_servers` is present, it should be a non-empty array of issuer URLs.
+- **RFC 9728** (`oauth-protected-resource` or `resource_metadata` target): must contain a non-empty string `resource` field (required by RFC 9728 Section 2). When `authorization_servers` is present, it should be a non-empty array of issuer URLs (a non-array or empty value is recorded as a diagnostic note in `details` without changing a `pass` status, since `authorization_servers` is optional in RFC 9728).
 - **RFC 8414** (`oauth-authorization-server`): must contain a non-empty string `issuer` field and at least one non-empty string endpoint (`authorization_endpoint`, `token_endpoint`, or `jwks_uri`).
 
 Outcomes:

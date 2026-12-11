@@ -60,13 +60,13 @@ Using exact runs from `a14y-internal/packages/research/data/v0.3.0-draft/runs/`,
 |---|---|---|---|---|---|---|
 | `agentsh` (dev-tool) | `100` (`44`) | `90` (`-10`) | `100` (`0`) | `98` (`-2`) | `98` (`-2`) | `100` (`0`) |
 | `algolia-docs` (docs) | `83` (`44`) | `75` (`-8`) | `83` (`0`) | `81` (`-2`) | `81` (`-2`) | `84` (`+1`) |
-| `vercel-docs` (docs) | `83` (`45`) | `75` (`-8`) | `83` (`0`) | `82` (`-1`) | `82` (`-1`) | `84` (`+1`) |
+| `vercel-docs` (docs/API) | `83` (`45`) | `75` (`-8`) | `83` (`0`) | `82` (`-1`) | `80` (`-3`)* | `82` (`-1`)* |
 | `cloudflare-docs` (docs/API) | `72` (`44`) | `65` (`-7`) | `72` (`0`) | `71` (`-1`) | `69` (`-3`)* | `71` (`-1`)* |
 | `stripe-docs` (docs/API) | `66` (`41`) | `59` (`-7`) | `66` (`0`) | `65` (`-1`) | `65` (`-1`) | `67` (`+1`) |
 | `react-dev` (docs) | `61` (`39`) | `54` (`-7`) | `61` (`0`) | `60` (`-1`) | `60` (`-1`) | `62` (`+1`) |
 | `astro` (docs) | `54` (`32`) | `46` (`-8`) | `54` (`0`) | `52` (`-2`) | `52` (`-2`) | `55` (`+1`) |
 
-*\*On `cloudflare-docs`, strict HTTP-API signals trigger `well-known.api-catalog` as applicable (`2` applicable checks until adopted: `agent-skills` and `api-catalog`). On `react-dev` and `astro`, strict HTTP-API gating excludes `/reference/` JS library pages so `well-known.api-catalog` stays `na`.*
+*\*On `vercel-docs` (`/docs/rest-api/...`) and `cloudflare-docs` (`/rest-api/`, `/openapi/`), strict HTTP-API signals trigger `well-known.api-catalog` as applicable (`2` applicable checks until adopted: `agent-skills` and `api-catalog`). On `react-dev` (`/reference/...`) and `astro` (`/guides/endpoints/`), strict HTTP-API gating excludes bare `/reference/` and non-API `/endpoints/` guide paths so `well-known.api-catalog` stays `na`.*
 
 #### Approved Design: Option D (Tiered Applicability in a `Capabilities` Group)
 
@@ -77,8 +77,8 @@ Keep all five named checks in a dedicated site-level **`Capabilities`** group, m
   - Mirrors `agents-md.exists` and `llms-txt.exists`.
   - Max impact on a non-adopting docs site: **`-1` to `-2` points**, immediately recoverable in one static file.
 - **Tier 2, Signal-Gated (`pass` / `fail` when signal present, `na` otherwise):**
-  - **`well-known.api-catalog`**: Applicable (`fail` if missing) when the site exhibits **strict HTTP-API signals** (host prefix `api.`, crawled URL matching `/endpoints`, `/swagger`, `/openapi`, `/rest-api`, `/graphql`, or `/api/v<n>`, any page linking to an OpenAPI/Swagger schema file, or an explicit `rel="api-catalog"` / `rel="service-desc"` link). Returns `na` on pure docs/content sites without HTTP API signals.
-    - *Empirical note:* `api.schema-link` uses a looser regex that includes `/reference/`, which fires on `90 / 323` leaderboard sites including JS library docs like `react-dev` (`/reference/react/...`) and `astro` (`/reference/configuration-reference/`). Excluding bare `/reference/` narrows the HTTP-API signal to `~23-30 / 323` sites (`~8-9%`) and avoids false-penalizing framework docs.
+  - **`well-known.api-catalog`**: Applicable (`fail` if missing) when the site exhibits **strict HTTP-API signals** (host prefix `api.`, crawled URL matching `/swagger`, `/openapi`, `/rest-api`, `/api/v<n>`, or `/api/endpoint(s)` / `/api/graphql`, any page linking to an explicit OpenAPI/Swagger description, or an explicit `rel="api-catalog"` / `rel="service-desc"` link). Returns `na` on pure docs/content sites without HTTP API signals.
+    - *Empirical note:* `api.schema-link` uses a looser regex that includes `/reference/`, which fires on `90 / 323` leaderboard sites including JS library docs like `react-dev` (`/reference/react/...`) and `astro` (`/reference/configuration-reference/`). Excluding bare `/reference/` and unscoped `/endpoints/` or `/graphql/` guide slugs narrows host/path triggers to `11 / 323` sites (`~3.4%`) across the `v0.3.0-draft` research crawl (plus sites linking directly to explicit OpenAPI/Swagger descriptions or declaring `rel="service-desc"` / `rel="api-catalog"`), avoiding false penalties on framework docs like `astro` (`/guides/endpoints/`) and `storybook` (`/addons/tag/graphql`).
   - **`well-known.oauth-protected-resource`**: Applicable (`fail` if no valid metadata can be fetched) when an OAuth bearer challenge is observed (`401` response with `WWW-Authenticate` containing `Bearer` or `resource_metadata="<url>"`, per RFC 9728 Section 5.1). Also evaluated (`pass` or `fail`) whenever `/.well-known/oauth-protected-resource` or `/.well-known/oauth-authorization-server` returns a non-HTML 2xx response. Discovered via those well-known paths and `WWW-Authenticate: Bearer resource_metadata="..."` only (no HTTP `Link` or HTML `<link>` discovery). Returns `na` otherwise, because unauthenticated docs sites (and unauthenticated public MCP servers like `isitagentready.com`) have no OAuth protected resource to advertise.
 - **Tier 3, Capability-Presence / Validity Gated (`pass` when valid, `fail` when present-but-malformed and no valid source exists, `na` when absent):**
   - **`well-known.mcp`**: Probes `/.well-known/mcp/server-card.json`, `/.well-known/mcp.json`, `/.well-known/mcp`, and HTTP `Link` / HTML `<link>` elements (`rel="mcp-server-card"` or `rel="mcp"`). Returns `na` when all well-known paths are absent or soft-200 HTML and no link advertises an MCP card. Returns `pass` if any source is valid (recording broken secondary sources in `details`), and `fail` only when no valid source exists and a non-HTML 2xx response or advertised link fails validation.
@@ -195,7 +195,7 @@ All five checks share these invariants, matching the `1.1.0` hardening landed in
 - **Strict HTTP-API applicability trigger (when absent):**
   - Site is considered an HTTP API host if ANY of the following hold:
     - Origin hostname starts with `api.` (for example, `api.example.com`)
-    - Any crawled URL pathname matches `/\/(endpoints?|swagger|openapi|rest-api|graphql|api\/v\d+)(?:\/|$)/i` (deliberately excludes bare `/reference/` to avoid false-triggering on JS/framework library docs)
+    - Any crawled URL pathname matches `/\/(swagger|openapi|rest-api|api\/v\d+|api\/(?:endpoints?|graphql))(?:\/|$)/i` (deliberately excludes bare `/reference/` and unscoped `/endpoints/` or `/graphql/` guide slugs so JS/framework library docs like Astro's `/guides/endpoints/` do not false-trigger)
     - Any crawled HTML page links to an explicit OpenAPI/Swagger description (URLs with `openapi` or `swagger` path segments or filenames such as `openapi.json`, `openapi.yaml`, `swagger.json`, `swagger.yaml`, or OpenAPI/Swagger media types such as `application/openapi+json` or `application/vnd.oai.openapi`) or declares a `Link`/`<link>` with `rel="service-desc"` or `rel="api-catalog"`. Bare `schema.json` links are excluded so framework and library JSON Schema configs stay `na`.
 - **Validation rules:**
   - HTTP 2xx, `!looksLikeHtml(body, contentType)`, valid JSON object.
@@ -222,7 +222,7 @@ All five checks share these invariants, matching the `1.1.0` hardening landed in
   3. Any `resource_metadata="<url>"` URI advertised in a `WWW-Authenticate: Bearer` header observed during the run (RFC 9728 Section 5.1).
 - **Validation rules:**
   - HTTP 2xx, `!looksLikeHtml(body, contentType)`, valid JSON object.
-  - For **RFC 9728** (`oauth-protected-resource` or `resource_metadata` target): must contain non-empty string `resource` (REQUIRED by RFC 9728 Section 2). Surface `authorization_servers` in `details` when present (and warn if `authorization_servers` is present as a non-array or empty array).
+  - For **RFC 9728** (`oauth-protected-resource` or `resource_metadata` target): must contain non-empty string `resource` (REQUIRED by RFC 9728 Section 2). Surface `authorization_servers` in `details` when present; if `authorization_servers` is present as a non-array or empty array, record a diagnostic note in `details` while keeping the check status `pass` (because RFC 9728 Section 2 defines `authorization_servers` as optional).
   - For **RFC 8414** (`oauth-authorization-server`): must contain non-empty string `issuer` AND at least one non-empty string endpoint (`authorization_endpoint`, `token_endpoint`, or `jwks_uri`).
 - **Outcomes:**
   - **Pass:** At least one discovery source (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, or an observed `WWW-Authenticate` `resource_metadata` URI) returns valid RFC 9728 or RFC 8414 metadata JSON. Any broken or malformed secondary sources are recorded in `details` and do not override a valid source.

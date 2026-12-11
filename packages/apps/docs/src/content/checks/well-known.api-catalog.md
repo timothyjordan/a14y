@@ -29,7 +29,7 @@ When a non-HTML 2xx response is found, it must parse as a JSON object containing
 When no catalog is present, the check looks for strict HTTP-API signals on the site. A site is treated as an HTTP API host if any of the following hold:
 
 - The origin hostname starts with `api.` (for example, `api.example.com`).
-- Any crawled URL pathname matches `/endpoints`, `/endpoint`, `/swagger`, `/openapi`, `/rest-api`, `/graphql`, or `/api/v<n>` (bare `/reference/` paths are excluded so JS and framework library docs do not false-trigger).
+- Any crawled URL pathname matches `/swagger`, `/openapi`, `/rest-api`, `/api/v<n>`, `/api/endpoint`, `/api/endpoints`, or `/api/graphql` (bare `/reference/` and unscoped `/endpoints/` or `/graphql/` guide paths are excluded so JS and framework library docs do not false-trigger).
 - Any crawled HTML page links to an explicit OpenAPI or Swagger description (URLs with `openapi` or `swagger` path segments or filenames such as `openapi.json`, `openapi.yaml`, `swagger.json`, `swagger.yaml`, or OpenAPI/Swagger media types such as `application/openapi+json` or `application/vnd.oai.openapi`) or declares a `Link` / `<link>` with `rel="service-desc"` or `rel="api-catalog"` (bare `schema.json` links are excluded so framework and library JSON Schema configs stay N/A).
 
 Outcomes:
