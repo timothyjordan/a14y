@@ -21,22 +21,26 @@ The check runs once per site, after every page has been fetched. For each crawle
 
 ## How to implement it
 
-Pick one canonical URL per piece of content and point every duplicate at it with `<link rel="canonical">`. Common sources of duplicates: trailing-slash vs non-trailing-slash, `http` vs `https`, `www` vs apex, tracking query strings, and printer-friendly variants. Redirect or canonicalize them to a single address, and list only that address in your sitemap and llms.txt.
+Pick one canonical URL per piece of content and serve it as the only live HTTP `200` address for that page. Common sources of duplicates include trailing-slash vs non-trailing-slash paths, `http` vs `https`, `www` vs apex domains, tracking query strings, and printer-friendly variants. Remove duplicate URLs from your sitemap, `llms.txt`, and internal links, and HTTP `301`-redirect duplicate variants to the single canonical URL instead of serving both with HTTP `200`.
 
 ### Pass
 
 ```html
-<!-- https://example.com/docs/install/ -->
+<!-- https://example.com/docs/install/ (200 OK) -->
 <link rel="canonical" href="https://example.com/docs/install/">
+<!-- https://example.com/docs/install → 301 Redirect to https://example.com/docs/install/ -->
 ```
 
-No other announced URL declares this canonical.
+Only one crawled URL serves the page and declares this canonical.
 
 ### Fail
 
 ```html
-<!-- https://example.com/docs/install and https://example.com/docs/install/?ref=nav -->
-<!-- both return 200 with their own self-referential canonical -->
+<!-- https://example.com/docs/install/ (200 OK) -->
+<link rel="canonical" href="https://example.com/docs/install/">
+
+<!-- https://example.com/docs/install/?ref=nav (200 OK) -->
+<link rel="canonical" href="https://example.com/docs/install/">
 ```
 
-Two announced URLs serve the same page, so an agent reads it twice.
+Two crawled URLs both return HTTP `200` and point to the same `<link rel="canonical">`, so an agent fetches the same page twice.

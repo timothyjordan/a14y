@@ -104,11 +104,11 @@ npx -y a14y check <URL> \
 - Add `--scorecard <version>` only if the user asked to pin it.
 - Capture stdout — that's the markdown prompt you'll digest in the next step.
 
-To get the numeric score for tracking, run the same command again with `--output json` and read `result.score`:
+To get the numeric score for tracking, run the same command again with `--output json` and read `result.summary.score`:
 
 ```bash
 npx -y a14y check <URL> --mode site --output json | node -e \
-  'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log(j.score)})'
+  'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log(j.summary.score)})'
 ```
 
 (Or parse the score from the agent-prompt output's "Snapshot" header — both work.)
@@ -149,14 +149,14 @@ Then route the plan via the host agent's plan-approval mechanism, and end the me
 ### Proposed fixes — uncheck any you want me to skip, then reply "go"
 
 #### `src/layouts/BaseLayout.astro`
-- [x] **Add a glossary link to the footer.** Resolves `agents-md.glossary-link` (4 pages affected). Must visually match existing footer links — see "Match the site's design" below.
-- [x] **Wrap the page body in a `<main>` landmark.** Resolves `html.landmarks` (12 pages).
+- [x] **Add a glossary link to the footer.** Resolves `html.glossary-link` (4 pages affected). Must visually match existing footer links — see "Match the site's design" below.
+- [x] **Add `<link rel="canonical">` to `<head>`.** Resolves `html.canonical-link` (12 pages).
 
 #### `public/AGENTS.md`
 - [x] **Add an "## a14y configuration" section.** Resolves `agents-md.has-min-sections` (site-level).
 
 #### `src/pages/scorecards/[version].astro`
-- [ ] **Add ≥3 `<h2>`s to every scorecard page.** Resolves `html.heading-depth` (8 pages). *Skipped by default — many sites prefer a single-section landing.*
+- [ ] **Add ≥3 `<h2>`s to every scorecard page.** Resolves `html.headings` (8 pages). *Skipped by default — many sites prefer a single-section landing.*
 
 Edit the checklist (uncheck anything you want me to skip) and reply "go".
 ```
@@ -277,8 +277,8 @@ Once live, **immediately** in the same turn:
 
    ```
    Score: 87 → 92 (+5)
-   Resolved: agents-md.has-min-sections, llms-txt.is-markdown
-   Still failing: html.lang-attr (3 pages), code.language-tags (12 pages)
+   Resolved: agents-md.has-min-sections, llms-txt.content-type
+   Still failing: html.lang-attribute (3 pages), code.language-tags (12 pages)
    ```
 
    **If the delta is positive** (`new > old`), follow that block with a celebratory share-ready summary the user can copy verbatim to X, LinkedIn, or Bluesky. Use this exact format, substituting the new score, the prior score, the audited hostname, the scorecard version, and the passed/applicable counts:

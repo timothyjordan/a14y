@@ -16,7 +16,9 @@ references:
 
 ## How the check decides
 
-The check sends a `GET` request to `/llms.txt`, then to `/.well-known/llms.txt`, then to `/docs/llms.txt`. If any of those return a 2xx response it passes. If none do, it falls back to the same paths under `llms-full.txt` (the long-form variant). If still nothing answers, the check fails.
+The check sends a `GET` request to `/llms.txt`, then to `/.well-known/llms.txt`, then to `/docs/llms.txt`. If any of those return a 2xx response it stops there; if none do, it falls back to the same paths under `llms-full.txt` (the long-form variant). If still nothing answers with 2xx, the check fails.
+
+In scorecard `v0.3.0-draft` (implementation `1.1.0`), soft-200 HTML responses — such as SPA fallback shells or HTML error pages served with status 200 — fail the check rather than passing.
 
 ## How to implement it
 
