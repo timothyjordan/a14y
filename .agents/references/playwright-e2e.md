@@ -4,7 +4,7 @@ Cover user-observable browser workflows with deterministic Playwright end-to-end
 
 ## Running E2E suites
 
-1. Run `npx playwright test` and confirm passing output before committing UI or user-flow changes.
+1. Run `npm run test:e2e --workspace @a14y/docs` and confirm passing output before committing UI or user-flow changes.
 2. Keep each test independent so specs pass regardless of execution order or parallelism.
 
 ## Selector and accessibility stability

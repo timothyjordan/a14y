@@ -32,7 +32,7 @@ Machine-readable invariants for coding agents working in this monorepo. See [CON
 
 4. **Verification oracle:** Verify against written specs as a black-box oracle rather than mirroring implementation details. Cover user-facing UI flows with Playwright E2E tests (see `.agents/references/playwright-e2e.md`).
 
-5. **Pre-commit checks:** Run `npm test` and confirm green output before committing.
+5. **Pre-commit checks:** Run `npm test`, `npm run test:e2e --workspace @a14y/docs` and confirm green output before committing.
 
 6. **Commit and push cadence:** Commit atomically after each completed plan task; push the feature branch once all planned tasks and local checks pass.
 
