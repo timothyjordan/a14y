@@ -43,17 +43,23 @@ async function cancelBody(response: Response): Promise<void> {
   await response.body?.cancel().catch(() => {});
 }
 
-async function readCappedBody(response: Response, maxBytes: number): Promise<string> {
+async function readCappedBody(
+  response: Response,
+  maxBytes: number,
+): Promise<{ body: string; truncated: boolean }> {
   const body = response.body;
   if (!body || typeof body.getReader !== 'function') {
     const text = await response.text();
     const encoded = new TextEncoder().encode(text);
     if (encoded.byteLength > maxBytes) {
-      return new TextDecoder('utf-8', { fatal: false }).decode(
-        encoded.subarray(0, maxBytes),
-      );
+      return {
+        body: new TextDecoder('utf-8', { fatal: false }).decode(
+          encoded.subarray(0, maxBytes),
+        ),
+        truncated: true,
+      };
     }
-    return text;
+    return { body: text, truncated: false };
   }
 
   const reader = body.getReader();
@@ -76,7 +82,7 @@ async function readCappedBody(response: Response, maxBytes: number): Promise<str
           if (tail) chunks.push(tail);
         }
         await reader.cancel().catch(() => {});
-        return chunks.join('');
+        return { body: chunks.join(''), truncated: true };
       }
 
       chunks.push(decoder.decode(value, { stream: true }));
@@ -84,7 +90,7 @@ async function readCappedBody(response: Response, maxBytes: number): Promise<str
     }
     const tail = decoder.decode();
     if (tail) chunks.push(tail);
-    return chunks.join('');
+    return { body: chunks.join(''), truncated: false };
   } finally {
     try {
       reader.releaseLock();
@@ -164,7 +170,7 @@ export function createHttpClient(opts: CreateHttpClientOptions = {}): HttpClient
           };
         }
 
-        const body = await readCappedBody(response, maxBodyBytes);
+        const { body, truncated } = await readCappedBody(response, maxBodyBytes);
 
         return {
           url: currentUrl,
@@ -173,6 +179,7 @@ export function createHttpClient(opts: CreateHttpClientOptions = {}): HttpClient
           headers: response.headers,
           body,
           redirectChain,
+          ...(truncated ? { truncated: true } : {}),
         };
       } catch (e) {
         if (ac.signal.aborted) {
@@ -212,6 +219,7 @@ export function makeFetchedPage(resp: HttpResponse): FetchedPage {
     headers: resp.headers,
     body: resp.body,
     redirectChain: resp.redirectChain,
+    ...(resp.truncated ? { truncated: true } : {}),
     get $(): CheerioAPI {
       // Cheerio is happy with an empty string; non-HTML responses just
       // produce a $ that finds nothing, which is fine for non-HTML checks.

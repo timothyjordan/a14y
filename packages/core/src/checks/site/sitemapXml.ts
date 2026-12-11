@@ -27,6 +27,12 @@ const MAX_CHILD_SITEMAPS = 200;
  * sitemap or sitemapindex so a pathological sitemap cannot exhaust memory.
  */
 const MAX_TOTAL_URLS = 50_000;
+/**
+ * Maximum uncompressed sitemap size allowed by the sitemaps.org protocol
+ * (50 MB). Passed via `maxBodyBytes` so valid 50k-entry sitemaps aren't
+ * truncated by the HTTP client's 10 MB default.
+ */
+const MAX_SITEMAP_BODY_BYTES = 50 * 1024 * 1024;
 
 interface SitemapEntry {
   loc: string;
@@ -99,7 +105,7 @@ function parseSitemapBody(body: string): ParsedSitemap {
 
 async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<SitemapXmlResource> {
   try {
-    const resp = await ctx.http.fetch(url);
+    const resp = await ctx.http.fetch(url, { maxBodyBytes: MAX_SITEMAP_BODY_BYTES });
     if (resp.status < 200 || resp.status >= 300) return { found: false };
     const parsed = parseSitemapBody(resp.body);
     if (!parsed.ok) {
@@ -124,7 +130,17 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
     // takes ~24s per child × 40 children ≈ 16 minutes). With concurrency 8
     // and the per-request timeout from httpClient, the worst case is
     // bounded to roughly ceil(N/concurrency) × timeoutMs.
-    const baseHost = new URL(ctx.baseUrl).host;
+    const allowedHosts = new Set<string>([new URL(ctx.baseUrl).host]);
+    if (resp.url) {
+      try {
+        const finalUrl = new URL(resp.url);
+        if (finalUrl.protocol === 'http:' || finalUrl.protocol === 'https:') {
+          allowedHosts.add(finalUrl.host);
+        }
+      } catch {
+        // Ignore malformed resp.url; baseUrl host remains allowed.
+      }
+    }
     const childUrls: string[] = [];
     for (const rawChild of parsed.childSitemaps) {
       if (childUrls.length >= MAX_CHILD_SITEMAPS) break;
@@ -134,7 +150,7 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
       } catch {
         continue;
       }
-      if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.host !== baseHost) {
+      if ((u.protocol !== 'http:' && u.protocol !== 'https:') || !allowedHosts.has(u.host)) {
         continue;
       }
       childUrls.push(u.toString());
@@ -148,7 +164,9 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
       queue.add(async () => {
         try {
           if (allEntries.length >= MAX_TOTAL_URLS) return;
-          const childResp = await ctx.http.fetch(childUrl);
+          const childResp = await ctx.http.fetch(childUrl, {
+            maxBodyBytes: MAX_SITEMAP_BODY_BYTES,
+          });
           if (childResp.status >= 200 && childResp.status < 300) {
             const child = parseSitemapBody(childResp.body);
             if (child.ok && child.kind === 'urlset') {

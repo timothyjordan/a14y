@@ -236,7 +236,7 @@ it('honours per-call timeoutMs override', async () => {
     expect(invalidLocCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('truncates streaming bodies exceeding maxBodyBytes and cancels the stream', async () => {
+  it('truncates streaming bodies exceeding maxBodyBytes, marks truncated, and cancels the stream', async () => {
     let streamCancelled = false;
     let chunksPulled = 0;
     const stream = new ReadableStream<Uint8Array>({
@@ -254,20 +254,74 @@ it('honours per-call timeoutMs override', async () => {
     const client = createHttpClient({ fetchImpl: fake, maxBodyBytes: 25 });
     const resp = await client.fetch('https://example.com/big');
     expect(resp.body).toBe('abcdefghijabcdefghijabcde');
+    expect(resp.truncated).toBe(true);
     expect(streamCancelled).toBe(true);
     expect(chunksPulled).toBeLessThanOrEqual(4);
   });
 
+  it('does not set truncated when streaming body fits within or equals maxBodyBytes', async () => {
+    const exactStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('0123456789'));
+        controller.close();
+      },
+    });
+    const { fake } = makeFakeFetch([
+      { url: 'https://example.com/exact', response: new Response(exactStream, { status: 200 }) },
+      { url: 'https://example.com/small', response: htmlResponse('ok') },
+    ]);
+    const client = createHttpClient({ fetchImpl: fake, maxBodyBytes: 10 });
+
+    const exact = await client.fetch('https://example.com/exact');
+    expect(exact.body).toBe('0123456789');
+    expect(exact.truncated).toBeUndefined();
+
+    const small = await client.fetch('https://example.com/small');
+    expect(small.body).toBe('ok');
+    expect(small.truncated).toBeUndefined();
+  });
+
+  it('honours per-call maxBodyBytes override and forwards truncated onto FetchedPage', async () => {
+    const { fake } = makeFakeFetch([
+      { url: 'https://example.com/override', response: htmlResponse('0123456789abcdef') },
+      { url: 'https://example.com/capped', response: htmlResponse('0123456789abcdef') },
+    ]);
+    const client = createHttpClient({ fetchImpl: fake, maxBodyBytes: 8 });
+
+    const full = await client.fetch('https://example.com/override', { maxBodyBytes: 32 });
+    expect(full.body).toBe('0123456789abcdef');
+    expect(full.truncated).toBeUndefined();
+
+    const cappedPage = await client.fetchPage('https://example.com/capped');
+    expect(cappedPage.body).toBe('01234567');
+    expect(cappedPage.truncated).toBe(true);
+  });
+
   it('falls back to response.text() when mock Response lacks body.getReader', async () => {
-    const mockResp = {
+    const mockOversized = {
       status: 200,
       headers: new Headers({ 'content-type': 'text/plain' }),
       body: null,
       text: async () => '0123456789abcdef',
     } as unknown as Response;
-    const { fake } = makeFakeFetch([{ url: 'https://example.com/mock', response: mockResp }]);
+    const mockExact = {
+      status: 200,
+      headers: new Headers({ 'content-type': 'text/plain' }),
+      body: null,
+      text: async () => '0123456789',
+    } as unknown as Response;
+    const { fake } = makeFakeFetch([
+      { url: 'https://example.com/mock-over', response: mockOversized },
+      { url: 'https://example.com/mock-exact', response: mockExact },
+    ]);
     const client = createHttpClient({ fetchImpl: fake, maxBodyBytes: 10 });
-    const resp = await client.fetch('https://example.com/mock');
-    expect(resp.body).toBe('0123456789');
+
+    const over = await client.fetch('https://example.com/mock-over');
+    expect(over.body).toBe('0123456789');
+    expect(over.truncated).toBe(true);
+
+    const exact = await client.fetch('https://example.com/mock-exact');
+    expect(exact.body).toBe('0123456789');
+    expect(exact.truncated).toBeUndefined();
   });
 });

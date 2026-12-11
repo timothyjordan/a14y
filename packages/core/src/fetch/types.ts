@@ -39,6 +39,10 @@ export interface FetchedPage {
    * Length 0 means no redirects; length N means N hops.
    */
   redirectChain: string[];
+  /**
+   * True when the response body exceeded `maxBodyBytes` and was truncated.
+   */
+  truncated?: boolean;
 }
 
 export interface HttpFetchOptions {
@@ -66,6 +70,10 @@ export interface HttpResponse {
   headers: Headers;
   body: string;
   redirectChain: string[];
+  /**
+   * True when the response body exceeded `maxBodyBytes` and was truncated.
+   */
+  truncated?: boolean;
 }
 
 /**

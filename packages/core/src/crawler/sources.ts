@@ -39,18 +39,46 @@ export async function collectSeeds(ctx: SiteCheckContext): Promise<SeedCollectio
     wrap('sitemap-md', () => loadSitemapMd(ctx)),
   ]);
 
-  const baseHost = new URL(ctx.baseUrl).host;
+  const allowedHosts = new Set<string>([new URL(ctx.baseUrl).host]);
+  const addAllowedHost = (rawUrl: string | undefined) => {
+    if (!rawUrl) return;
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        allowedHosts.add(parsed.host);
+      }
+    } catch {
+      // Ignore malformed discovery URLs; baseUrl host remains allowed.
+    }
+  };
+  if (xml.found) addAllowedHost(xml.url);
+  if (llms.found) addAllowedHost(llms.url);
+  if (md.found) addAllowedHost(md.url);
+
+  const safeResolveBase = (rawUrl: string | undefined): string => {
+    if (!rawUrl) return ctx.baseUrl;
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.toString();
+      }
+    } catch {
+      // Fall back to ctx.baseUrl.
+    }
+    return ctx.baseUrl;
+  };
+
   const urls = new Set<string>();
   const bySource = new Map<string, Set<DiscoverySource>>();
 
-  const add = (raw: string, source: DiscoverySource) => {
+  const add = (raw: string, source: DiscoverySource, resolveBase: string) => {
     let u: URL;
     try {
-      u = new URL(raw, ctx.baseUrl);
+      u = new URL(raw, resolveBase);
     } catch {
       return;
     }
-    if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.host !== baseHost) {
+    if ((u.protocol !== 'http:' && u.protocol !== 'https:') || !allowedHosts.has(u.host)) {
       return;
     }
     u.hash = '';
@@ -65,15 +93,18 @@ export async function collectSeeds(ctx: SiteCheckContext): Promise<SeedCollectio
   };
 
   if (xml.found && xml.urls) {
-    for (const u of xml.urls) add(u, 'sitemap-xml');
+    const xmlBase = safeResolveBase(xml.url);
+    for (const u of xml.urls) add(u, 'sitemap-xml', xmlBase);
   }
   if (llms.found && llms.links) {
-    for (const u of llms.links) add(u, 'llms-txt');
+    const llmsBase = safeResolveBase(llms.url);
+    for (const u of llms.links) add(u, 'llms-txt', llmsBase);
   }
   if (md.found && md.body) {
+    const mdBase = safeResolveBase(md.url);
     const linkRe = /\[[^\]]+\]\(([^)\s]+)/g;
     let m: RegExpExecArray | null;
-    while ((m = linkRe.exec(md.body)) !== null) add(m[1], 'sitemap-md');
+    while ((m = linkRe.exec(md.body)) !== null) add(m[1], 'sitemap-md', mdBase);
   }
 
   return { urls, bySource };

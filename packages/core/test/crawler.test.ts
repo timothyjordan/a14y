@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeHttpClient, type FakeRoute } from './_helpers';
+import { createHttpClient } from '../src/fetch/httpClient';
 import { crawlSite, crawlSiteToArray } from '../src/crawler';
 import { collectSeeds } from '../src/crawler/sources';
 import { extractSameOriginLinks } from '../src/crawler/linkExtract';
@@ -82,6 +83,74 @@ describe('crawler/sources', () => {
     ]);
     expect(seeds.bySource.get('https://example.com/ok')).toEqual(
       new Set(['sitemap-xml', 'llms-txt']),
+    );
+  });
+
+  it('allows redirected apex -> www hosts for child sitemaps and seeds while still rejecting third-party hosts', async () => {
+    const fetchImpl = async (url: string): Promise<Response> => {
+      switch (url) {
+        case 'https://example.com/sitemap.xml':
+          return new Response(null, {
+            status: 301,
+            headers: { location: 'https://www.example.com/sitemap.xml' },
+          });
+        case 'https://www.example.com/sitemap.xml':
+          return new Response(
+            `<sitemapindex>
+              <sitemap><loc>https://www.example.com/sitemap-pages.xml</loc></sitemap>
+              <sitemap><loc>https://evil.example/sitemap-evil.xml</loc></sitemap>
+            </sitemapindex>`,
+            { status: 200, headers: { 'content-type': 'application/xml' } },
+          );
+        case 'https://www.example.com/sitemap-pages.xml':
+          return new Response(
+            `<urlset>
+              <url><loc>https://www.example.com/docs/start#intro</loc></url>
+              <url><loc>https://evil.example/phish</loc></url>
+              <url><loc>javascript:alert(1)</loc></url>
+            </urlset>`,
+            { status: 200, headers: { 'content-type': 'application/xml' } },
+          );
+        case 'https://example.com/llms.txt':
+          return new Response(null, {
+            status: 301,
+            headers: { location: 'https://www.example.com/llms.txt' },
+          });
+        case 'https://www.example.com/llms.txt':
+          return new Response(
+            [
+              '[Guide](https://www.example.com/guide.md)',
+              '[Relative](/rel.md)',
+              '[Evil](https://evil.example/doc.md)',
+            ].join('\n'),
+            { status: 200, headers: { 'content-type': 'text/plain' } },
+          );
+        default:
+          return new Response('', { status: 404 });
+      }
+    };
+
+    const ctx: SiteCheckContext = {
+      scope: 'site',
+      baseUrl: BASE,
+      http: createHttpClient({ fetchImpl }),
+      shared: new Map(),
+    };
+
+    const seeds = await collectSeeds(ctx);
+    expect([...seeds.urls].sort()).toEqual([
+      'https://www.example.com/docs/start',
+      'https://www.example.com/guide.md',
+      'https://www.example.com/rel.md',
+    ]);
+    expect(seeds.bySource.get('https://www.example.com/docs/start')).toEqual(
+      new Set(['sitemap-xml']),
+    );
+    expect(seeds.bySource.get('https://www.example.com/guide.md')).toEqual(
+      new Set(['llms-txt']),
+    );
+    expect(seeds.bySource.get('https://www.example.com/rel.md')).toEqual(
+      new Set(['llms-txt']),
     );
   });
 });

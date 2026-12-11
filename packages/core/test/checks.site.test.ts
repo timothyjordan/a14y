@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { makeSiteCtx } from './_helpers';
-import type { SiteCheckSpec } from '../src/scorecard/types';
+import { createHttpClient } from '../src/fetch/httpClient';
+import type { HttpFetchOptions } from '../src/fetch/types';
+import type { SiteCheckContext, SiteCheckSpec } from '../src/scorecard/types';
 
 import {
   llmsTxtExists,
@@ -303,6 +305,88 @@ describe('site/sitemapXml', () => {
     expect(res.found).toBe(true);
     expect(res.entries?.length).toBe(50_000);
     expect(res.urls?.length).toBe(50_000);
+  });
+
+  it('follows child sitemaps on the redirected host (apex -> www) while still rejecting third-party hosts', async () => {
+    const indexBody = `<?xml version="1.0"?><sitemapindex>
+      <sitemap><loc>https://www.example.com/sitemap-posts.xml</loc></sitemap>
+      <sitemap><loc>https://evil.example/ssrf.xml</loc></sitemap>
+      <sitemap><loc>file:///etc/passwd</loc></sitemap>
+    </sitemapindex>`;
+    const childBody = `<?xml version="1.0"?><urlset>
+      <url><loc>https://www.example.com/post-1</loc><lastmod>2026-01-01</lastmod></url>
+    </urlset>`;
+
+    const fetchedUrls: string[] = [];
+    const fetchImpl = async (url: string): Promise<Response> => {
+      fetchedUrls.push(url);
+      if (url === 'https://example.com/sitemap.xml') {
+        return new Response(null, {
+          status: 301,
+          headers: { location: 'https://www.example.com/sitemap.xml' },
+        });
+      }
+      if (url === 'https://www.example.com/sitemap.xml') {
+        return new Response(indexBody, {
+          status: 200,
+          headers: { 'content-type': 'application/xml' },
+        });
+      }
+      if (url === 'https://www.example.com/sitemap-posts.xml') {
+        return new Response(childBody, {
+          status: 200,
+          headers: { 'content-type': 'application/xml' },
+        });
+      }
+      return new Response('', { status: 404 });
+    };
+
+    const ctx: SiteCheckContext = {
+      scope: 'site',
+      baseUrl: BASE,
+      http: createHttpClient({ fetchImpl }),
+      shared: new Map(),
+    };
+
+    const res = await loadSitemapXml(ctx);
+    expect(res.found).toBe(true);
+    expect(res.parsed).toBe(true);
+    expect(res.url).toBe('https://www.example.com/sitemap.xml');
+    expect(res.urls).toEqual(['https://www.example.com/post-1']);
+    expect(fetchedUrls).toEqual([
+      'https://example.com/sitemap.xml',
+      'https://www.example.com/sitemap.xml',
+      'https://www.example.com/sitemap-posts.xml',
+    ]);
+  });
+
+  it('requests sitemaps and child sitemaps with the 50 MB protocol maxBodyBytes cap', async () => {
+    const baseCtx = makeSiteCtx(BASE, {
+      'https://example.com/sitemap.xml': {
+        body: `<sitemapindex><sitemap><loc>https://example.com/child.xml</loc></sitemap></sitemapindex>`,
+      },
+      'https://example.com/child.xml': {
+        body: `<urlset><url><loc>https://example.com/a</loc></url></urlset>`,
+      },
+    });
+    const calls: Array<{ url: string; options?: HttpFetchOptions }> = [];
+    const ctx: SiteCheckContext = {
+      ...baseCtx,
+      http: {
+        async fetch(url: string, options?: HttpFetchOptions) {
+          calls.push({ url, options });
+          return baseCtx.http.fetch(url, options);
+        },
+        fetchPage: baseCtx.http.fetchPage,
+      },
+    };
+
+    const res = await loadSitemapXml(ctx);
+    expect(res.found).toBe(true);
+    expect(calls).toEqual([
+      { url: 'https://example.com/sitemap.xml', options: { maxBodyBytes: 50 * 1024 * 1024 } },
+      { url: 'https://example.com/child.xml', options: { maxBodyBytes: 50 * 1024 * 1024 } },
+    ]);
   });
 });
 
