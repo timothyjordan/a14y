@@ -7,6 +7,7 @@ import {
 } from './config.js';
 import type { RateLimiter } from './rate-limit.js';
 import {
+  isBlockedHostError,
   isIpLiteral,
   isPrivateOrLoopbackIp,
   normalizeHostname,
@@ -14,7 +15,9 @@ import {
 } from './validate.js';
 
 export interface ProxyDeps {
-  /** Override the upstream fetch (tests). Defaults to global fetch. */
+  /** Override the upstream fetch. Wired to `pinnedFetch` by `server.ts` in
+   *  production so DNS is re-validated at socket-connect time (no TOCTOU);
+   *  defaults to global `fetch` here for direct unit tests. */
   fetchImpl?: typeof fetch;
   /** Optional per-IP limiter. When omitted, no limiting is applied. */
   rateLimiter?: RateLimiter;
@@ -125,7 +128,10 @@ export async function handleProxy(request: Request, deps: ProxyDeps = {}): Promi
     } else {
       await upstream.body?.cancel();
     }
-  } catch {
+  } catch (err) {
+    if (isBlockedHostError(err)) {
+      return proxyError(400, 'blocked host', cors);
+    }
     return proxyError(502, 'upstream fetch failed', cors);
   } finally {
     clearTimeout(timer);

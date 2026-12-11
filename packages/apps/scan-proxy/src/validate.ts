@@ -2,6 +2,25 @@ export type ValidationResult =
   | { ok: true; url: URL }
   | { ok: false; reason: string };
 
+export const BLOCKED_HOST_ERROR_CODE = 'ERR_BLOCKED_HOST';
+
+export class BlockedHostError extends Error {
+  readonly code = BLOCKED_HOST_ERROR_CODE;
+  constructor(message = 'blocked host') {
+    super(message);
+    this.name = 'BlockedHostError';
+  }
+}
+
+export function isBlockedHostError(err: unknown): err is BlockedHostError {
+  return (
+    err instanceof BlockedHostError ||
+    (typeof err === 'object' &&
+      err !== null &&
+      (err as { code?: unknown }).code === BLOCKED_HOST_ERROR_CODE)
+  );
+}
+
 const BLOCKED_HOSTNAMES = new Set(['localhost', '0.0.0.0', '::', '[::]']);
 
 /**

@@ -8,7 +8,15 @@ import {
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleProxy, type ProxyDeps } from './handler.js';
+import {
+  createPinnedFetch,
+  pinnedFetch,
+  type PinnedFetchOptions,
+  type PinnedLookupFn,
+} from './pinned-fetch.js';
 import { createRateLimiter } from './rate-limit.js';
+
+export { createPinnedFetch, pinnedFetch, type PinnedFetchOptions, type PinnedLookupFn };
 import {
   ALLOWED_ORIGINS,
   EXTRA_ORIGINS_ENV,
@@ -82,6 +90,7 @@ export function createRequestListener(
 ): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const effectiveDeps: ProxyDeps = {
     lookupHost: defaultLookupHost,
+    fetchImpl: pinnedFetch,
     ...deps,
   };
 
@@ -135,6 +144,7 @@ if (isMain) {
     rateLimiter,
     allowedOrigins,
     lookupHost: defaultLookupHost,
+    fetchImpl: pinnedFetch,
   });
 
   server.listen(port, () => {
