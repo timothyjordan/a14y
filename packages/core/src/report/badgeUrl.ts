@@ -56,7 +56,7 @@ export function parseBadgeParams(search: string | URLSearchParams): BadgeData | 
   const modeRaw = q.get('m');
   return {
     score,
-    scorecardVersion: q.get('v') ?? '',
+    scorecardVersion: sanitizeVersion(q.get('v')),
     applicable,
     total,
     passed: numOrNull(q.get('p')) ?? 0,
@@ -64,11 +64,25 @@ export function parseBadgeParams(search: string | URLSearchParams): BadgeData | 
     warned: numOrNull(q.get('w')) ?? 0,
     errored: numOrNull(q.get('e')) ?? 0,
     na: numOrNull(q.get('n')) ?? 0,
-    date: q.get('d') ?? '',
+    date: sanitizeDate(q.get('d')),
     mode: modeRaw === 'page' || modeRaw === 'site' ? modeRaw : undefined,
     url: q.get('u') ?? undefined,
     theme,
   };
+}
+
+const MAX_VERSION_LENGTH = 32;
+const VERSION_RE = /^[0-9]+(?:\.[0-9]+){1,2}(?:-[0-9a-z.-]+)?$/i;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function sanitizeVersion(v: string | null): string {
+  if (v === null || v.length > MAX_VERSION_LENGTH) return '';
+  return VERSION_RE.test(v) ? v : '';
+}
+
+function sanitizeDate(d: string | null): string {
+  if (d === null) return '';
+  return ISO_DATE_RE.test(d) ? d : '';
 }
 
 function numOrNull(v: string | null): number | null {

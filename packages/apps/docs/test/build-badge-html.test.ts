@@ -134,6 +134,32 @@ describe('buildBadgeHtml', () => {
     expect(html).toContain('href="https://a14y.dev"');
   });
 
+  it('escapes HTML and quotes in scorecardVersion and date even when passed directly', () => {
+    const basicHtml = buildBadgeHtml({
+      ...data,
+      scorecardVersion: '<img src=x onerror=1>',
+      date: '<svg onload=1>',
+    });
+    expect(basicHtml).not.toContain('<img ');
+    expect(basicHtml).not.toContain('<svg onload');
+    expect(basicHtml).toContain('V&lt;img src=x onerror=1&gt;');
+    expect(basicHtml).toContain('&lt;svg onload=1&gt;');
+
+    const quoteHtml = buildBadgeHtml({
+      ...data,
+      scorecardVersion: `0.2.0<img src=x onerror='alert("v")'>`,
+      date: `<svg onload="alert('d')">`,
+    });
+    expect(quoteHtml).not.toContain('<img ');
+    expect(quoteHtml).not.toContain('<svg onload');
+    expect(quoteHtml).toContain(
+      'V0.2.0&lt;img src=x onerror=&#39;alert(&quot;v&quot;)&#39;&gt;',
+    );
+    expect(quoteHtml).toContain(
+      '&lt;svg onload=&quot;alert(&#39;d&#39;)&quot;&gt;',
+    );
+  });
+
   // In the A14Y_BASELINE build (the un-enhanced "before" site used by
   // @a14y/benchmark) the badge's outbound href must be neutralized,
   // otherwise an agent crawling the benchmark target could follow it
