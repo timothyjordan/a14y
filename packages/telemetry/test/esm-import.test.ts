@@ -38,7 +38,7 @@ describe('@a14y/telemetry native Node ESM/CJS packaging', () => {
         stdio: 'pipe',
       });
     }
-  });
+  }, 120_000);
 
   it('emits module type markers in dist/esm and dist/cjs', () => {
     const esmPkg = JSON.parse(readFileSync(join(ESM_DIR, 'package.json'), 'utf8'));
