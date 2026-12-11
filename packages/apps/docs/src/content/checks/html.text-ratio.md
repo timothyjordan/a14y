@@ -14,7 +14,7 @@ references:
 
 ## How the check decides
 
-The check measures the visible text length of `<body>` (whitespace-collapsed) and divides by the raw HTML body length. Passes if the ratio is above 15%. Fails (with the actual percentage) otherwise.
+In implementation `1.0.0`, the check extracts the text length of `<body>` via Cheerio's `.text()` (whitespace-collapsed, without stripping inline `<script>` or `<style>` elements inside `<body>`, unlike `html.ssr-content`) and divides by the raw HTML response length. Passes if the ratio is above 15%. Fails (with the actual percentage) otherwise.
 
 ## How to implement it
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { listSiteRunSlugs, loadSiteRun, scoreClass, siteRunUrl } from '../src/lib/site-run';
+import {
+  listSiteRunSlugs,
+  listSiteRunSlugsForVersion,
+  listVersionedRunScorecards,
+  loadSiteRun,
+  scoreClass,
+  siteRunUrl,
+} from '../src/lib/site-run';
 import { getLeaderboard } from '../src/lib/research-data';
 
 describe('listSiteRunSlugs', () => {
@@ -37,6 +44,23 @@ describe('loadSiteRun', () => {
 
   it('returns null for an unknown slug', async () => {
     expect(await loadSiteRun('definitely-not-a-real-site')).toBeNull();
+  });
+
+  it('returns null when an explicit version does not contain the slug (no fallback to legacy runs/)', async () => {
+    const slug = listSiteRunSlugs()[0];
+    expect(await loadSiteRun(slug)).not.toBeNull();
+    expect(await loadSiteRun(slug, '99.9.9-nonexistent')).toBeNull();
+    expect(await loadSiteRun(slug, '')).toBeNull();
+
+    const versions = listVersionedRunScorecards();
+    if (versions.includes('0.3.0-draft')) {
+      const slugs03 = new Set(listSiteRunSlugsForVersion('0.3.0-draft'));
+      const missingIn03 = listSiteRunSlugs().find((s) => !slugs03.has(s));
+      if (missingIn03) {
+        expect(await loadSiteRun(missingIn03, '0.3.0-draft')).toBeNull();
+        expect(await loadSiteRun(missingIn03)).not.toBeNull();
+      }
+    }
   });
 
   it('contains no na checks (publish strips them)', async () => {

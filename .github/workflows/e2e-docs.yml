@@ -16,6 +16,9 @@ on:
       - '.github/workflows/e2e-docs.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   # The docs unit suite had no CI runner at all: deploy-docs.yml only
   # builds, this workflow only ran Playwright, and release.yml tests

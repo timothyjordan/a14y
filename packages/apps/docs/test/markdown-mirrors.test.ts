@@ -2,8 +2,11 @@ import { describe, expect, it, beforeAll, afterAll } from 'vitest';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import nodePath from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SCORECARDS } from '@a14y/core';
 import {
   HTML_DERIVED_PAGES,
+  markdownMirrorsIntegration,
   readRenderedMetadata,
   resolvePagesSlug,
   renderShippedVersionsList,
@@ -28,11 +31,34 @@ describe('markdown-mirrors helpers', () => {
     it.each([
       ['research', 'research/index.html'],
       ['research/scorecard-evals', 'research/scorecard-evals/index.html'],
+      ['research/llms-txt-linking', 'research/llms-txt-linking/index.html'],
+      ['research/per-feature-ablation', 'research/per-feature-ablation/index.html'],
+      ['research/state-of-agent-readability', 'research/state-of-agent-readability/index.html'],
+      ['research/web', 'research/web/index.html'],
       ['leaderboard', 'leaderboard/index.html'],
       ['badge', 'badge/index.html'],
       ['badge/how-to-embed', 'badge/how-to-embed/index.html'],
     ])('routes %s to its rendered HTML', (cleanPath, htmlFile) => {
       expect(HTML_DERIVED_PAGES[cleanPath]).toBe(htmlFile);
+    });
+
+    it('registers every static .astro page under src/pages/research/', async () => {
+      const researchPagesDir = nodePath.resolve(
+        fileURLToPath(import.meta.url),
+        '../../src/pages/research',
+      );
+      const entries = await fs.readdir(researchPagesDir, { withFileTypes: true });
+      const staticAstroFiles = entries
+        .filter((e) => e.isFile() && e.name.endsWith('.astro') && !e.name.startsWith('['))
+        .map((e) => e.name);
+      expect(staticAstroFiles.length).toBeGreaterThan(0);
+
+      for (const file of staticAstroFiles) {
+        const slug = file.slice(0, -'.astro'.length);
+        const cleanPath = slug === 'index' ? 'research' : `research/${slug}`;
+        const expectedHtml = `${cleanPath}/index.html`;
+        expect(HTML_DERIVED_PAGES[cleanPath]).toBe(expectedHtml);
+      }
     });
 
     it('does not also claim these paths as pages-collection entries', () => {
@@ -85,6 +111,62 @@ describe('markdown-mirrors helpers', () => {
       expect(out).toContain(`v${latest} (latest)`);
       expect(out).toContain(`/scorecards/${latest}/`);
       expect(out).toContain('checks pinned');
+    });
+
+    it('tags getLatestScorecardVersion() as (latest) rather than published[0]', () => {
+      const latest = getLatestScorecardVersion();
+      const baseManifest = SCORECARDS[latest];
+      SCORECARDS['0.1.0'] = {
+        ...baseManifest,
+        version: '0.1.0',
+        releasedAt: '2025-01-01',
+        description: 'Older synthetic scorecard',
+      };
+      try {
+        const out = renderShippedVersionsList();
+        expect(out).toContain(`v${latest} (latest)`);
+        expect(out).toContain('[v0.1.0](/scorecards/0.1.0/)');
+        expect(out).not.toContain('v0.1.0 (latest)');
+      } finally {
+        delete SCORECARDS['0.1.0'];
+      }
+    });
+  });
+
+  describe('markdownMirrorsIntegration doc_version', () => {
+    it('uses getLatestScorecardVersion() instead of published[0] for doc_version', async () => {
+      const latest = getLatestScorecardVersion();
+      const baseManifest = SCORECARDS[latest];
+      SCORECARDS['0.1.0'] = {
+        ...baseManifest,
+        version: '0.1.0',
+        releasedAt: '2025-01-01',
+        description: 'Older synthetic scorecard',
+      };
+      const tmpDist = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'a14y-mirror-ver-'));
+      try {
+        await fs.mkdir(nodePath.join(tmpDist, 'research/web'), { recursive: true });
+        await fs.writeFile(
+          nodePath.join(tmpDist, 'research/web/index.html'),
+          '<html><head><title>Web leaderboard</title><meta name="description" content="Bulk scan"></head><body><main><h1>How agent-ready is the web?</h1><p>Content.</p></main></body></html>',
+          'utf8',
+        );
+        const integration = markdownMirrorsIntegration();
+        const doneHook = integration.hooks['astro:build:done'];
+        expect(doneHook).toBeDefined();
+        await doneHook!({
+          dir: pathToFileURL(tmpDist),
+          pages: [{ pathname: 'research/web/' }],
+        } as unknown as Parameters<NonNullable<typeof doneHook>>[0]);
+
+        const md = await fs.readFile(nodePath.join(tmpDist, 'research/web.md'), 'utf8');
+        expect(md).toContain(`doc_version: ${latest}`);
+        expect(md).not.toContain('doc_version: 0.1.0');
+        expect(md).toContain('# How agent-ready is the web?');
+      } finally {
+        delete SCORECARDS['0.1.0'];
+        await fs.rm(tmpDist, { recursive: true, force: true });
+      }
     });
   });
 

@@ -81,4 +81,40 @@ describe('createProxyFetch', () => {
     await createProxyFetch(`${PROXY}/`, s.impl)('https://example.com/');
     expect(s.calls[0].url).toBe(`${PROXY}/?url=${encodeURIComponent('https://example.com/')}`);
   });
+
+  it('forwards Accept header across Headers, tuple array, and plain object forms', async () => {
+    const s = stub(() => new Response('# doc', { status: 200, headers: { 'x-a14y-status': '200' } }));
+    const pf = createProxyFetch(PROXY, s.impl);
+
+    await pf('https://example.com/a', { headers: { Accept: 'text/markdown' } });
+    await pf('https://example.com/b', { headers: new Headers({ Accept: 'text/markdown, text/html' }) });
+    await pf('https://example.com/c', { headers: [['Accept', 'text/plain']] });
+    // Plain GET without Accept should not add a headers object
+    await pf('https://example.com/d');
+    await pf('https://example.com/e', { headers: { 'X-Custom': 'ignored' } });
+
+    expect(s.calls[0].init?.headers).toEqual({ accept: 'text/markdown' });
+    expect(s.calls[1].init?.headers).toEqual({ accept: 'text/markdown, text/html' });
+    expect(s.calls[2].init?.headers).toEqual({ accept: 'text/plain' });
+    expect(s.calls[3].init?.headers).toBeUndefined();
+    expect(s.calls[4].init?.headers).toBeUndefined();
+  });
+
+  it('preserves x-robots-tag and link headers returned by the proxy', async () => {
+    const s = stub(
+      () =>
+        new Response('<html></html>', {
+          status: 200,
+          headers: {
+            'x-a14y-status': '200',
+            'content-type': 'text/html',
+            'x-robots-tag': 'noindex',
+            link: '</index.md>; rel="alternate"; type="text/markdown"',
+          },
+        }),
+    );
+    const res = await createProxyFetch(PROXY, s.impl)('https://example.com/');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    expect(res.headers.get('link')).toBe('</index.md>; rel="alternate"; type="text/markdown"');
+  });
 });

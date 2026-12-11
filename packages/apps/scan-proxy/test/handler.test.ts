@@ -5,11 +5,16 @@ const ORIGIN = 'https://a14y.dev';
 
 function req(
   target: string | null,
-  opts: { method?: string; origin?: string | null; path?: string } = {},
+  opts: {
+    method?: string;
+    origin?: string | null;
+    path?: string;
+    headers?: Record<string, string>;
+  } = {},
 ): Request {
   const path = opts.path ?? '/';
   const qs = target == null ? '' : `?url=${encodeURIComponent(target)}`;
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...(opts.headers ?? {}) };
   const origin = opts.origin === undefined ? ORIGIN : opts.origin;
   if (origin) headers.origin = origin;
   return new Request(`https://proxy.example${path}${qs}`, {
@@ -146,5 +151,163 @@ describe('handleProxy', () => {
       allowedOrigins: [ORIGIN, devOrigin],
     });
     expect(allowed.headers.get('access-control-allow-origin')).toBe(devOrigin);
+  });
+
+  it('keys rate limiting on the rightmost X-Forwarded-For IP and falls back to remoteIp', async () => {
+    const seenKeys: string[] = [];
+    const limiter = {
+      take(key: string) {
+        seenKeys.push(key);
+        return true;
+      },
+    };
+    const f = stubFetch(() => Promise.resolve(new Response('ok', { status: 200 })));
+
+    await handleProxy(
+      req('https://example.com/', {
+        headers: { 'x-forwarded-for': '1.1.1.1, 2.2.2.2, 198.51.100.7' },
+      }),
+      { fetchImpl: f.impl, rateLimiter: limiter, remoteIp: '10.0.0.1' },
+    );
+    await handleProxy(
+      req('https://example.com/', {
+        headers: { 'x-forwarded-for': '9.9.9.9, 198.51.100.7, ' },
+      }),
+      { fetchImpl: f.impl, rateLimiter: limiter, remoteIp: '10.0.0.1' },
+    );
+    await handleProxy(req('https://example.com/'), {
+      fetchImpl: f.impl,
+      rateLimiter: limiter,
+      remoteIp: '203.0.113.5',
+    });
+
+    expect(seenKeys).toEqual(['198.51.100.7', '198.51.100.7', '203.0.113.5']);
+  });
+
+  it('forwards safe Accept header and exposes x-robots-tag and link headers', async () => {
+    const preflight = await handleProxy(req(null, { method: 'OPTIONS' }), {
+      fetchImpl: stubFetch(new Response()).impl,
+    });
+    expect(preflight.headers.get('access-control-allow-headers')).toBe('accept');
+
+    const f = stubFetch(
+      new Response('# Hello', {
+        status: 200,
+        headers: {
+          'content-type': 'text/markdown',
+          'x-robots-tag': 'noindex, nofollow',
+          link: '</docs.md>; rel="alternate"; type="text/markdown"',
+        },
+      }),
+    );
+    const res = await handleProxy(
+      req('https://example.com/page', { headers: { accept: 'text/markdown, text/html;q=0.9' } }),
+      { fetchImpl: f.impl },
+    );
+    expect((f.calls[0].init.headers as Record<string, string>).accept).toBe(
+      'text/markdown, text/html;q=0.9',
+    );
+    expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(res.headers.get('link')).toBe('</docs.md>; rel="alternate"; type="text/markdown"');
+    expect(res.headers.get('access-control-expose-headers')).toContain('x-robots-tag');
+    expect(res.headers.get('access-control-expose-headers')).toContain('link');
+
+    // Oversized Accept header is dropped rather than forwarded
+    const f2 = stubFetch(new Response('ok', { status: 200 }));
+    await handleProxy(
+      req('https://example.com/page', { headers: { accept: 'a'.repeat(300) } }),
+      { fetchImpl: f2.impl },
+    );
+    expect((f2.calls[0].init.headers as Record<string, string>).accept).toBeUndefined();
+  });
+
+  it('sets CSP sandbox and nosniff on every proxied response (anti-XSS)', async () => {
+    const f = stubFetch(
+      new Response('<svg onload="alert(1)"></svg>', {
+        status: 200,
+        headers: { 'content-type': 'image/svg+xml' },
+      }),
+    );
+    const res = await handleProxy(req('https://example.com/evil.svg'), { fetchImpl: f.impl });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox");
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  it('blocks hostnames whose DNS resolves to private/loopback IPs via lookupHost', async () => {
+    for (const resolved of [['127.0.0.1'], ['169.254.169.254'], ['93.184.216.34', '::1']]) {
+      const f = stubFetch(new Response('secret'));
+      const res = await handleProxy(req('https://rebind.example/'), {
+        fetchImpl: f.impl,
+        lookupHost: async () => resolved,
+      });
+      expect(res.status).toBe(400);
+      expect(f.calls.length).toBe(0);
+    }
+
+    // Public resolution succeeds
+    const fOk = stubFetch(new Response('public', { status: 200 }));
+    const okRes = await handleProxy(req('https://public.example/'), {
+      fetchImpl: fOk.impl,
+      lookupHost: async () => ['93.184.216.34'],
+    });
+    expect(okRes.status).toBe(200);
+    expect(fOk.calls.length).toBe(1);
+
+    // DNS failure returns 502 without calling fetch
+    const fErr = stubFetch(new Response('unused'));
+    const errRes = await handleProxy(req('https://nxdomain.example/'), {
+      fetchImpl: fErr.impl,
+      lookupHost: async () => {
+        throw new Error('ENOTFOUND');
+      },
+    });
+    expect(errRes.status).toBe(502);
+    expect(fErr.calls.length).toBe(0);
+  });
+
+  it('returns 502 when upstream body stream errors mid-read', async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1, 2, 3]));
+      },
+      pull(controller) {
+        controller.error(new Error('connection reset'));
+      },
+    });
+    const f = stubFetch(new Response(stream, { status: 200 }));
+    const res = await handleProxy(req('https://example.com/'), { fetchImpl: f.impl });
+    expect(res.status).toBe(502);
+    expect(res.headers.get('x-a14y-status')).toBeNull();
+  });
+
+  it('enforces upstreamTimeoutMs across the body read, not just response headers', async () => {
+    const stalledStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([65]));
+        // Never closes -> simulates slow-loris upstream after headers
+      },
+    });
+    const f = stubFetch(new Response(stalledStream, { status: 200 }));
+    const res = await handleProxy(req('https://example.com/slow'), {
+      fetchImpl: f.impl,
+      upstreamTimeoutMs: 40,
+    });
+    expect(res.status).toBe(502);
+    expect(res.headers.get('x-a14y-status')).toBeNull();
+  });
+
+  it('handles multi-chunk upstream streams cleanly', async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('hello '));
+        controller.enqueue(new TextEncoder().encode('world'));
+        controller.close();
+      },
+    });
+    const f = stubFetch(new Response(stream, { status: 200 }));
+    const res = await handleProxy(req('https://example.com/multi'), { fetchImpl: f.impl });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('hello world');
   });
 });

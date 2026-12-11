@@ -219,79 +219,94 @@ export async function validateMulti(opts: MultiRunOptions): Promise<SiteRun[]> {
   // after-pages `discovery.in-page-link` check. Recorded for HTML pages only
   // (non-HTML responses aren't in-page link sources).
   const agentLinkIndex = new Map<string, boolean>();
+  // Reference count of active `handlePage` executions per `finalUrl` so
+  // concurrent redirects to the same final URL do not evict each other's
+  // per-page cache entries mid-check.
+  const activeByFinalUrl = new Map<string, number>();
 
   const handlePage = (input: DiscoveredPage): Promise<void> =>
     pageCheckQueue.add(async () => {
-      const ctx: PageCheckContext = {
-        scope: 'page',
-        baseUrl,
-        http,
-        shared,
-        url: input.page.url,
-        page: input.page,
-      };
-      const pageOutcomes = await runCheckUnion(pageCheckUnion, ctx);
-
-      for (const sc of scorecards) {
-        const checks = sc.pageChecks.map((c) =>
-          buildResult(c, 'page', pageOutcomes, sc.version),
-        );
-        // Per-page summaries always use flat-pool semantics regardless of the
-        // site-level scoringMethodology: the per-page score is "how many of this
-        // page's applicable checks passed," which is a different question from
-        // the site's aggregate score. Methodology only affects the site summary
-        // below.
-        const summary = summarize(checks, 'flat-pool-v1');
-        pagesByScorecard.get(sc.version)!.push({
-          url: input.page.originalUrl,
-          finalUrl: input.page.url,
-          status: input.page.status,
-          sources: [...input.sources],
-          checks,
-          summary,
-        });
-      }
-
-      // Emit page-done for the first scorecard's view of this page so the
-      // single-channel progress stream stays interpretable.
-      const firstPages = pagesByScorecard.get(scorecards[0].version)!;
-      const last = firstPages[firstPages.length - 1];
-      opts.onProgress?.({
-        type: 'page-done',
-        url: last.finalUrl,
-        passed: last.summary.passed,
-        total: last.summary.total,
-      });
-
-      // Record this page's canonical for after-pages site checks. Done
-      // here while `ctx.page.$` is still live, before disposal.
-      // Non-HTML responses use their own URL — they can't share a
-      // canonical with anyone, so this keeps them out of dup groups.
+      const finalUrl = input.page.url;
+      activeByFinalUrl.set(finalUrl, (activeByFinalUrl.get(finalUrl) ?? 0) + 1);
       try {
+        const ctx: PageCheckContext = {
+          scope: 'page',
+          baseUrl,
+          http,
+          shared,
+          url: finalUrl,
+          page: input.page,
+        };
+        const pageOutcomes = await runCheckUnion(pageCheckUnion, ctx);
+
+        for (const sc of scorecards) {
+          const checks = sc.pageChecks.map((c) =>
+            buildResult(c, 'page', pageOutcomes, sc.version),
+          );
+          // Per-page summaries always use flat-pool semantics regardless of the
+          // site-level scoringMethodology: the per-page score is "how many of this
+          // page's applicable checks passed," which is a different question from
+          // the site's aggregate score. Methodology only affects the site summary
+          // below.
+          const summary = summarize(checks, 'flat-pool-v1');
+          pagesByScorecard.get(sc.version)!.push({
+            url: input.page.originalUrl,
+            finalUrl,
+            status: input.page.status,
+            sources: [...input.sources],
+            checks,
+            summary,
+          });
+        }
+
+        // Emit page-done for the first scorecard's view of this page so the
+        // single-channel progress stream stays interpretable.
+        const firstPages = pagesByScorecard.get(scorecards[0].version)!;
+        const last = firstPages[firstPages.length - 1];
+        opts.onProgress?.({
+          type: 'page-done',
+          url: last.finalUrl,
+          passed: last.summary.passed,
+          total: last.summary.total,
+        });
+
+        // Record this page's canonical and agent-file link presence for
+        // after-pages site checks while `ctx.page.$` is still live, before
+        // disposal. Non-HTML responses use their own URL — they can't share a
+        // canonical with anyone, so this keeps them out of dup groups.
         const ct = (input.page.headers.get('content-type') ?? '').toLowerCase();
         if (ct.includes('text/html')) {
+          let canonical = input.page.originalUrl;
           const href = input.page.$('link[rel="canonical"]').attr('href')?.trim();
-          const canonical = href
-            ? new URL(href, input.page.url).href
-            : input.page.originalUrl;
+          if (href) {
+            try {
+              canonical = new URL(href, input.page.url).href;
+            } catch {
+              // Malformed canonical href — fall back to originalUrl without
+              // skipping agent-link extraction below.
+            }
+          }
           canonicalIndex.set(input.page.originalUrl, canonical);
           agentLinkIndex.set(input.page.originalUrl, pageLinksToAgentFile(input.page));
         } else {
           canonicalIndex.set(input.page.originalUrl, input.page.originalUrl);
         }
-      } catch {
-        canonicalIndex.set(input.page.originalUrl, input.page.originalUrl);
+      } finally {
+        // Release the FetchedPage so cheerio + the body string can be
+        // garbage-collected before the next page's checks claim a slot.
+        // Also drop this page's per-page cache entries from the shared map
+        // (jsonLd parse + markdown mirror body) once the last concurrent
+        // page sharing this `finalUrl` finishes.
+        (input as { page: unknown }).page = null;
+        const remaining = (activeByFinalUrl.get(finalUrl) ?? 1) - 1;
+        if (remaining <= 0) {
+          activeByFinalUrl.delete(finalUrl);
+          shared.delete(`page:json-ld:${finalUrl}`);
+          shared.delete(`page:md-mirror:${finalUrl}`);
+        } else {
+          activeByFinalUrl.set(finalUrl, remaining);
+        }
       }
-
-      // Release the FetchedPage so cheerio + the body string can be
-      // garbage-collected before the next page's checks claim a slot.
-      // Also drop this page's per-page cache entries from the shared
-      // map (jsonLd parse + markdown mirror body) — they're only ever
-      // used by the checks for this same URL.
-      const finalUrl = input.page.url;
-      (input as { page: unknown }).page = null;
-      shared.delete(`page:json-ld:${finalUrl}`);
-      shared.delete(`page:md-mirror:${finalUrl}`);
     });
 
   if (mode === 'site') {
@@ -299,31 +314,44 @@ export async function validateMulti(opts: MultiRunOptions): Promise<SiteRun[]> {
     shared.set(DISCOVERY_INDEXED_KEY, seeds.urls);
 
     let visited = 0;
-    for await (const page of crawlSite({
-      baseUrl,
-      http,
-      siteCtx,
-      // Seed the crawl from the user-provided URL so subpath-hosted
-      // sites (`https://host/docs/`) actually start at /docs/ instead
-      // of bouncing off the origin root.
-      entryUrl: opts.url,
-      maxPages: opts.maxPages,
-      concurrency: opts.concurrency,
-      politeDelayMs: opts.politeDelayMs,
-    })) {
-      visited++;
-      opts.onProgress?.({
-        type: 'page-discovered',
-        url: page.url,
-        visited,
-      });
-      // Backpressure gate: don't queue another page-check until there
-      // is room for it. `+ 1` keeps workers fed across the runPage
-      // await boundary without doubling the in-flight page set.
-      await pageCheckQueue.waitForSlot(pageCheckConcurrency + 1);
-      void handlePage(page);
+    let firstPageError: unknown = null;
+    let hasPageError = false;
+    try {
+      for await (const page of crawlSite({
+        baseUrl,
+        http,
+        siteCtx,
+        // Seed the crawl from the user-provided URL so subpath-hosted
+        // sites (`https://host/docs/`) actually start at /docs/ instead
+        // of bouncing off the origin root.
+        entryUrl: opts.url,
+        maxPages: opts.maxPages,
+        concurrency: opts.concurrency,
+        politeDelayMs: opts.politeDelayMs,
+      })) {
+        if (hasPageError) break;
+        visited++;
+        opts.onProgress?.({
+          type: 'page-discovered',
+          url: page.url,
+          visited,
+        });
+        // Backpressure gate: don't queue another page-check until there
+        // is room for it. `+ 1` keeps workers fed across the runPage
+        // await boundary without doubling the in-flight page set.
+        await pageCheckQueue.waitForSlot(pageCheckConcurrency + 1);
+        if (hasPageError) break;
+        void handlePage(page).catch((err) => {
+          if (!hasPageError) {
+            hasPageError = true;
+            firstPageError = err;
+          }
+        });
+      }
+    } finally {
+      await pageCheckQueue.onIdle();
     }
-    await pageCheckQueue.onIdle();
+    if (hasPageError) throw firstPageError;
   } else {
     // Single-page mode: still call collectSeeds so any cached resources are
     // available to checks, but don't publish DISCOVERY_INDEXED_KEY (the

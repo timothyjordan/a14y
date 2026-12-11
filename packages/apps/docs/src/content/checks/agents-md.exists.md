@@ -16,7 +16,9 @@ references:
 
 ## How the check decides
 
-The check tries `GET` on each of these paths in order: `/AGENTS.md`, `/agents.md`, `/.well-known/agents.md`, `/docs/AGENTS.md`, `/llms-full.txt`, `/CLAUDE.md`, `/.cursor/rules`, `/.cursorrules`. Passes the first time any of them returns 2xx. Fails if all eight are missing.
+The check tries `GET` on each of these paths in order: `/AGENTS.md`, `/agents.md`, `/.well-known/agents.md`, `/docs/AGENTS.md`, `/llms-full.txt`, `/CLAUDE.md`, `/.cursor/rules`, `/.cursorrules`. Passes the first time any of them returns 2xx; fails if all eight are missing.
+
+In scorecard `v0.3.0-draft` (implementation `1.1.0`), soft-200 HTML responses, such as SPA fallback shells or HTML error pages served with status 200, fail the check rather than passing.
 
 ## How to implement it
 

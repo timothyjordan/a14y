@@ -22,7 +22,11 @@ export class ConcurrentQueue {
   private slotResolvers: Array<() => void> = [];
   private lastStart = 0;
 
-  constructor(private readonly opts: ConcurrentQueueOptions) {}
+  constructor(private readonly opts: ConcurrentQueueOptions) {
+    if (!Number.isFinite(opts.concurrency) || opts.concurrency < 1) {
+      throw new RangeError('concurrency must be a positive finite number');
+    }
+  }
 
   add<T>(task: () => Promise<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
@@ -69,6 +73,22 @@ export class ConcurrentQueue {
     }
   }
 
+  /**
+   * Drop all queued tasks that have not yet started. In-flight tasks run to
+   * completion, and `onIdle()` resolves once they finish.
+   */
+  clear(): void {
+    this.pending.length = 0;
+    if (this.active === 0) {
+      const resolvers = this.idleResolvers;
+      this.idleResolvers = [];
+      for (const r of resolvers) r();
+    }
+    const slotWaiters = this.slotResolvers;
+    this.slotResolvers = [];
+    for (const r of slotWaiters) r();
+  }
+
   private tryDrain(): void {
     while (this.active < this.opts.concurrency && this.pending.length > 0) {
       const next = this.pending.shift()!;
@@ -80,12 +100,15 @@ export class ConcurrentQueue {
   private async startWithDelay(task: () => Promise<void>): Promise<void> {
     const delay = this.opts.politeDelayMs ?? 0;
     if (delay > 0) {
-      const elapsed = Date.now() - this.lastStart;
-      if (elapsed < delay) {
-        await new Promise((r) => setTimeout(r, delay - elapsed));
+      const now = Date.now();
+      const scheduledAt =
+        this.lastStart === 0 ? now : Math.max(now, this.lastStart + delay);
+      this.lastStart = scheduledAt;
+      const wait = scheduledAt - now;
+      if (wait > 0) {
+        await new Promise((r) => setTimeout(r, wait));
       }
     }
-    this.lastStart = Date.now();
     try {
       await task();
     } finally {

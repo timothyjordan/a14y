@@ -14,11 +14,9 @@ on:
         required: true
         type: string
 
-# release-please commits the version bumps and tags releases.
+# Minimal default permissions; each job explicitly requests only what it needs.
 permissions:
-  contents: write
-  pull-requests: write
-  id-token: write # required for npm provenance attestations
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -30,6 +28,10 @@ jobs:
     # normal flow to republish a previously released path.
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      # release-please commits version bumps, opens release PRs, and tags releases.
+      contents: write
+      pull-requests: write
     outputs:
       releases_created: ${{ steps.release.outputs.releases_created }}
       paths_released: ${{ steps.release.outputs.paths_released }}
@@ -82,7 +84,7 @@ jobs:
       # as actual auth, so the publish PUT lands without credentials and
       # npm returns a misleading 404. Upgrade in place.
       - name: Upgrade npm for Trusted Publishing
-        run: npm install -g npm@latest
+        run: npm install -g npm@11
 
       # release-please bumps workspace package.json versions but does not
       # update the root package-lock.json, so `npm ci` would fail with a
@@ -130,7 +132,7 @@ jobs:
         run: npm test --if-present
 
       # Auth is via npm Trusted Publishing (OIDC). With `id-token: write`
-      # granted at the workflow level and `registry-url` configured by
+      # granted on this job and `registry-url` configured by
       # setup-node above, `npm publish --provenance` exchanges the GitHub
       # Actions OIDC token for a short-lived npm token at publish time —
       # no long-lived NPM_TOKEN secret involved. Each package needs its
@@ -226,8 +228,9 @@ jobs:
       - name: Attach .zip to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXT_VERSION: ${{ steps.ext_version.outputs.value }}
         run: |
           gh release upload \
-            "extension-v${{ steps.ext_version.outputs.value }}" \
-            "packages/apps/extension/a14y-extension-${{ steps.ext_version.outputs.value }}.zip" \
+            "extension-v${EXT_VERSION}" \
+            "packages/apps/extension/a14y-extension-${EXT_VERSION}.zip" \
             --clobber

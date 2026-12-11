@@ -4,6 +4,7 @@ import {
   buildTargets,
   detectAgents,
   explicitTarget,
+  scanExplicitTarget,
   scanInstalled,
 } from '../src/skills/detect';
 import { agentByName, type PathCtx } from '../src/skills/registry';
@@ -17,11 +18,11 @@ type DirEntry = { isSymbolicLink: boolean; isDirectory: boolean };
 function stubFs(opts: {
   dirs?: string[];
   files?: Record<string, string>;
-  symlinks?: string[];
+  symlinks?: Record<string, string>;
 }): FsFacade {
   const dirs = new Set(opts.dirs ?? []);
   const files = new Map(Object.entries(opts.files ?? {}));
-  const links = new Set(opts.symlinks ?? []);
+  const links = new Map(Object.entries(opts.symlinks ?? {}));
   return {
     async readFile(p) {
       return files.has(p) ? files.get(p)! : null;
@@ -34,8 +35,8 @@ function stubFs(opts: {
       if (dirs.has(p)) return { isSymbolicLink: false, isDirectory: true };
       return null;
     },
-    async readlink() {
-      return null;
+    async readlink(p) {
+      return links.get(p) ?? null;
     },
     async symlink() {},
     async rm() {},
@@ -153,14 +154,90 @@ describe('scanInstalled', () => {
     });
   });
 
-  it('finds symlink installs', async () => {
-    const fs = stubFs({ symlinks: ['/home/u/.cursor/skills/a14y'] });
+  it('finds symlink installs pointing to the shared canonical dir (absolute and relative)', async () => {
+    const fs = stubFs({
+      symlinks: {
+        '/home/u/.cursor/skills/a14y': '/home/u/.agents/skills/a14y',
+        '/home/u/.claude/skills/a14y': '../../.agents/skills/a14y',
+      },
+    });
+    const found = await scanInstalled(ctx, 'global', fs);
+    expect(found).toHaveLength(2);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: '/home/u/.cursor/skills/a14y',
+          kind: 'link',
+          linkTarget: '/home/u/.agents/skills/a14y',
+        }),
+        expect.objectContaining({
+          path: '/home/u/.claude/skills/a14y',
+          kind: 'link',
+          linkTarget: '/home/u/.agents/skills/a14y',
+        }),
+      ]),
+    );
+  });
+
+  it('finds symlinks whose target contains our a14y SKILL.md', async () => {
+    const fs = stubFs({
+      symlinks: { '/home/u/.cursor/skills/a14y': '/opt/custom/a14y' },
+      files: { '/home/u/.cursor/skills/a14y/SKILL.md': skill },
+    });
     const found = await scanInstalled(ctx, 'global', fs);
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ path: '/home/u/.cursor/skills/a14y', kind: 'link' });
   });
 
+  it('ignores foreign symlinks that do not point to our skill', async () => {
+    const fs = stubFs({
+      symlinks: {
+        '/home/u/.cursor/skills/a14y': '/opt/someone-else/a14y',
+        '/home/u/.gemini/skills/a14y': '/opt/foreign/a14y',
+      },
+      files: {
+        '/home/u/.gemini/skills/a14y/SKILL.md': '---\nname: not-ours\n---\nx',
+      },
+    });
+    const found = await scanInstalled(ctx, 'global', fs);
+    expect(found).toEqual([]);
+  });
+
   it('returns nothing when the skill is not installed', async () => {
     expect(await scanInstalled(ctx, 'global', stubFs({}))).toEqual([]);
+  });
+});
+
+describe('scanExplicitTarget', () => {
+  const skill = `---\nname: a14y\nmetadata:\n  version: "0.2.0"\n---\nbody`;
+
+  it('finds our skill directory at an explicit target and ignores foreign directories', async () => {
+    const fs = stubFs({
+      dirs: ['/work/out/a14y', '/work/foreign/a14y'],
+      files: {
+        '/work/out/a14y/SKILL.md': skill,
+        '/work/foreign/a14y/SKILL.md': '---\nname: other\n---\nx',
+      },
+    });
+    expect(await scanExplicitTarget('out', ctx, fs)).toMatchObject({
+      path: '/work/out/a14y',
+      kind: 'dir',
+      version: '0.2.0',
+    });
+    expect(await scanExplicitTarget('foreign', ctx, fs)).toBeNull();
+  });
+
+  it('finds owned symlinks at an explicit target and ignores foreign symlinks', async () => {
+    const fs = stubFs({
+      symlinks: {
+        '/work/owned/a14y': '/home/u/.agents/skills/a14y',
+        '/work/foreign/a14y': '/opt/other',
+      },
+    });
+    expect(await scanExplicitTarget('owned', ctx, fs)).toMatchObject({
+      path: '/work/owned/a14y',
+      kind: 'link',
+    });
+    expect(await scanExplicitTarget('foreign', ctx, fs)).toBeNull();
   });
 });
