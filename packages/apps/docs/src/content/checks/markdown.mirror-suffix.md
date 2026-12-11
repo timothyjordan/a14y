@@ -14,7 +14,7 @@ references:
 
 ## How the check decides
 
-The check derives a markdown URL by stripping any trailing slash and `.html` from the page path and appending `.md`, then `.mdx`. It sends a `HEAD` request and asserts a 2xx response. Fails if neither variant returns 2xx.
+The check derives candidate markdown URLs by stripping any trailing slash and `.html` from the page path (mapping `/` to `/index`) and appending `.md`, then `.mdx`. For trailing-slash URLs, it also tries `/index.md` and `/index.mdx` under that path. It sends a `GET` request to each candidate in order and passes on the first 2xx response. Fails if no variant returns 2xx.
 
 ## How to implement it
 
