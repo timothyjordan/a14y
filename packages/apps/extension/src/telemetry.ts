@@ -5,6 +5,7 @@ import {
   track,
   flush,
   setEnabled,
+  isEnabled,
   noopAdapter,
   createGa4MpAdapter,
   type Adapter,
@@ -18,30 +19,45 @@ import {
   GA4_MP_API_SECRET,
 } from './generated/telemetry-config';
 
-const APP_VERSION = chrome.runtime.getManifest().version;
-
 let runtimeRef: ChromeExtRuntime | null = null;
+let storageListenerRegistered = false;
+let lastKnownEnabled: boolean | null = null;
 
 export async function initExtensionTelemetry(): Promise<ChromeExtRuntime> {
+  const appVersion = chrome.runtime.getManifest().version;
   const runtime = createChromeExtRuntime();
   runtimeRef = runtime;
   const adapter = pickAdapter();
   await init({
     appName: 'extension',
-    appVersion: APP_VERSION,
+    appVersion,
     adapter,
     deviceIdProvider: runtime.deviceIdProvider,
     configProvider: runtime.configProvider,
     flushIntervalMs: 5_000,
   });
+  lastKnownEnabled = isEnabled();
   // React to options-page toggles without a full re-init.
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
-    const settingsChange = changes['a14y:settings'];
-    if (!settingsChange) return;
-    const next = settingsChange.newValue as { telemetryEnabled?: boolean } | undefined;
-    void setEnabled(next?.telemetryEnabled !== false);
-  });
+  // Only invoke setEnabled() when the effective boolean actually changed;
+  // setEnabled() writes back into a14y:settings, so calling it on unrelated
+  // setting changes (e.g. dismissing the notice banner or saving crawl limits)
+  // would trigger a redundant RMW write-back loop.
+  if (!storageListenerRegistered) {
+    storageListenerRegistered = true;
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local') return;
+      const settingsChange = changes['a14y:settings'];
+      if (!settingsChange) return;
+      const prev = settingsChange.oldValue as { telemetryEnabled?: boolean } | undefined;
+      const next = settingsChange.newValue as { telemetryEnabled?: boolean } | undefined;
+      const prevEnabled = prev?.telemetryEnabled !== false;
+      const nextEnabled = next?.telemetryEnabled !== false;
+      if (nextEnabled === lastKnownEnabled) return;
+      if (lastKnownEnabled === null && nextEnabled === prevEnabled) return;
+      lastKnownEnabled = nextEnabled;
+      void setEnabled(nextEnabled).catch(() => {});
+    });
+  }
   return runtime;
 }
 
