@@ -54,21 +54,28 @@ export function validateTargetUrl(raw: string | null): ValidationResult {
   }
 
   const host = normalizeHostname(url.hostname);
-  if (
-    !host ||
-    BLOCKED_HOSTNAMES.has(host) ||
-    host === 'localhost' ||
-    host.endsWith('.localhost') ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal')
-  ) {
-    return { ok: false, reason: 'blocked host' };
-  }
-  if (isPrivateOrLoopbackIp(host)) {
+  if (isBlockedHostname(host)) {
     return { ok: false, reason: 'blocked host' };
   }
 
   return { ok: true, url };
+}
+
+/**
+ * True when a normalized hostname is empty, reserved/internal (`localhost`,
+ * `*.localhost`, `*.local`, `*.internal`, `0.0.0.0`, `::`), or a literal
+ * private/loopback/link-local/multicast IP address.
+ */
+export function isBlockedHostname(normalizedHost: string): boolean {
+  return (
+    !normalizedHost ||
+    BLOCKED_HOSTNAMES.has(normalizedHost) ||
+    normalizedHost === 'localhost' ||
+    normalizedHost.endsWith('.localhost') ||
+    normalizedHost.endsWith('.local') ||
+    normalizedHost.endsWith('.internal') ||
+    isPrivateOrLoopbackIp(normalizedHost)
+  );
 }
 
 /** Lowercase, strip IPv6 brackets and trailing DNS root dots. */

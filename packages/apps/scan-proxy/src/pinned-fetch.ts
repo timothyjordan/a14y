@@ -12,6 +12,7 @@ import type { Readable, Transform } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import {
   BlockedHostError,
+  isBlockedHostname,
   isIpLiteral,
   isPrivateOrLoopbackIp,
   normalizeHostname,
@@ -41,19 +42,6 @@ function abortError(signal: AbortSignal): Error {
   const err = new Error('The operation was aborted.');
   err.name = 'AbortError';
   return err;
-}
-
-function isBlockedHostname(host: string): boolean {
-  return (
-    !host ||
-    host === 'localhost' ||
-    host === '0.0.0.0' ||
-    host === '::' ||
-    host.endsWith('.localhost') ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal') ||
-    isPrivateOrLoopbackIp(host)
-  );
 }
 
 function createValidatedLookup(resolveHost: PinnedLookupFn): LookupFunction {
