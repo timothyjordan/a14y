@@ -250,8 +250,9 @@ test('linear-cli resolves API keys in documented precedence order and skips git-
     assert.equal(mock.requests.at(-1).authorization, 'key-from-cwd-file');
 
     // 6. Git-tracked cwd key file is ignored with warning and falls back to LINEAR_API_KEY
-    execFileSync('git', ['init', '-q'], { cwd: workDir });
-    execFileSync('git', ['add', 'linear-key.txt'], { cwd: workDir });
+    const gitEnv = baseEnv({ HOME: homeDir });
+    execFileSync('git', ['init', '-q'], { cwd: workDir, env: gitEnv });
+    execFileSync('git', ['add', 'linear-key.txt'], { cwd: workDir, env: gitEnv });
     res = await runCli(['me', '--json'], {
       cwd: workDir,
       env: { ...common, LINEAR_API_KEY: 'key-from-legacy-env' },
