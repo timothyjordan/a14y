@@ -137,8 +137,8 @@ The existing `robots-txt.allows-ai-bots` check (frozen in `v0.2.0`) asks whether
 
 Major AI operators split crawlers by purpose:
 
-- **Training crawlers:** `GPTBot`, `ClaudeBot`, `Google-Extended`, `CCBot`, `Applebot-Extended`, `Meta-ExternalAgent`, `Bytespider`, `Amazonbot`, `cohere-ai`, `cohere-training-data-crawler`.
-- **Search, live retrieval, and user-triggered agents:** `OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`, `Perplexity-User`, `Google-CloudVertexBot`, `Meta-ExternalFetcher`, `DuckAssistBot`, `MistralAI-User`, `anthropic-ai`.
+- **Training / corpus crawlers:** `GPTBot`, `ClaudeBot`, `anthropic-ai`, `Google-Extended`, `CCBot`, `Applebot-Extended`, `Meta-ExternalAgent`, `Bytespider`, `Amazonbot`, `cohere-ai`, `cohere-training-data-crawler`.
+- **Search, live retrieval, and user-triggered agents:** `OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`, `Perplexity-User`, `Google-CloudVertexBot`, `Meta-ExternalFetcher`, `DuckAssistBot`, `MistralAI-User`.
 
 Explicit `User-agent:` sections for named AI crawlers let site owners separate training crawlers from live search and user-triggered retrieval agents, or make an explicit allow/disallow choice rather than relying on a blanket `User-agent: *` fallback.
 
