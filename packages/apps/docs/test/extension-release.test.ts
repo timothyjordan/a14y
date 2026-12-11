@@ -152,6 +152,52 @@ describe('getLatestExtensionRelease', () => {
     expect(release!.htmlUrl).toContain('extension-v0.5.0');
   });
 
+  it('returns the newest extension release with zipAsset null even when an older release has a .zip', async () => {
+    const fixture = [
+      {
+        tag_name: 'extension-v0.5.2',
+        published_at: '2026-05-01T00:00:00Z',
+        draft: false,
+        prerelease: false,
+        html_url:
+          'https://github.com/timothyjordan/a14y/releases/tag/extension-v0.5.2',
+        assets: [],
+      },
+      {
+        tag_name: 'extension-v0.5.1',
+        published_at: '2026-04-01T00:00:00Z',
+        draft: false,
+        prerelease: false,
+        html_url:
+          'https://github.com/timothyjordan/a14y/releases/tag/extension-v0.5.1',
+        assets: [
+          {
+            name: 'a14y-extension-0.5.1.zip',
+            size: 215_000,
+            browser_download_url:
+              'https://github.com/timothyjordan/a14y/releases/download/extension-v0.5.1/a14y-extension-0.5.1.zip',
+          },
+        ],
+      },
+    ];
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({
+        Link: '<https://api.github.com/repos/timothyjordan/a14y/releases?per_page=100&page=2>; rel="next"',
+      }),
+      json: async () => fixture,
+    } as unknown as Response);
+
+    const release = await getLatestExtensionRelease(fetchImpl as unknown as typeof fetch);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(release).not.toBeNull();
+    expect(release!.version).toBe('0.5.2');
+    expect(release!.tag).toBe('extension-v0.5.2');
+    expect(release!.htmlUrl).toContain('extension-v0.5.2');
+    expect(release!.zipAsset).toBeNull();
+  });
+
   it('follows Link rel="next" pagination to page 2 when page 1 has only non-extension releases', async () => {
     const page2Url = 'https://api.github.com/repos/timothyjordan/a14y/releases?per_page=100&page=2';
     const page1Body = [

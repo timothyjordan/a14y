@@ -88,7 +88,7 @@ export async function getLatestExtensionRelease(
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
 
-  const matchedReleases: GitHubRelease[] = [];
+  let matchedReleases: GitHubRelease[] = [];
 
   for (let page = 0; page < MAX_PAGES && nextUrl; page++) {
     let response: Response;
@@ -98,15 +98,13 @@ export async function getLatestExtensionRelease(
       console.warn(
         `[extension-release] fetch failed: ${(err as Error).message}`,
       );
-      if (matchedReleases.length === 0) return null;
-      break;
+      return null;
     }
     if (!response.ok) {
       console.warn(
         `[extension-release] GitHub responded ${response.status}; rendering fallback`,
       );
-      if (matchedReleases.length === 0) return null;
-      break;
+      return null;
     }
     let data: unknown;
     try {
@@ -115,12 +113,10 @@ export async function getLatestExtensionRelease(
       console.warn(
         `[extension-release] invalid JSON: ${(err as Error).message}`,
       );
-      if (matchedReleases.length === 0) return null;
-      break;
+      return null;
     }
     if (!Array.isArray(data)) {
-      if (matchedReleases.length === 0) return null;
-      break;
+      return null;
     }
 
     const pageMatches = (data as GitHubRelease[])
@@ -128,11 +124,10 @@ export async function getLatestExtensionRelease(
         (r) => typeof r?.tag_name === 'string' && r.tag_name.startsWith(TAG_PREFIX),
       )
       .filter((r) => !r.draft && !r.prerelease);
-    matchedReleases.push(...pageMatches);
-
-    // Releases come back newest-first from GitHub; once we've seen an
-    // extension release with a .zip asset, older pages can't beat it.
-    if (pageMatches.some((r) => findZipAsset(r) !== undefined)) {
+    if (pageMatches.length > 0) {
+      // Releases come back newest-first from GitHub; once a page yields any
+      // matching extension release, older pages cannot beat it.
+      matchedReleases = pageMatches;
       break;
     }
 
@@ -142,8 +137,7 @@ export async function getLatestExtensionRelease(
   if (matchedReleases.length === 0) return null;
 
   matchedReleases.sort((a, b) => timestamp(b) - timestamp(a));
-  const withZip = matchedReleases.find((r) => findZipAsset(r) !== undefined);
-  const latest = withZip ?? matchedReleases[0];
+  const latest = matchedReleases[0];
   const zip = findZipAsset(latest);
 
   return {
