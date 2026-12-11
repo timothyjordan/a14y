@@ -27,7 +27,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.esm.json",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.esm.json && node ../../scripts/fixup-esm.mjs dist/esm dist/cjs",
     "prepare": "npm run build",
     "test": "vitest run",
     "prepack": "node ../../scripts/build-readmes.mjs"
