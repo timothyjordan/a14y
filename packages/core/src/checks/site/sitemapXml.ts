@@ -23,10 +23,12 @@ const CHILD_SITEMAP_CONCURRENCY = 8;
  */
 const MAX_CHILD_SITEMAPS = 200;
 /**
- * Defense-in-depth cap on total `<url><loc>` entries retained across a
- * sitemap or sitemapindex so a pathological sitemap cannot exhaust memory.
+ * Maximum `<url><loc>` entries allowed per individual sitemap file by the
+ * sitemaps.org protocol (50,000). Applied per file rather than across a
+ * sitemapindex so valid multi-child indexes are never truncated, while a
+ * pathological single file cannot exhaust memory.
  */
-const MAX_TOTAL_URLS = 50_000;
+const MAX_URLS_PER_SITEMAP = 50_000;
 /**
  * Maximum uncompressed sitemap size allowed by the sitemaps.org protocol
  * (50 MB). Passed via `maxBodyBytes` so valid 50k-entry sitemaps aren't
@@ -112,7 +114,7 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
       return { found: true, url: resp.url, parsed: false };
     }
     if (parsed.kind === 'urlset') {
-      const entries = parsed.entries.slice(0, MAX_TOTAL_URLS);
+      const entries = parsed.entries.slice(0, MAX_URLS_PER_SITEMAP);
       return {
         found: true,
         url: resp.url,
@@ -156,25 +158,20 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
       childUrls.push(u.toString());
     }
     const queue = new ConcurrentQueue({ concurrency: CHILD_SITEMAP_CONCURRENCY });
-    const allEntries: SitemapEntry[] = [];
+    const childResults: Array<SitemapEntry[] | undefined> = new Array(childUrls.length);
     let visited = 0;
     const total = childUrls.length;
     const onSeed = ctx.onSeedProgress;
-    const tasks = childUrls.map((childUrl) =>
+    const tasks = childUrls.map((childUrl, idx) =>
       queue.add(async () => {
         try {
-          if (allEntries.length >= MAX_TOTAL_URLS) return;
           const childResp = await ctx.http.fetch(childUrl, {
             maxBodyBytes: MAX_SITEMAP_BODY_BYTES,
           });
           if (childResp.status >= 200 && childResp.status < 300) {
             const child = parseSitemapBody(childResp.body);
             if (child.ok && child.kind === 'urlset') {
-              // Single-threaded JS — no lock needed.
-              for (const e of child.entries) {
-                if (allEntries.length >= MAX_TOTAL_URLS) break;
-                allEntries.push(e);
-              }
+              childResults[idx] = child.entries.slice(0, MAX_URLS_PER_SITEMAP);
             }
           }
         } catch {
@@ -187,6 +184,14 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
       }),
     );
     await Promise.all(tasks);
+    const allEntries: SitemapEntry[] = [];
+    for (let i = 0; i < childResults.length; i++) {
+      const batch = childResults[i];
+      if (!batch) continue;
+      for (const e of batch) {
+        allEntries.push(e);
+      }
+    }
     return {
       found: true,
       url: resp.url,

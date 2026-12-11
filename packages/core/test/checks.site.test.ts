@@ -280,8 +280,11 @@ describe('site/sitemapXml', () => {
     ]);
   });
 
-  it('caps total collected URL entries across child sitemaps', async () => {
-    // Two children with 30,000 URLs each -> 60,000 raw entries, capped at 50,000.
+  it('retains all URLs across multi-child sitemapindexes in deterministic child order and caps per sitemap file', async () => {
+    // Two children with 30,000 URLs each -> 60,000 total entries.
+    // The 50,000 cap is per sitemap file (per sitemaps.org protocol), so all
+    // 60,000 entries must be retained, and even when c2 resolves before c1,
+    // entries must be flattened in deterministic child index order (c1 then c2).
     const makeChild = (prefix: string, count: number) => {
       const parts = ['<urlset>'];
       for (let i = 0; i < count; i++) {
@@ -290,7 +293,7 @@ describe('site/sitemapXml', () => {
       parts.push('</urlset>');
       return parts.join('');
     };
-    const ctx = makeSiteCtx(BASE, {
+    const baseCtx = makeSiteCtx(BASE, {
       'https://example.com/sitemap.xml': {
         body: `<sitemapindex>
           <sitemap><loc>https://example.com/c1.xml</loc></sitemap>
@@ -300,11 +303,40 @@ describe('site/sitemapXml', () => {
       'https://example.com/c1.xml': { body: makeChild('a', 30_000) },
       'https://example.com/c2.xml': { body: makeChild('b', 30_000) },
     });
+    const ctx: SiteCheckContext = {
+      ...baseCtx,
+      http: {
+        async fetch(url: string, options?: HttpFetchOptions) {
+          if (url === 'https://example.com/c1.xml') {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+          return baseCtx.http.fetch(url, options);
+        },
+        fetchPage: baseCtx.http.fetchPage,
+      },
+    };
 
     const res = await loadSitemapXml(ctx);
     expect(res.found).toBe(true);
-    expect(res.entries?.length).toBe(50_000);
-    expect(res.urls?.length).toBe(50_000);
+    expect(res.entries?.length).toBe(60_000);
+    expect(res.urls?.length).toBe(60_000);
+    // Deterministic child order: all 30,000 entries from c1 precede c2.
+    expect(res.urls?.[0]).toBe('https://example.com/a/0');
+    expect(res.urls?.[29_999]).toBe('https://example.com/a/29999');
+    expect(res.urls?.[30_000]).toBe('https://example.com/b/0');
+    expect(res.urls?.[59_999]).toBe('https://example.com/b/29999');
+    expect(res.entries?.[30_000]?.loc).toBe('https://example.com/b/0');
+    expect(res.entries?.[59_999]?.loc).toBe('https://example.com/b/29999');
+
+    // A single sitemap file exceeding 50,000 URLs is still capped at 50,000.
+    const singleCtx = makeSiteCtx(BASE, {
+      'https://example.com/sitemap.xml': { body: makeChild('s', 50_005) },
+    });
+    const singleRes = await loadSitemapXml(singleCtx);
+    expect(singleRes.found).toBe(true);
+    expect(singleRes.entries?.length).toBe(50_000);
+    expect(singleRes.urls?.length).toBe(50_000);
+    expect(singleRes.urls?.[49_999]).toBe('https://example.com/s/49999');
   });
 
   it('follows child sitemaps on the redirected host (apex -> www) while still rejecting third-party hosts', async () => {
