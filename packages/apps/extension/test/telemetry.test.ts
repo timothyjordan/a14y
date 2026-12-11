@@ -67,7 +67,7 @@ describe('telemetry.ts storage.onChanged loop guard', () => {
     // Wait microtasks for any async write-back
     await new Promise((r) => setTimeout(r, 10));
 
-    // Only the single external write occurred — no write-back loop!
+    // Only the single external write occurred, with no write-back loop.
     expect(setSpy).toHaveBeenCalledTimes(1);
     expect(telemetryPkg.isEnabled()).toBe(true);
 
@@ -95,6 +95,11 @@ describe('telemetry.ts storage.onChanged loop guard', () => {
     expect(telemetryPkg.isEnabled()).toBe(true);
     setSpy.mockClear();
 
+    const countWrites = (key: string): number =>
+      setSpy.mock.calls.filter(
+        ([items]) => items && typeof items === 'object' && key in (items as Record<string, unknown>),
+      ).length;
+
     // External toggle to false (e.g. from Options page)
     await chrome.storage.local.set({
       'a14y:settings': { telemetryEnabled: false },
@@ -103,16 +108,18 @@ describe('telemetry.ts storage.onChanged loop guard', () => {
 
     expect(telemetryPkg.isEnabled()).toBe(false);
     // 1 external set + at most 1 setEnabled persistence write, never a loop
-    expect(setSpy.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(countWrites('a14y:settings')).toBeLessThanOrEqual(2);
+    expect(countWrites('a14y:device-id')).toBe(0);
 
-    const callsBefore = setSpy.mock.calls.length;
-    // Flip back to true
+    const settingsWritesBefore = countWrites('a14y:settings');
+    // Flip back to true; setEnabled(true) also lazily persists a14y:device-id once
     await chrome.storage.local.set({
       'a14y:settings': { telemetryEnabled: true },
     });
     await new Promise((r) => setTimeout(r, 10));
 
     expect(telemetryPkg.isEnabled()).toBe(true);
-    expect(setSpy.mock.calls.length - callsBefore).toBeLessThanOrEqual(2);
+    expect(countWrites('a14y:settings') - settingsWritesBefore).toBeLessThanOrEqual(2);
+    expect(countWrites('a14y:device-id')).toBe(1);
   });
 });
