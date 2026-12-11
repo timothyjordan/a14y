@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeHttpClient, type FakeRoute } from './_helpers';
+import { makeFetchedPage } from '../src/fetch/httpClient';
+import type { HttpClient } from '../src/fetch/types';
 import { validate } from '../src/runner/runSite';
 import { summarize, type CheckResult } from '../src/score/compute';
 
@@ -437,6 +439,84 @@ describe('validate (site mode)', () => {
     const indexed = aboutPage!.checks.find((c) => c.id === 'discovery.indexed')!;
     expect(indexed.status).toBe('fail');
   });
+
+  it('propagates errors thrown by onProgress during site-mode page processing', async () => {
+    const routes = buildRoutes();
+    routes['https://example.com/sitemap.xml'] = {
+      body: `<urlset>
+        <url><loc>https://example.com/</loc><lastmod>2026-04-01</lastmod></url>
+        <url><loc>https://example.com/about</loc><lastmod>2026-04-01</lastmod></url>
+      </urlset>`,
+    };
+    routes['https://example.com/about'] = {
+      body: fullHtml,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    };
+    const http = fakeHttpClient(routes);
+    await expect(
+      validate({
+        url: 'https://example.com/',
+        mode: 'site',
+        http,
+        concurrency: 2,
+        pageCheckConcurrency: 2,
+        politeDelayMs: 0,
+        onProgress: (ev) => {
+          if (ev.type === 'page-done') {
+            throw new Error('progress consumer crashed');
+          }
+        },
+      }),
+    ).rejects.toThrow('progress consumer crashed');
+  });
+
+  it('does not evict shared per-page cache mid-check when concurrent redirects share finalUrl', async () => {
+    const baseClient = fakeHttpClient({
+      ...buildRoutes(),
+      'https://example.com/sitemap.xml': {
+        body: `<urlset>
+          <url><loc>https://example.com/alias-1</loc><lastmod>2026-04-01</lastmod></url>
+          <url><loc>https://example.com/alias-2</loc><lastmod>2026-04-01</lastmod></url>
+        </urlset>`,
+      },
+      'https://example.com/target.md': {
+        body: indexMd,
+        headers: { 'content-type': 'text/markdown' },
+        delayMs: 15,
+      },
+    });
+    const http: HttpClient = {
+      fetch: baseClient.fetch,
+      async fetchPage(url, options) {
+        if (url === 'https://example.com/alias-1' || url === 'https://example.com/alias-2') {
+          return makeFetchedPage({
+            url: 'https://example.com/target',
+            originalUrl: url,
+            status: 200,
+            headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
+            body: fullHtml.replace('href="/index.md"', 'href="/target.md"'),
+            redirectChain: [url],
+          });
+        }
+        return baseClient.fetchPage(url, options);
+      },
+    };
+
+    const run = await validate({
+      url: 'https://example.com/alias-1',
+      mode: 'site',
+      http,
+      concurrency: 2,
+      pageCheckConcurrency: 2,
+      politeDelayMs: 0,
+    });
+    const aliases = run.pages.filter((p) => p.finalUrl === 'https://example.com/target');
+    expect(aliases).toHaveLength(2);
+    for (const p of aliases) {
+      expect(p.checks.find((c) => c.id === 'html.json-ld')?.status).toBe('pass');
+      expect(p.checks.find((c) => c.id === 'markdown.alternate-link')?.status).toBe('pass');
+    }
+  });
 });
 
 describe('after-pages site checks', () => {
@@ -662,5 +742,42 @@ describe('after-pages: discovery.in-page-link', () => {
     expect(link).toBeDefined();
     expect(link!.status).toBe('na');
     expect(link!.message).toMatch(/single-page mode/);
+  });
+
+  it('still records in-page agent links when <link rel="canonical"> is malformed', async () => {
+    const sitemap = `<urlset>
+      <url><loc>https://example.com/</loc></url>
+      <url><loc>https://example.com/about</loc></url>
+    </urlset>`;
+    const routes: Record<string, FakeRoute> = {
+      'https://example.com/sitemap.xml': { body: sitemap },
+      'https://example.com/': {
+        body: `<!doctype html><html lang="en"><head>
+          <link rel="canonical" href="http://[invalid">
+        </head><body><main><a href="/llms.txt">For agents</a>${'word '.repeat(60)}</main></body></html>`,
+        headers: HTML,
+      },
+      'https://example.com/about': {
+        body: html({ self: 'https://example.com/about' }),
+        headers: HTML,
+      },
+      'https://example.com/llms.txt': {
+        body: '# llms',
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      },
+    };
+    const run = await validate({
+      url: 'https://example.com/',
+      mode: 'site',
+      http: fakeHttpClient(routes),
+      scorecardVersion: 'draft',
+      concurrency: 4,
+      politeDelayMs: 0,
+    });
+    const link = inPageLink(run);
+    expect(link).toBeDefined();
+    expect(link!.status).toBe('pass');
+    const dup = run.siteChecks.find((c) => c.id === 'discovery.no-duplicate-content');
+    expect(dup?.status).toBe('pass');
   });
 });

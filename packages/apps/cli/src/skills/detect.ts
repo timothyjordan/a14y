@@ -4,6 +4,7 @@ import {
   agentByName,
   localSkillsDir,
   sharedSkillsDir,
+  SKILL_NAME,
   type AgentEntry,
   type PathCtx,
 } from './registry';
@@ -137,13 +138,8 @@ export async function detectAgents(ctx: PathCtx, fs: FsFacade): Promise<AgentEnt
   return (await detectAgentMatches(ctx, fs)).map((m) => m.agent);
 }
 
-/** Targets for an explicit `--agent <name>` selection. Throws on unknown names. */
-export function agentTargets(
-  names: string[],
-  scope: Scope,
-  ctx: PathCtx,
-  method: InstallMethod = 'copy',
-): SkillTarget[] {
+/** Validate and deduplicate `--agent <name>` values. Throws on unknown names. */
+export function resolveAgents(names: string[]): AgentEntry[] {
   const agents: AgentEntry[] = [];
   for (const name of names) {
     const entry = agentByName(name);
@@ -153,7 +149,17 @@ export function agentTargets(
     }
     if (!agents.includes(entry)) agents.push(entry);
   }
-  return buildTargets(agents, scope, ctx, method);
+  return agents;
+}
+
+/** Targets for an explicit `--agent <name>` selection. Throws on unknown names. */
+export function agentTargets(
+  names: string[],
+  scope: Scope,
+  ctx: PathCtx,
+  method: InstallMethod = 'copy',
+): SkillTarget[] {
+  return buildTargets(resolveAgents(names), scope, ctx, method);
 }
 
 /** Single target for an explicit `--target <dir>` (bypasses scope + registry). */
@@ -174,13 +180,79 @@ export interface RemovalTarget {
   path: string;
   kind: 'link' | 'dir';
   version: string | null;
+  /** Resolved target path when `kind === 'link'`. */
+  linkTarget?: string;
+}
+
+async function inspectSymlinkOwnership(
+  dir: string,
+  skillsDir: string,
+  expectedCanonicals: string[],
+  fs: FsFacade,
+): Promise<{ owned: boolean; resolvedTarget?: string }> {
+  const rawTarget = await fs.readlink(dir);
+  const resolvedTarget = rawTarget ? path.resolve(path.dirname(dir), rawTarget) : undefined;
+  if (resolvedTarget && expectedCanonicals.includes(resolvedTarget)) {
+    return { owned: true, resolvedTarget };
+  }
+  const content = await fs.readFile(skillFile(skillsDir));
+  if (content && parseSkillName(content) === SKILL_NAME) {
+    return { owned: true, resolvedTarget };
+  }
+  return { owned: false };
+}
+
+/**
+ * Inspect an explicit `--target <dir>` for uninstall. Only schedules removal if
+ * `<dir>/a14y` is our own skill directory or a symlink pointing to our skill.
+ */
+export async function scanExplicitTarget(
+  dir: string,
+  ctx: PathCtx,
+  fs: FsFacade,
+): Promise<RemovalTarget | null> {
+  const skillsDir = path.resolve(ctx.cwd || '.', dir);
+  const targetDir = skillDir(skillsDir);
+  const st = await fs.lstat(targetDir);
+  if (!st) return null;
+
+  const expectedCanonicals: string[] = [];
+  if (ctx.home) expectedCanonicals.push(path.resolve(skillDir(sharedSkillsDir(ctx, 'global'))));
+  if (ctx.cwd) expectedCanonicals.push(path.resolve(skillDir(sharedSkillsDir(ctx, 'local'))));
+
+  const label = `custom target (${dir})`;
+  if (st.isSymbolicLink) {
+    const check = await inspectSymlinkOwnership(targetDir, skillsDir, expectedCanonicals, fs);
+    if (!check.owned) return null;
+    return {
+      agents: ['custom'],
+      label,
+      path: targetDir,
+      kind: 'link',
+      version: null,
+      linkTarget: check.resolvedTarget,
+    };
+  }
+  if (st.isDirectory) {
+    const content = await fs.readFile(skillFile(skillsDir));
+    if (content && parseSkillName(content) === SKILL_NAME) {
+      return {
+        agents: ['custom'],
+        label,
+        path: targetDir,
+        kind: 'dir',
+        version: parseSkillVersion(content),
+      };
+    }
+  }
+  return null;
 }
 
 /**
  * Find every place the a14y skill is installed under the given scope — the
  * shared `.agents/skills` dir and each registered agent's skills dir — whether
- * it's a real copy or a symlink. Foreign `a14y` directories (not our skill) are
- * ignored so uninstall never deletes someone else's files.
+ * it's a real copy or a symlink. Foreign `a14y` directories or symlinks (not
+ * our skill) are ignored so uninstall never deletes someone else's files.
  */
 export async function scanInstalled(
   ctx: PathCtx,
@@ -188,6 +260,7 @@ export async function scanInstalled(
   fs: FsFacade,
 ): Promise<RemovalTarget[]> {
   requireBase(ctx, scope);
+  const expectedCanonical = path.resolve(skillDir(sharedSkillsDir(ctx, scope)));
   // Candidate skills dirs: the shared dir plus every agent's own dir.
   const candidates: Array<{ skillsDir: string; label: string; agent: string }> = [
     { skillsDir: sharedSkillsDir(ctx, scope), label: 'Shared (.agents/skills)', agent: 'shared' },
@@ -200,7 +273,13 @@ export async function scanInstalled(
 
   const byPath = new Map<
     string,
-    { agents: string[]; labels: string[]; kind: 'link' | 'dir'; version: string | null }
+    {
+      agents: string[];
+      labels: string[];
+      kind: 'link' | 'dir';
+      version: string | null;
+      linkTarget?: string;
+    }
   >();
   for (const c of candidates) {
     const dir = skillDir(c.skillsDir);
@@ -213,10 +292,19 @@ export async function scanInstalled(
     const st = await fs.lstat(dir);
     if (!st) continue;
     if (st.isSymbolicLink) {
-      byPath.set(dir, { agents: [c.agent], labels: [c.label], kind: 'link', version: null });
+      const check = await inspectSymlinkOwnership(dir, c.skillsDir, [expectedCanonical], fs);
+      if (check.owned) {
+        byPath.set(dir, {
+          agents: [c.agent],
+          labels: [c.label],
+          kind: 'link',
+          version: null,
+          linkTarget: check.resolvedTarget,
+        });
+      }
     } else if (st.isDirectory) {
       const content = await fs.readFile(skillFile(c.skillsDir));
-      if (content && parseSkillName(content) === 'a14y') {
+      if (content && parseSkillName(content) === SKILL_NAME) {
         byPath.set(dir, {
           agents: [c.agent],
           labels: [c.label],
@@ -233,5 +321,6 @@ export async function scanInstalled(
     path: p,
     kind: v.kind,
     version: v.version,
+    ...(v.linkTarget ? { linkTarget: v.linkTarget } : {}),
   }));
 }

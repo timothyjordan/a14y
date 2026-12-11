@@ -22,6 +22,19 @@ const CHILD_SITEMAP_CONCURRENCY = 8;
  * checks remain meaningful on the sample.
  */
 const MAX_CHILD_SITEMAPS = 200;
+/**
+ * Maximum `<url><loc>` entries allowed per individual sitemap file by the
+ * sitemaps.org protocol (50,000). Applied per file rather than across a
+ * sitemapindex so valid multi-child indexes are never truncated, while a
+ * pathological single file cannot exhaust memory.
+ */
+const MAX_URLS_PER_SITEMAP = 50_000;
+/**
+ * Maximum uncompressed sitemap size allowed by the sitemaps.org protocol
+ * (50 MB). Passed via `maxBodyBytes` so valid 50k-entry sitemaps aren't
+ * truncated by the HTTP client's 10 MB default.
+ */
+const MAX_SITEMAP_BODY_BYTES = 50 * 1024 * 1024;
 
 interface SitemapEntry {
   loc: string;
@@ -94,44 +107,71 @@ function parseSitemapBody(body: string): ParsedSitemap {
 
 async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<SitemapXmlResource> {
   try {
-    const resp = await ctx.http.fetch(url);
+    const resp = await ctx.http.fetch(url, { maxBodyBytes: MAX_SITEMAP_BODY_BYTES });
     if (resp.status < 200 || resp.status >= 300) return { found: false };
     const parsed = parseSitemapBody(resp.body);
     if (!parsed.ok) {
-      return { found: true, url: resp.url, raw: resp.body, parsed: false };
+      return { found: true, url: resp.url, parsed: false };
     }
     if (parsed.kind === 'urlset') {
+      const entries = parsed.entries.slice(0, MAX_URLS_PER_SITEMAP);
       return {
         found: true,
         url: resp.url,
-        raw: resp.body,
         parsed: true,
         isIndex: false,
-        entries: parsed.entries,
-        urls: parsed.entries.map((e) => e.loc),
+        entries,
+        urls: entries.map((e) => e.loc),
       };
     }
-    // sitemapindex — follow children in parallel with bounded concurrency.
+    // sitemapindex — follow same-origin http(s) children in parallel with
+    // bounded concurrency. Rejecting off-origin / non-http(s) child locs
+    // prevents SSRF and cross-origin amplification via untrusted sitemaps.
     // The previous sequential loop hung audits on hosts whose child
     // sitemaps respond slowly (e.g. developers.google.com under our UA
     // takes ~24s per child × 40 children ≈ 16 minutes). With concurrency 8
     // and the per-request timeout from httpClient, the worst case is
     // bounded to roughly ceil(N/concurrency) × timeoutMs.
-    const childUrls = parsed.childSitemaps.slice(0, MAX_CHILD_SITEMAPS);
+    const allowedHosts = new Set<string>([new URL(ctx.baseUrl).host]);
+    if (resp.url) {
+      try {
+        const finalUrl = new URL(resp.url);
+        if (finalUrl.protocol === 'http:' || finalUrl.protocol === 'https:') {
+          allowedHosts.add(finalUrl.host);
+        }
+      } catch {
+        // Ignore malformed resp.url; baseUrl host remains allowed.
+      }
+    }
+    const childUrls: string[] = [];
+    for (const rawChild of parsed.childSitemaps) {
+      if (childUrls.length >= MAX_CHILD_SITEMAPS) break;
+      let u: URL;
+      try {
+        u = new URL(rawChild, resp.url || ctx.baseUrl);
+      } catch {
+        continue;
+      }
+      if ((u.protocol !== 'http:' && u.protocol !== 'https:') || !allowedHosts.has(u.host)) {
+        continue;
+      }
+      childUrls.push(u.toString());
+    }
     const queue = new ConcurrentQueue({ concurrency: CHILD_SITEMAP_CONCURRENCY });
-    const allEntries: SitemapEntry[] = [];
+    const childResults: Array<SitemapEntry[] | undefined> = new Array(childUrls.length);
     let visited = 0;
     const total = childUrls.length;
     const onSeed = ctx.onSeedProgress;
-    const tasks = childUrls.map((childUrl) =>
+    const tasks = childUrls.map((childUrl, idx) =>
       queue.add(async () => {
         try {
-          const childResp = await ctx.http.fetch(childUrl);
+          const childResp = await ctx.http.fetch(childUrl, {
+            maxBodyBytes: MAX_SITEMAP_BODY_BYTES,
+          });
           if (childResp.status >= 200 && childResp.status < 300) {
             const child = parseSitemapBody(childResp.body);
             if (child.ok && child.kind === 'urlset') {
-              // Single-threaded JS — no lock needed.
-              for (const e of child.entries) allEntries.push(e);
+              childResults[idx] = child.entries.slice(0, MAX_URLS_PER_SITEMAP);
             }
           }
         } catch {
@@ -144,10 +184,17 @@ async function fetchSitemapAt(ctx: SiteCheckContext, url: string): Promise<Sitem
       }),
     );
     await Promise.all(tasks);
+    const allEntries: SitemapEntry[] = [];
+    for (let i = 0; i < childResults.length; i++) {
+      const batch = childResults[i];
+      if (!batch) continue;
+      for (const e of batch) {
+        allEntries.push(e);
+      }
+    }
     return {
       found: true,
       url: resp.url,
-      raw: resp.body,
       parsed: true,
       isIndex: true,
       entries: allEntries,

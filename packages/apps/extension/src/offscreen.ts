@@ -53,6 +53,7 @@ async function main(): Promise<void> {
   // count is naturally bounded.
   let pending: OffscreenProgressMessage = {
     type: 'offscreen-progress',
+    runId: cfg.runId,
     phase: `Auditing ${cfg.url} (${cfg.mode})…`,
     visited: 0,
     pct: 0,
@@ -112,17 +113,22 @@ async function main(): Promise<void> {
       scorecardVersion: cfg.scorecardVersion,
       maxPages: cfg.maxPages,
       concurrency: cfg.concurrency,
+      pageCheckConcurrency: cfg.pageCheckConcurrency,
       politeDelayMs: cfg.politeDelayMs,
       onProgress,
     });
-    flush(true);
     void chrome.runtime
-      .sendMessage({ type: 'offscreen-done', result: run } satisfies OffscreenDoneMessage)
+      .sendMessage({
+        type: 'offscreen-done',
+        runId: cfg.runId,
+        result: run,
+      } satisfies OffscreenDoneMessage)
       .catch((e) => console.error('[a14y offscreen] failed to send done:', e));
   } catch (e) {
     void chrome.runtime
       .sendMessage({
         type: 'offscreen-error',
+        runId: cfg.runId,
         error: (e as Error).message,
       } satisfies OffscreenErrorMessage)
       .catch((err) => console.error('[a14y offscreen] failed to send error:', err));

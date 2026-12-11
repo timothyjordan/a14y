@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LATEST_SCORECARD,
   SCORECARDS,
+  compareSemver,
   getScorecard,
   listScorecards,
 } from '../src/scorecard';
@@ -20,6 +21,46 @@ describe('scorecard registry', () => {
     expect(versions).toContain('0.2.0');
     // The draft is also included; covered in detail by scorecard.draft.test.ts.
     expect(versions.some((v) => v.endsWith('-draft'))).toBe(true);
+  });
+
+  it('sorts scorecards by semver (not lexicographically) with drafts last', () => {
+    const syntheticVersions = ['0.10.0', '0.3.0', '1.0.0', '0.3.0-alpha.2', '0.3.0-alpha.1', '0.3.0-beta.1'];
+    for (const v of syntheticVersions) {
+      SCORECARDS[v] = {
+        version: v,
+        releasedAt: '2026-01-01',
+        description: `synthetic ${v}`,
+        checks: { ...SCORECARD_0_2_0.checks },
+      };
+    }
+    try {
+      const versions = listScorecards().map((s) => s.version);
+      const published = versions.filter((v) => !v.endsWith('-draft'));
+      const drafts = versions.filter((v) => v.endsWith('-draft'));
+      expect(published).toEqual([
+        '0.2.0',
+        '0.3.0-alpha.1',
+        '0.3.0-alpha.2',
+        '0.3.0-beta.1',
+        '0.3.0',
+        '0.10.0',
+        '1.0.0',
+      ]);
+      expect(versions.slice(-drafts.length)).toEqual(drafts);
+    } finally {
+      for (const v of syntheticVersions) {
+        delete SCORECARDS[v];
+      }
+    }
+  });
+
+  it('compareSemver orders major, minor, patch, and prerelease segments numerically', () => {
+    expect(compareSemver('0.2.0', '0.10.0')).toBeLessThan(0);
+    expect(compareSemver('0.3.0', '0.10.0')).toBeLessThan(0);
+    expect(compareSemver('0.10.0', '1.0.0')).toBeLessThan(0);
+    expect(compareSemver('0.3.0-draft', '0.3.0')).toBeLessThan(0);
+    expect(compareSemver('0.3.0-alpha.2', '0.3.0-alpha.10')).toBeLessThan(0);
+    expect(compareSemver('0.2.0', '0.2.0')).toBe(0);
   });
 
   it('v0.2.0 manifest covers all 38 spec checks', () => {

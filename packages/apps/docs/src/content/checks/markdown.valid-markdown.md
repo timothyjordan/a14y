@@ -32,7 +32,7 @@ title: Install a14y
 
 # Install a14y
 
-Run `npm install -g @a14y/cli`, then `a14y https://example.com` to audit a site.
+Run `npm install -g a14y`, then `a14y https://example.com` to audit a site.
 
 - Reads `llms.txt` if present.
 - Falls back to crawling the sitemap.

@@ -41,42 +41,44 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const JSON_PATH = path.join(REPO_ROOT, 'packages/core/src/scorecard/draft-changes.json');
 
-const args = new Set(process.argv.slice(2));
-const isLocal = args.has('--local');
-
 const METHODOLOGY_NET_KEY = 'methodology-bumped::root';
 
-const core = await loadCore();
-const { SCORECARDS, LATEST_SCORECARD, DRAFT_SCORECARD_VERSION, loadDraftChanges } = core;
+async function main() {
+  const args = new Set(process.argv.slice(2));
+  const isLocal = args.has('--local');
 
-const latestManifest = SCORECARDS[LATEST_SCORECARD];
-const draftManifest = SCORECARDS[DRAFT_SCORECARD_VERSION];
-if (!latestManifest || !draftManifest) {
-  console.error(
-    `Could not load scorecards. Available: ${Object.keys(SCORECARDS).join(', ')}`,
-  );
-  process.exit(1);
+  const core = await loadCore();
+  const { SCORECARDS, LATEST_SCORECARD, DRAFT_SCORECARD_VERSION, loadDraftChanges } = core;
+
+  const latestManifest = SCORECARDS[LATEST_SCORECARD];
+  const draftManifest = SCORECARDS[DRAFT_SCORECARD_VERSION];
+  if (!latestManifest || !draftManifest) {
+    console.error(
+      `Could not load scorecards. Available: ${Object.keys(SCORECARDS).join(', ')}`,
+    );
+    process.exit(1);
+  }
+
+  const netDiff = diffCheckMaps(latestManifest.checks, draftManifest.checks);
+  const methodologyBump = diffMethodology(latestManifest, draftManifest);
+  const existing = loadDraftChanges();
+  const reconciled = reconcile(existing, netDiff, methodologyBump, LATEST_SCORECARD);
+
+  if (isLocal) {
+    printPreview(existing, reconciled);
+    process.exit(0);
+  }
+
+  const nextJsonText = `${JSON.stringify(reconciled, null, 2)}\n`;
+  const currentJsonText = await fs.readFile(JSON_PATH, 'utf8');
+  if (nextJsonText === currentJsonText) {
+    console.log('[refresh-draft-diff] No changes to draft-changes.json.');
+    process.exit(0);
+  }
+
+  await fs.writeFile(JSON_PATH, nextJsonText, 'utf8');
+  console.log('[refresh-draft-diff] draft-changes.json updated.');
 }
-
-const netDiff = diffCheckMaps(latestManifest.checks, draftManifest.checks);
-const methodologyBump = diffMethodology(latestManifest, draftManifest);
-const existing = loadDraftChanges();
-const reconciled = reconcile(existing, netDiff, methodologyBump);
-
-if (isLocal) {
-  printPreview(existing, reconciled);
-  process.exit(0);
-}
-
-const nextJsonText = `${JSON.stringify(reconciled, null, 2)}\n`;
-const currentJsonText = await fs.readFile(JSON_PATH, 'utf8');
-if (nextJsonText === currentJsonText) {
-  console.log('[refresh-draft-diff] No changes to draft-changes.json.');
-  process.exit(0);
-}
-
-await fs.writeFile(JSON_PATH, nextJsonText, 'utf8');
-console.log('[refresh-draft-diff] draft-changes.json updated.');
 
 // ────────────────────────────────────────────────────────────────────────
 
@@ -98,7 +100,7 @@ async function loadCore() {
   return require(corePath);
 }
 
-function diffCheckMaps(from, to) {
+export function diffCheckMaps(from, to) {
   const added = [];
   const removed = [];
   const bumped = [];
@@ -116,42 +118,57 @@ function diffCheckMaps(from, to) {
   return { added, removed, bumped };
 }
 
-function diffMethodology(fromManifest, toManifest) {
+export function diffMethodology(fromManifest, toManifest) {
   const fromMethodology = fromManifest.scoringMethodology ?? 'flat-pool-v1';
   const toMethodology = toManifest.scoringMethodology ?? 'flat-pool-v1';
   if (fromMethodology === toMethodology) return null;
   return { fromMethodology, toMethodology };
 }
 
-function entryNetKey(entry) {
+export function entryNetKey(entry) {
   if (entry.kind === 'methodology-bumped') return METHODOLOGY_NET_KEY;
   return `${entry.kind}::${entry.checkId}`;
 }
 
-function reconcile(existing, netDiff, methodologyBump) {
-  const netKeys = new Set();
-  for (const c of netDiff.added) netKeys.add(`added::${c.id}`);
-  for (const c of netDiff.bumped) netKeys.add(`bumped::${c.id}`);
-  for (const c of netDiff.removed) netKeys.add(`removed::${c.id}`);
-  if (methodologyBump) netKeys.add(METHODOLOGY_NET_KEY);
+export function reconcile(
+  existing,
+  netDiff,
+  methodologyBump,
+  latestVersion = existing.since,
+  attribution = buildAttributionContext(),
+) {
+  const netByKey = new Map();
+  for (const c of netDiff.added) netByKey.set(`added::${c.id}`, c);
+  for (const c of netDiff.bumped) netByKey.set(`bumped::${c.id}`, c);
+  for (const c of netDiff.removed) netByKey.set(`removed::${c.id}`, c);
+  if (methodologyBump) netByKey.set(METHODOLOGY_NET_KEY, methodologyBump);
 
-  // Keep only entries that still match a net-diff change. For methodology
-  // entries, also require that the from/to pair still matches — otherwise the
-  // bump direction changed and the old attribution no longer applies.
+  // Keep only entries that still match a net-diff change AND its exact version
+  // endpoints — if a check is bumped again (e.g. 1.1.0 -> 1.2.0) or an added
+  // check's impl changes, drop the stale entry so fresh records the current
+  // endpoints with the new PR attribution.
   const kept = existing.changes.filter((entry) => {
-    if (!netKeys.has(entryNetKey(entry))) return false;
+    const netEntry = netByKey.get(entryNetKey(entry));
+    if (!netEntry) return false;
     if (entry.kind === 'methodology-bumped') {
       return (
-        methodologyBump !== null &&
-        entry.fromMethodology === methodologyBump.fromMethodology &&
-        entry.toMethodology === methodologyBump.toMethodology
+        entry.fromMethodology === netEntry.fromMethodology &&
+        entry.toMethodology === netEntry.toMethodology
       );
     }
-    return true;
+    if (entry.kind === 'bumped') {
+      return entry.fromImpl === netEntry.fromImpl && entry.toImpl === netEntry.toImpl;
+    }
+    if (entry.kind === 'added') {
+      return entry.toImpl === netEntry.toImpl;
+    }
+    if (entry.kind === 'removed') {
+      return entry.fromImpl === netEntry.fromImpl;
+    }
+    return false;
   });
   const keptKeys = new Set(kept.map(entryNetKey));
 
-  const attribution = buildAttributionContext();
   const fresh = [];
 
   for (const c of netDiff.added) {
@@ -205,7 +222,7 @@ function reconcile(existing, netDiff, methodologyBump) {
   });
 
   return {
-    since: existing.since,
+    since: latestVersion,
     changes: merged,
   };
 }
@@ -235,4 +252,11 @@ function printPreview(before, after) {
   console.log('');
   console.log('+++ would be +++');
   console.log(afterText.trim());
+}
+
+const isMain =
+  process.argv[1] !== undefined && path.resolve(process.argv[1]) === __filename;
+
+if (isMain) {
+  await main();
 }

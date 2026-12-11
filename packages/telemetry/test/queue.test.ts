@@ -20,4 +20,13 @@ describe('BoundedQueue', () => {
     expect(q.drain(10)).toEqual([4, 5]);
     expect(q.length).toBe(0);
   });
+
+  it('clears all queued entries', () => {
+    const q = new BoundedQueue<number>(10);
+    q.push(1);
+    q.push(2);
+    q.clear();
+    expect(q.length).toBe(0);
+    expect(q.drain(10)).toEqual([]);
+  });
 });

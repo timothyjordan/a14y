@@ -310,12 +310,12 @@ export function getLeaderboard(): LeaderboardEntry[] {
   return data.sites;
 }
 
-export function getCategoryStats(): CategoryStat[] {
-  return data.stats.byCategory;
+export function getCategoryStats(dataset: ResearchData = data): CategoryStat[] {
+  return dataset.stats.byCategory;
 }
 
-export function getScoreHistogram(): ScoreHistogramBucket[] {
-  return data.stats.scoreHistogram;
+export function getScoreHistogram(dataset: ResearchData = data): ScoreHistogramBucket[] {
+  return dataset.stats.scoreHistogram;
 }
 
 /**
@@ -324,8 +324,12 @@ export function getScoreHistogram(): ScoreHistogramBucket[] {
  * out checks that only one or two sites trigger, which would otherwise
  * dominate the bottom of the list.
  */
-export function getHardestChecks(n = 12, minApplicable = 5): CheckPassRate[] {
-  return data.stats.checkPassRates
+export function getHardestChecks(
+  n = 12,
+  minApplicable = 5,
+  dataset: ResearchData = data,
+): CheckPassRate[] {
+  return dataset.stats.checkPassRates
     .filter((c) => c.applicableSites >= minApplicable)
     .slice(0, n);
 }
@@ -388,8 +392,10 @@ export function checkDocsUrl(scorecardVersion: string, checkId: string): string 
 }
 
 /** Share of catalog sites where every site-level llms.txt check passed. */
-export function getLlmsTxtAdoption(): { passing: number; total: number; pct: number } {
-  const llmsExists = data.stats.checkPassRates.find((c) => c.checkId === 'llms-txt.exists');
+export function getLlmsTxtAdoption(
+  dataset: ResearchData = data,
+): { passing: number; total: number; pct: number } {
+  const llmsExists = dataset.stats.checkPassRates.find((c) => c.checkId === 'llms-txt.exists');
   if (!llmsExists) return { passing: 0, total: 0, pct: 0 };
   const pct =
     llmsExists.applicableSites === 0
@@ -403,9 +409,11 @@ export function getLlmsTxtAdoption(): { passing: number; total: number; pct: num
 }
 
 /** The check id that appears most often in any site's topFailures list across the catalog. */
-export function getMostCommonTopFailure(): { checkId: string; siteCount: number } | null {
+export function getMostCommonTopFailure(
+  dataset: ResearchData = data,
+): { checkId: string; siteCount: number } | null {
   const counts = new Map<string, number>();
-  for (const site of data.sites) {
+  for (const site of dataset.sites) {
     for (const id of site.topFailures) {
       counts.set(id, (counts.get(id) ?? 0) + 1);
     }
