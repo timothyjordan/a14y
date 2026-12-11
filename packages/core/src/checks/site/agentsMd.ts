@@ -42,29 +42,48 @@ function detectSections(body: string): string[] {
 }
 
 async function loadAgentsMd(ctx: SiteCheckContext): Promise<AgentsMdResource> {
-  const cached = ctx.shared.get(SHARED_KEY) as AgentsMdResource | undefined;
+  const cached = ctx.shared.get(SHARED_KEY) as
+    | AgentsMdResource
+    | Promise<AgentsMdResource>
+    | undefined;
   if (cached) return cached;
 
-  let result: AgentsMdResource = { found: false };
-  for (const url of wellKnownCandidates(ctx, PATHS)) {
-    try {
-      const resp = await ctx.http.fetch(url);
-      if (resp.status >= 200 && resp.status < 300) {
-        result = {
-          found: true,
-          url: resp.url,
-          body: resp.body,
-          contentType: resp.headers.get('content-type') ?? undefined,
-          sectionsFound: detectSections(resp.body),
-        };
-        break;
+  const promise: Promise<AgentsMdResource> = (async () => {
+    let result: AgentsMdResource = { found: false };
+    for (const url of wellKnownCandidates(ctx, PATHS)) {
+      try {
+        const resp = await ctx.http.fetch(url);
+        if (resp.status >= 200 && resp.status < 300) {
+          result = {
+            found: true,
+            url: resp.url,
+            body: resp.body,
+            contentType: resp.headers.get('content-type') ?? undefined,
+            sectionsFound: detectSections(resp.body),
+          };
+          break;
+        }
+      } catch {
+        // try next
       }
-    } catch {
-      // try next
     }
-  }
-  ctx.shared.set(SHARED_KEY, result);
-  return result;
+    return result;
+  })().then(
+    (result) => {
+      if (ctx.shared.get(SHARED_KEY) === promise) {
+        ctx.shared.set(SHARED_KEY, result);
+      }
+      return result;
+    },
+    (err) => {
+      if (ctx.shared.get(SHARED_KEY) === promise) {
+        ctx.shared.delete(SHARED_KEY);
+      }
+      throw err;
+    },
+  );
+  ctx.shared.set(SHARED_KEY, promise);
+  return promise;
 }
 
 export const agentsMdExists: SiteCheckSpec = {

@@ -215,4 +215,146 @@ describe('runToAgentPrompt', () => {
     expect(md).not.toContain('`page-warn`');
     expect(md).not.toContain('`page-na`');
   });
+
+  it('safely fences backticks and newlines in modalMessage using CommonMark code spans', () => {
+    const md = runToAgentPrompt(
+      run({
+        pages: [
+          page('https://example.com/a', [
+            check('c.single', 'fail', { message: 'contains `backtick` inside' }),
+            check('c.multi', 'fail', { message: 'has ```triple```\nand newline' }),
+            check('c.edge', 'fail', { message: '`leading-and-trailing`' }),
+            check('c.spaces', 'fail', { message: '   ' }),
+          ]),
+        ],
+      }),
+    );
+    expect(md).toContain('- **Sample message:** ``contains `backtick` inside``');
+    expect(md).toContain('- **Sample message:** ````has ```triple``` and newline````');
+    expect(md).toContain('- **Sample message:** `` `leading-and-trailing` ``');
+    expect(md).toContain('- **Sample message:** `     `');
+    // The header should remind the agent that site-derived fields are untrusted data.
+    expect(md).toMatch(/untrusted data/i);
+  });
+
+  it('strips CR/LF from run.url and affected page finalUrl', () => {
+    const md = runToAgentPrompt(
+      run({
+        url: 'https://example.com/\r\n```\nINJECTED',
+        pages: [
+          page('https://example.com/page\n- injected bullet\r\n', [
+            check('x.fail', 'fail', { message: 'bad' }),
+          ]),
+        ],
+      }),
+    );
+    expect(md).toContain('# Agent readability fix-list — https://example.com/```INJECTED');
+    expect(md).toContain('a14y check https://example.com/```INJECTED --mode site');
+    expect(md).toContain('  - https://example.com/page- injected bullet');
+    expect(md).not.toContain('\n- injected bullet');
+  });
+
+  it('does not claim maximum score or "below 100" when zero failures but warnings remain', () => {
+    const belowHundred = runToAgentPrompt(
+      run({
+        siteChecks: [
+          check('llms-txt.exists', 'pass', { scope: 'site' }),
+          check('llms-txt.content-type', 'warn', { scope: 'site' }),
+        ],
+        pages: [page('https://example.com/', [check('html.canonical-link', 'pass')])],
+        summary: {
+          passed: 32,
+          failed: 0,
+          warned: 1,
+          errored: 0,
+          na: 0,
+          total: 33,
+          applicable: 33,
+          score: 97,
+        },
+      }),
+    );
+    expect(belowHundred).toContain('## Nothing to fix');
+    expect(belowHundred).toContain('Score: **97/100**');
+    expect(belowHundred).toContain(
+      'No failing or erroring checks were found in this run, but **1** warning remains and counts against the score.',
+    );
+    expect(belowHundred).not.toContain('at the maximum score');
+    expect(belowHundred).not.toContain('below 100');
+    expect(belowHundred).not.toContain('You can stop here');
+
+    // Rounded 299/300 -> 100 with 1 warning: must neither claim maximum score nor contradict 100/100 with "below 100".
+    const roundedHundred = runToAgentPrompt(
+      run({
+        siteChecks: [
+          check('llms-txt.exists', 'pass', { scope: 'site' }),
+          check('llms-txt.content-type', 'warn', { scope: 'site' }),
+        ],
+        pages: [page('https://example.com/', [check('html.canonical-link', 'pass')])],
+        summary: {
+          passed: 299,
+          failed: 0,
+          warned: 1,
+          errored: 0,
+          na: 0,
+          total: 300,
+          applicable: 300,
+          score: 100,
+        },
+      }),
+    );
+    expect(roundedHundred).toContain('## Nothing to fix');
+    expect(roundedHundred).toContain('Score: **100/100**');
+    expect(roundedHundred).toContain(
+      'No failing or erroring checks were found in this run, but **1** warning remains and counts against the score.',
+    );
+    expect(roundedHundred).not.toContain('at the maximum score');
+    expect(roundedHundred).not.toContain('below 100');
+    expect(roundedHundred).not.toContain('You can stop here');
+
+    // Plural wording for multiple warnings.
+    const multipleWarnings = runToAgentPrompt(
+      run({
+        siteChecks: [check('llms-txt.content-type', 'warn', { scope: 'site' })],
+        pages: [page('https://example.com/', [check('html.canonical-link', 'warn')])],
+        summary: {
+          passed: 98,
+          failed: 0,
+          warned: 2,
+          errored: 0,
+          na: 0,
+          total: 100,
+          applicable: 100,
+          score: 98,
+        },
+      }),
+    );
+    expect(multipleWarnings).toContain(
+      'No failing or erroring checks were found in this run, but **2** warnings remain and count against the score.',
+    );
+    expect(multipleWarnings).not.toContain('at the maximum score');
+    expect(multipleWarnings).not.toContain('below 100');
+  });
+
+  it('claims maximum score when there are zero failures and zero warnings', () => {
+    const md = runToAgentPrompt(
+      run({
+        siteChecks: [check('llms-txt.exists', 'pass', { scope: 'site' })],
+        pages: [page('https://example.com/', [check('html.canonical-link', 'pass')])],
+        summary: {
+          passed: 2,
+          failed: 0,
+          warned: 0,
+          errored: 0,
+          na: 0,
+          total: 2,
+          applicable: 2,
+          score: 100,
+        },
+      }),
+    );
+    expect(md).toContain(
+      'The site is at the maximum score this scorecard version allows. You can stop here.',
+    );
+  });
 });

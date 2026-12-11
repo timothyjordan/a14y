@@ -17,32 +17,51 @@ export interface SitemapMdResource {
 }
 
 export async function loadSitemapMd(ctx: SiteCheckContext): Promise<SitemapMdResource> {
-  const cached = ctx.shared.get(SHARED_KEY) as SitemapMdResource | undefined;
+  const cached = ctx.shared.get(SHARED_KEY) as
+    | SitemapMdResource
+    | Promise<SitemapMdResource>
+    | undefined;
   if (cached) return cached;
 
-  let result: SitemapMdResource = { found: false };
-  for (const url of wellKnownCandidates(ctx, PATHS)) {
-    try {
-      const resp = await ctx.http.fetch(url);
-      if (resp.status >= 200 && resp.status < 300) {
-        const headings = (resp.body.match(/^#+\s/gm) ?? []).length;
-        const links = (resp.body.match(/\[[^\]]+\]\([^)]+\)/g) ?? []).length;
-        result = {
-          found: true,
-          url: resp.url,
-          body: resp.body,
-          contentType: resp.headers.get('content-type') ?? undefined,
-          headingCount: headings,
-          linkCount: links,
-        };
-        break;
+  const promise: Promise<SitemapMdResource> = (async () => {
+    let result: SitemapMdResource = { found: false };
+    for (const url of wellKnownCandidates(ctx, PATHS)) {
+      try {
+        const resp = await ctx.http.fetch(url);
+        if (resp.status >= 200 && resp.status < 300) {
+          const headings = (resp.body.match(/^#+\s/gm) ?? []).length;
+          const links = (resp.body.match(/\[[^\]]+\]\([^)]+\)/g) ?? []).length;
+          result = {
+            found: true,
+            url: resp.url,
+            body: resp.body,
+            contentType: resp.headers.get('content-type') ?? undefined,
+            headingCount: headings,
+            linkCount: links,
+          };
+          break;
+        }
+      } catch {
+        // try next
       }
-    } catch {
-      // try next
     }
-  }
-  ctx.shared.set(SHARED_KEY, result);
-  return result;
+    return result;
+  })().then(
+    (result) => {
+      if (ctx.shared.get(SHARED_KEY) === promise) {
+        ctx.shared.set(SHARED_KEY, result);
+      }
+      return result;
+    },
+    (err) => {
+      if (ctx.shared.get(SHARED_KEY) === promise) {
+        ctx.shared.delete(SHARED_KEY);
+      }
+      throw err;
+    },
+  );
+  ctx.shared.set(SHARED_KEY, promise);
+  return promise;
 }
 
 export const sitemapMdExists: SiteCheckSpec = {
