@@ -512,6 +512,34 @@ describe('markdown.size-reduction', () => {
     expect(r.status).toBe('fail');
     expect(r.message).toMatch(/larger than HTML/);
   });
+
+  it('computes UTF-8 byte length without Node Buffer (browser/extension safe)', async () => {
+    // Multi-byte UTF-8 characters (4 bytes per emoji) verify byte-length rather
+    // than UTF-16 code unit length, with globalThis.Buffer stubbed out.
+    const html = '<!doctype html><html><body>' + '🚀'.repeat(100) + '</body></html>';
+    const md = '# T\n' + 'a'.repeat(50);
+    const ctx = makePageCtx(BASE, 'https://example.com/page', html, {}, {
+      'https://example.com/page.md': { body: md },
+    });
+
+    const originalBuffer = globalThis.Buffer;
+    try {
+      Object.defineProperty(globalThis, 'Buffer', {
+        value: undefined,
+        configurable: true,
+        writable: true,
+      });
+      const r = await run(markdownSizeReduction, ctx);
+      expect(r.status).toBe('pass');
+      expect(r.message).toMatch(/smaller/);
+    } finally {
+      Object.defineProperty(globalThis, 'Buffer', {
+        value: originalBuffer,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
 });
 
 describe('markdown.valid-markdown', () => {
@@ -571,6 +599,18 @@ A paragraph of prose, with a [link](https://example.com) and an inline \`code\` 
       'https://example.com/page.md': { body },
     });
     expect((await run(markdownValidMarkdown, ctx)).status).toBe('pass');
+  });
+
+  it('runs in linear time on pathological unclosed tag input (no ReDoS)', async () => {
+    const body = '<a'.repeat(100_000);
+    const ctx = makePageCtx(BASE, 'https://example.com/page', HTML_WITH_ALT, {}, {
+      'https://example.com/page.md': { body },
+    });
+    const start = performance.now();
+    const r = await run(markdownValidMarkdown, ctx);
+    const elapsedMs = performance.now() - start;
+    expect(r.status).toBe('pass');
+    expect(elapsedMs).toBeLessThan(100);
   });
 });
 

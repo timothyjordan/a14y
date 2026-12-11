@@ -15,29 +15,47 @@ interface RobotsTxtResource {
 }
 
 async function loadRobotsTxt(ctx: SiteCheckContext): Promise<RobotsTxtResource> {
-  const cached = ctx.shared.get(SHARED_KEY) as RobotsTxtResource | undefined;
+  const cached = ctx.shared.get(SHARED_KEY) as
+    | RobotsTxtResource
+    | Promise<RobotsTxtResource>
+    | undefined;
   if (cached) return cached;
 
-  let result: RobotsTxtResource = { found: false };
-  for (const url of wellKnownCandidates(ctx, ['/robots.txt'])) {
-    try {
-      const resp = await ctx.http.fetch(url);
-      if (resp.status >= 200 && resp.status < 300) {
-        result = {
-          found: true,
-          url: resp.url,
-          body: resp.body,
-          parser: robotsParser(resp.url, resp.body),
-        };
-        break;
+  const promise: Promise<RobotsTxtResource> = (async () => {
+    let result: RobotsTxtResource = { found: false };
+    for (const url of wellKnownCandidates(ctx, ['/robots.txt'])) {
+      try {
+        const resp = await ctx.http.fetch(url);
+        if (resp.status >= 200 && resp.status < 300) {
+          result = {
+            found: true,
+            url: resp.url,
+            body: resp.body,
+            parser: robotsParser(resp.url, resp.body),
+          };
+          break;
+        }
+      } catch {
+        // ignore network errors and try next path
       }
-    } catch {
-      // ignore network errors and try next path
     }
-  }
-
-  ctx.shared.set(SHARED_KEY, result);
-  return result;
+    return result;
+  })().then(
+    (result) => {
+      if (ctx.shared.get(SHARED_KEY) === promise) {
+        ctx.shared.set(SHARED_KEY, result);
+      }
+      return result;
+    },
+    (err) => {
+      if (ctx.shared.get(SHARED_KEY) === promise) {
+        ctx.shared.delete(SHARED_KEY);
+      }
+      throw err;
+    },
+  );
+  ctx.shared.set(SHARED_KEY, promise);
+  return promise;
 }
 
 export const robotsTxtExists: SiteCheckSpec = {

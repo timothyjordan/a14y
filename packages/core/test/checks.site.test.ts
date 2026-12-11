@@ -485,3 +485,22 @@ describe('discovery *.exists 1.1.0 rejects soft-200 HTML', () => {
     });
   }
 });
+
+describe('site loader in-flight promise memoization', () => {
+  it('evicts rejected loader promises from ctx.shared so retries are not poisoned', async () => {
+    // An invalid baseUrl causes wellKnownCandidates to throw before any fetch,
+    // exercising the rejection cleanup path.
+    const badCtx = makeSiteCtx('not-a-valid-url', {});
+    await expect(run(llmsTxtExists, badCtx)).rejects.toThrow();
+    expect(badCtx.shared.has('site:llms-txt')).toBe(false);
+
+    await expect(run(robotsTxtExists, badCtx)).rejects.toThrow();
+    expect(badCtx.shared.has('site:robots-txt')).toBe(false);
+
+    await expect(run(sitemapMdExists, badCtx)).rejects.toThrow();
+    expect(badCtx.shared.has('site:sitemap-md')).toBe(false);
+
+    await expect(run(agentsMdExists, badCtx)).rejects.toThrow();
+    expect(badCtx.shared.has('site:agents-md')).toBe(false);
+  });
+});

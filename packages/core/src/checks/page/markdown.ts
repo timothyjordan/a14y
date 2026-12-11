@@ -53,31 +53,50 @@ export function detectFrontmatterKeys(body: string): Set<string> {
  */
 async function loadMirror(ctx: PageCheckContext): Promise<MarkdownMirror> {
   const cacheKey = SHARED_KEY_PREFIX + ctx.url;
-  const cached = ctx.shared.get(cacheKey) as MarkdownMirror | undefined;
+  const cached = ctx.shared.get(cacheKey) as
+    | MarkdownMirror
+    | Promise<MarkdownMirror>
+    | undefined;
   if (cached) return cached;
 
-  const candidates = mirrorCandidates(ctx.url);
-  let result: MarkdownMirror = { found: false };
-  for (const candidate of candidates) {
-    try {
-      const resp = await ctx.http.fetch(candidate);
-      if (resp.status >= 200 && resp.status < 300) {
-        result = {
-          found: true,
-          url: resp.url,
-          body: resp.body,
-          contentType: resp.headers.get('content-type') ?? undefined,
-          linkHeader: resp.headers.get('link') ?? undefined,
-          frontmatterKeys: detectFrontmatterKeys(resp.body),
-        };
-        break;
+  const promise: Promise<MarkdownMirror> = (async () => {
+    const candidates = mirrorCandidates(ctx.url);
+    let result: MarkdownMirror = { found: false };
+    for (const candidate of candidates) {
+      try {
+        const resp = await ctx.http.fetch(candidate);
+        if (resp.status >= 200 && resp.status < 300) {
+          result = {
+            found: true,
+            url: resp.url,
+            body: resp.body,
+            contentType: resp.headers.get('content-type') ?? undefined,
+            linkHeader: resp.headers.get('link') ?? undefined,
+            frontmatterKeys: detectFrontmatterKeys(resp.body),
+          };
+          break;
+        }
+      } catch {
+        // try next
       }
-    } catch {
-      // try next
     }
-  }
-  ctx.shared.set(cacheKey, result);
-  return result;
+    return result;
+  })().then(
+    (result) => {
+      if (ctx.shared.get(cacheKey) === promise) {
+        ctx.shared.set(cacheKey, result);
+      }
+      return result;
+    },
+    (err) => {
+      if (ctx.shared.get(cacheKey) === promise) {
+        ctx.shared.delete(cacheKey);
+      }
+      throw err;
+    },
+  );
+  ctx.shared.set(cacheKey, promise);
+  return promise;
 }
 
 export function mirrorCandidates(pageUrl: string): string[] {
@@ -279,6 +298,7 @@ export const markdownNavigationStripped: PageCheckSpec = {
 };
 
 const SIZE_REDUCTION_THRESHOLD = 0.3;
+const utf8Encoder = new TextEncoder();
 
 export const markdownSizeReduction: PageCheckSpec = {
   id: 'markdown.size-reduction',
@@ -296,9 +316,9 @@ export const markdownSizeReduction: PageCheckSpec = {
         const c = ctx as PageCheckContext;
         const r = await loadMirror(c);
         if (!r.found) return { status: 'na', message: 'no mirror to inspect' };
-        const htmlBytes = Buffer.byteLength(c.page.body ?? '', 'utf8');
+        const htmlBytes = utf8Encoder.encode(c.page.body ?? '').byteLength;
         if (htmlBytes === 0) return { status: 'na', message: 'empty HTML body' };
-        const mdBytes = Buffer.byteLength(r.body ?? '', 'utf8');
+        const mdBytes = utf8Encoder.encode(r.body ?? '').byteLength;
         if (mdBytes > htmlBytes) {
           return {
             status: 'fail',
@@ -319,7 +339,7 @@ export const markdownSizeReduction: PageCheckSpec = {
 };
 
 const HTML_PROLOGUE = /^\s*(<!doctype\s+html|<html\b|<\?xml\b)/i;
-const HTML_TAG = /<\/?[a-z][\w-]*\b[^>]*>/gi;
+const HTML_TAG = /<\/?[a-z][\w-]*\b[^<>]*>/gi;
 const MARKUP_RATIO_THRESHOLD = 0.3;
 
 export const markdownValidMarkdown: PageCheckSpec = {
