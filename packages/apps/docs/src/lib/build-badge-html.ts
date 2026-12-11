@@ -167,8 +167,8 @@ function renderCard(a: RenderArgs): string {
   return (
     wrapperOpen +
     `<div class="${a.cls}__header" style="${headerStyle}">` +
-    `<span>A14Y${a.versionText ? ' · ' + a.versionText : ''}</span>` +
-    `<span>${a.dateText}</span>` +
+    `<span>A14Y${a.versionText ? ' · ' + escapeText(a.versionText) : ''}</span>` +
+    `<span>${escapeText(a.dateText)}</span>` +
     `</div>` +
     `<div class="${a.cls}__hero" style="${heroStyle}">` +
     `<div class="${a.cls}__circle" style="${circleStyle}">` +
@@ -242,5 +242,6 @@ function escapeText(s: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
