@@ -22,6 +22,7 @@ import {
   existsSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
@@ -452,11 +453,17 @@ export function fixupEsm(esmDir, cjsDir) {
   }
 }
 
-const isMain =
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  const selfPath = fileURLToPath(import.meta.url);
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(selfPath);
+  } catch {
+    return resolve(process.argv[1]) === selfPath;
+  }
+}
 
-if (isMain) {
+if (isMainModule()) {
   const [esmDir, cjsDir] = process.argv.slice(2);
   if (!esmDir) {
     console.error('Usage: node scripts/fixup-esm.mjs <esmDir> [cjsDir]');

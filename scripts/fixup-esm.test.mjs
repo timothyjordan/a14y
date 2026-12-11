@@ -3,18 +3,20 @@
 // Run with: node --test scripts/fixup-esm.test.mjs
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { fixupEsm, rewriteEsmSpecifiers } from './fixup-esm.mjs';
 
@@ -313,6 +315,33 @@ describe('fixupEsm', () => {
       assert.throws(
         () => fixupEsm(esmMissingJson),
         /\[fixup-esm\] Missing JSON target "\.\/missing\.json"/,
+      );
+    });
+  });
+
+  test('runs CLI entrypoint when invoked through a symlinked path', () => {
+    withTempDir((dir) => {
+      const esmDir = join(dir, 'esm');
+      const cjsDir = join(dir, 'cjs');
+      mkdirSync(esmDir, { recursive: true });
+      mkdirSync(cjsDir, { recursive: true });
+      writeFileSync(join(esmDir, 'index.js'), 'export const ok = true;\n', 'utf8');
+
+      const scriptReal = join(dirname(fileURLToPath(import.meta.url)), 'fixup-esm.mjs');
+      const symlinkPath = join(dir, 'fixup-esm-link.mjs');
+      symlinkSync(scriptReal, symlinkPath);
+
+      execFileSync(process.execPath, [symlinkPath, esmDir, cjsDir], {
+        stdio: 'pipe',
+      });
+
+      assert.deepEqual(
+        JSON.parse(readFileSync(join(esmDir, 'package.json'), 'utf8')),
+        { type: 'module' },
+      );
+      assert.deepEqual(
+        JSON.parse(readFileSync(join(cjsDir, 'package.json'), 'utf8')),
+        { type: 'commonjs' },
       );
     });
   });
