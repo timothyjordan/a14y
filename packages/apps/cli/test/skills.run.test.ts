@@ -1,7 +1,9 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { runSkillsCommand, type RunSkillsDeps } from '../src/skills';
-import type { FsFacade } from '../src/skills/fsFacade';
+import { nodeFs, type FsFacade } from '../src/skills/fsFacade';
 
 const skill = (v: string) => `---\nname: a14y\ndescription: d\nmetadata:\n  version: "${v}"\n---\nbody`;
 
@@ -11,6 +13,7 @@ class FakeFs implements FsFacade {
   dirs = new Set<string>();
   links = new Map<string, string>();
   failWrite = new Set<string>();
+  failSymlink = new Set<string>();
 
   async readFile(p: string) {
     return this.files.has(p) ? this.files.get(p)! : null;
@@ -36,7 +39,41 @@ class FakeFs implements FsFacade {
     return this.links.get(p) ?? null;
   }
   async symlink(target: string, linkPath: string) {
+    if (this.failSymlink.has(linkPath)) throw new Error('EPERM: symlink not permitted');
     this.links.set(linkPath, target);
+  }
+  async rename(oldPath: string, newPath: string) {
+    if (this.links.has(oldPath)) {
+      this.links.set(newPath, this.links.get(oldPath)!);
+      this.links.delete(oldPath);
+    }
+    if (this.files.has(oldPath)) {
+      this.files.set(newPath, this.files.get(oldPath)!);
+      this.files.delete(oldPath);
+    }
+    if (this.dirs.has(oldPath)) {
+      this.dirs.add(newPath);
+      this.dirs.delete(oldPath);
+    }
+    const pref = oldPath + path.sep;
+    for (const [k, v] of [...this.files.entries()]) {
+      if (k.startsWith(pref)) {
+        this.files.set(newPath + k.slice(oldPath.length), v);
+        this.files.delete(k);
+      }
+    }
+    for (const k of [...this.dirs]) {
+      if (k.startsWith(pref)) {
+        this.dirs.add(newPath + k.slice(oldPath.length));
+        this.dirs.delete(k);
+      }
+    }
+    for (const [k, v] of [...this.links.entries()]) {
+      if (k.startsWith(pref)) {
+        this.links.set(newPath + k.slice(oldPath.length), v);
+        this.links.delete(k);
+      }
+    }
   }
   async rm(p: string) {
     this.files.delete(p);
@@ -348,6 +385,16 @@ describe('skill install --project', () => {
     expect(fs.files.size).toBe(0);
     expect(d.out.join('\n')).toContain('Cancelled');
   });
+
+  it('rejects --project combined with --link or --target with exit 2', async () => {
+    const dLink = deps(new FakeFs());
+    expect(await runSkillsCommand({ project: true, link: true, yes: true }, dLink)).toBe(2);
+    expect(dLink.err.join('\n')).toContain('--link');
+
+    const dTarget = deps(new FakeFs());
+    expect(await runSkillsCommand({ project: true, target: TARGET, yes: true }, dTarget)).toBe(2);
+    expect(dTarget.err.join('\n')).toContain('--target');
+  });
 });
 
 describe('skill install — tip', () => {
@@ -403,6 +450,150 @@ describe('skill uninstall', () => {
     const d = deps(fs);
     expect(await runSkillsCommand({ action: 'uninstall', yes: true }, d)).toBe(0);
     expect(fs.files.has(CLAUDE_FILE)).toBe(true); // left alone
+  });
+
+  it('uninstall --target removes only the specified target and leaves global installs untouched', async () => {
+    const fs = new FakeFs();
+    fs.dirs.add('/home/u/.claude/skills/a14y');
+    fs.files.set(CLAUDE_FILE, skill('0.2.0'));
+    fs.dirs.add('/work/out/a14y');
+    fs.files.set(TARGET_FILE, skill('0.2.0'));
+    const d = deps(fs);
+    expect(await runSkillsCommand({ action: 'uninstall', target: TARGET, yes: true, output: 'json' }, d)).toBe(0);
+    expect(fs.files.has(TARGET_FILE)).toBe(false);
+    expect(fs.files.has(CLAUDE_FILE)).toBe(true); // untouched!
+    expect(json(d).summary.removed).toBe(1);
+  });
+
+  it('uninstall --agent removes only the requested agent and rejects unknown agent names with exit 2', async () => {
+    const fs = new FakeFs();
+    fs.dirs.add('/home/u/.claude/skills/a14y');
+    fs.files.set(CLAUDE_FILE, skill('0.2.0'));
+    fs.dirs.add('/home/u/.gemini/skills/a14y');
+    fs.files.set(GEMINI_FILE, skill('0.2.0'));
+
+    const bad = deps(fs);
+    expect(await runSkillsCommand({ action: 'uninstall', agent: ['nope'], yes: true }, bad)).toBe(2);
+    expect(bad.err.join('\n')).toContain('Unknown agent');
+
+    const d = deps(fs);
+    expect(
+      await runSkillsCommand({ action: 'uninstall', agent: ['claude'], yes: true, output: 'json' }, d),
+    ).toBe(0);
+    expect(fs.files.has(CLAUDE_FILE)).toBe(false);
+    expect(fs.files.has(GEMINI_FILE)).toBe(true); // untouched!
+    expect(json(d).summary.removed).toBe(1);
+  });
+
+  it('uninstall --agent preserves .agents/skills/a14y when other non-requested agents still link to it', async () => {
+    const fs = new FakeFs();
+    const sharedFile = '/home/u/.agents/skills/a14y/SKILL.md';
+    fs.dirs.add('/home/u/.agents/skills/a14y');
+    fs.files.set(sharedFile, skill('0.2.0'));
+    fs.links.set('/home/u/.claude/skills/a14y', '/home/u/.agents/skills/a14y');
+
+    // Cline shares ~/.agents/skills, but claude still symlinks to it.
+    const d = deps(fs);
+    expect(await runSkillsCommand({ action: 'uninstall', agent: ['cline'], yes: true }, d)).toBe(0);
+    expect(fs.files.has(sharedFile)).toBe(true);
+    expect(fs.links.has('/home/u/.claude/skills/a14y')).toBe(true);
+
+    // Removing claude first removes only claude's symlink; then removing cline removes shared.
+    expect(await runSkillsCommand({ action: 'uninstall', agent: ['claude'], yes: true }, deps(fs))).toBe(0);
+    expect(fs.links.has('/home/u/.claude/skills/a14y')).toBe(false);
+    expect(fs.files.has(sharedFile)).toBe(true);
+
+    expect(await runSkillsCommand({ action: 'uninstall', agent: ['cline'], yes: true }, deps(fs))).toBe(0);
+    expect(fs.files.has(sharedFile)).toBe(false);
+  });
+
+  it('ignores foreign symlinks during uninstall', async () => {
+    const fs = new FakeFs();
+    fs.links.set('/home/u/.cursor/skills/a14y', '/opt/unrelated/a14y');
+    const d = deps(fs);
+    expect(await runSkillsCommand({ action: 'uninstall', yes: true }, d)).toBe(0);
+    expect(fs.links.has('/home/u/.cursor/skills/a14y')).toBe(true);
+  });
+});
+
+describe('skill — symlink hardening & atomic failure handling', () => {
+  it('flags a symlinked ancestor directory (e.g. .claude/skills) as conflict unless --force', async () => {
+    const fs = new FakeFs();
+    fs.dirs.add('/home/u/.claude');
+    fs.links.set('/home/u/.claude/skills', '/opt/elsewhere/skills');
+    const d = deps(fs);
+    expect(await runSkillsCommand({ agent: ['claude'], output: 'json' }, d)).toBe(1);
+    expect(json(d).targets[0]).toMatchObject({ outcome: 'skipped', isSymlink: true });
+    expect(fs.files.has(CLAUDE_FILE)).toBe(false);
+
+    // With --force, it proceeds.
+    const forced = deps(fs);
+    expect(await runSkillsCommand({ agent: ['claude'], force: true, output: 'json' }, forced)).toBe(0);
+    expect(fs.files.has(CLAUDE_FILE)).toBe(true);
+  });
+
+  it('flags a dangling symlink at SKILL.md as conflict without --force', async () => {
+    const fs = new FakeFs();
+    fs.dirs.add('/home/u/.claude/skills/a14y');
+    fs.links.set(CLAUDE_FILE, '/nonexistent/target');
+    const d = deps(fs);
+    expect(await runSkillsCommand({ agent: ['claude'], output: 'json' }, d)).toBe(1);
+    expect(json(d).targets[0]).toMatchObject({ outcome: 'skipped', isSymlink: true });
+    expect(fs.files.has(CLAUDE_FILE)).toBe(false);
+  });
+
+  it('skips dependent link targets instead of creating dangling symlinks when canonical install fails', async () => {
+    const fs = new FakeFs();
+    const canonicalFile = '/home/u/.agents/skills/a14y/SKILL.md';
+    fs.dirs.add('/home/u/.claude');
+    fs.dirs.add('/home/u/.cursor');
+    fs.failWrite.add(canonicalFile);
+    const d = deps(fs);
+    expect(await runSkillsCommand({ link: true, output: 'json' }, d)).toBe(1);
+    expect(fs.files.has(canonicalFile)).toBe(false);
+    expect(fs.links.has('/home/u/.claude/skills/a14y')).toBe(false);
+    expect(fs.links.has('/home/u/.cursor/skills/a14y')).toBe(false);
+    const report = json(d);
+    expect(report.summary.error).toBe(1);
+    expect(report.summary.skipped).toBe(2);
+  });
+
+  it('skips dependent link targets when canonical is skipped on conflict and does not exist', async () => {
+    const fs = new FakeFs();
+    const canonicalFile = '/home/u/.agents/skills/a14y/SKILL.md';
+    fs.dirs.add('/home/u/.claude');
+    fs.links.set(canonicalFile, '/nonexistent/dangling');
+    const d = deps(fs);
+    expect(await runSkillsCommand({ link: true, output: 'json' }, d)).toBe(1);
+    expect(fs.links.has('/home/u/.claude/skills/a14y')).toBe(false);
+    expect(json(d).summary.skipped).toBe(2);
+  });
+
+  it('restores the previous directory when replacing with a symlink fails', async () => {
+    const fs = new FakeFs();
+    fs.dirs.add('/home/u/.claude/skills/a14y');
+    fs.files.set(CLAUDE_FILE, skill('0.1.0'));
+    fs.failSymlink.add('/home/u/.claude/skills/a14y');
+    const d = deps(fs);
+    expect(
+      await runSkillsCommand({ agent: ['claude'], link: true, force: true, output: 'json' }, d),
+    ).toBe(1);
+    // Original copy must be restored intact!
+    expect(fs.dirs.has('/home/u/.claude/skills/a14y')).toBe(true);
+    expect(fs.files.get(CLAUDE_FILE)).toBe(skill('0.1.0'));
+  });
+
+  it('nodeFs.writeFile writes atomically via a temp file and cleans up on success', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'a14y-atomic-'));
+    try {
+      const target = path.join(dir, 'SKILL.md');
+      await nodeFs.writeFile(target, 'first');
+      await nodeFs.writeFile(target, 'second');
+      expect(readFileSync(target, 'utf8')).toBe('second');
+      expect(readdirSync(dir)).toEqual(['SKILL.md']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 
 /**
@@ -14,6 +15,8 @@ export interface FsFacade {
   readlink(path: string): Promise<string | null>;
   /** Create a symlink at `linkPath` pointing to `target` (dir-type). */
   symlink(target: string, linkPath: string): Promise<void>;
+  /** Atomically rename/move `oldPath` to `newPath` (optional for test fakes). */
+  rename?(oldPath: string, newPath: string): Promise<void>;
   /** Remove a file, symlink, or directory tree. No-op when absent. */
   rm(path: string): Promise<void>;
   /** True when `path` exists and is a directory (used for agent auto-detect). */
@@ -34,7 +37,14 @@ export const nodeFs: FsFacade = {
     }
   },
   async writeFile(p, content) {
-    await fs.writeFile(p, content, 'utf8');
+    const tmp = `${p}.${process.pid}.${randomUUID()}.tmp`;
+    try {
+      await fs.writeFile(tmp, content, 'utf8');
+      await fs.rename(tmp, p);
+    } catch (e) {
+      await fs.rm(tmp, { force: true }).catch(() => {});
+      throw e;
+    }
   },
   async mkdirp(p) {
     await fs.mkdir(p, { recursive: true });
@@ -59,6 +69,9 @@ export const nodeFs: FsFacade = {
   },
   async symlink(target, linkPath) {
     await fs.symlink(target, linkPath, 'dir');
+  },
+  async rename(oldPath, newPath) {
+    await fs.rename(oldPath, newPath);
   },
   async rm(p) {
     await fs.rm(p, { recursive: true, force: true });

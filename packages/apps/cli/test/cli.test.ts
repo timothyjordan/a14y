@@ -194,6 +194,56 @@ describe('a14y CLI', () => {
       expect(err.stderr).toContain('agent-prompt');
     }
   });
+
+  it('rejects invalid numeric flags with exit code 2 (AUD-025)', async () => {
+    const cases: Array<[string[], string]> = [
+      [['check', 'https://example.com', '--max-pages', '0'], 'Invalid --max-pages'],
+      [['check', 'https://example.com', '--max-pages', '10abc'], 'Invalid --max-pages'],
+      [['check', 'https://example.com', '--concurrency', 'abc'], 'Invalid --concurrency'],
+      [['check', 'https://example.com', '--page-check-concurrency', '0'], 'Invalid --page-check-concurrency'],
+      [['check', 'https://example.com', '--polite-delay=-1'], 'Invalid --polite-delay'],
+      [['check', 'https://example.com', '--fail-under', '101'], 'Invalid --fail-under'],
+      [['check', 'https://example.com', '--fail-under=-1'], 'Invalid --fail-under'],
+    ];
+    for (const [args, expectedMsg] of cases) {
+      try {
+        await exec('node', [CLI, ...args], { env: envForCli() });
+        throw new Error(`expected non-zero exit for ${args.join(' ')}`);
+      } catch (e) {
+        const err = e as { code?: number; stderr?: string };
+        expect(err.code).toBe(2);
+        expect(err.stderr).toContain(expectedMsg);
+      }
+    }
+  });
+
+  it('handles leading check flags before a bare URL (AUD-037)', async () => {
+    const invocations = [
+      ['--mode', 'site', '--output', 'yaml', 'https://example.com'],
+      ['-o', 'yaml', 'https://example.com'],
+      ['-v', '--output', 'yaml', 'https://example.com'],
+      ['--no-telemetry', '--mode', 'site', '--output', 'yaml', 'https://example.com'],
+    ];
+    for (const args of invocations) {
+      try {
+        await exec('node', [CLI, ...args], { env: envForCli() });
+        throw new Error(`expected non-zero exit for ${args.join(' ')}`);
+      } catch (e) {
+        const err = e as { code?: number; stderr?: string };
+        expect(err.code).toBe(2);
+        expect(err.stderr).toContain('Invalid --output');
+      }
+    }
+  });
+
+  it('avoids direct process.exit() in handlers and stringifies scorecard_versions (AUD-022)', async () => {
+    const src = await import('node:fs').then((fs) =>
+      fs.promises.readFile(path.resolve(__dirname, '../src/index.ts'), 'utf-8'),
+    );
+    expect(src).not.toMatch(/\bprocess\.exit\(/);
+    expect(src).toContain("scorecard_versions: scorecardVersions.join(',')");
+    expect(src).toContain("scorecard_versions: results.map((r) => r.scorecardVersion).join(',')");
+  });
 });
 
 describe('a14y skill (TJ-822)', () => {
