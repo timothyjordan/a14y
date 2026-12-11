@@ -151,6 +151,24 @@ export const llmsTxtContentType: SiteCheckSpec = {
             };
       },
     },
+    // Docs-first Spec PR stub: mirrors 1.0.0 until the implementation PR adds
+    // the soft-200 HTML N/A guard.
+    '1.1.0': {
+      version: '1.1.0',
+      description:
+        'Pass if the llms.txt response Content-Type contains text/plain. Returns N/A when missing or when the response is a soft-200 HTML page.',
+      run: async (ctx) => {
+        const r = await loadLlmsTxt(ctx as SiteCheckContext);
+        if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        const ct = (r.contentType ?? '').toLowerCase();
+        return ct.includes('text/plain')
+          ? { status: 'pass', message: ct }
+          : {
+              status: 'warn',
+              message: `Content-Type is "${ct || '(missing)'}", expected text/plain`,
+            };
+      },
+    },
   },
 };
 
@@ -163,6 +181,20 @@ export const llmsTxtNonEmpty: SiteCheckSpec = {
     '1.0.0': {
       version: '1.0.0',
       description: 'Pass if the llms.txt body has any non-whitespace content.',
+      run: async (ctx) => {
+        const r = await loadLlmsTxt(ctx as SiteCheckContext);
+        if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        return (r.body ?? '').trim().length > 0
+          ? { status: 'pass' }
+          : { status: 'fail', message: 'llms.txt is empty' };
+      },
+    },
+    // Docs-first Spec PR stub: mirrors 1.0.0 until the implementation PR adds
+    // the soft-200 HTML N/A guard.
+    '1.1.0': {
+      version: '1.1.0',
+      description:
+        'Pass if the llms.txt body has any non-whitespace content. Returns N/A when missing or when the response is a soft-200 HTML page.',
       run: async (ctx) => {
         const r = await loadLlmsTxt(ctx as SiteCheckContext);
         if (!r.found) return { status: 'na', message: 'llms.txt not present' };
@@ -184,6 +216,32 @@ export const llmsTxtMdExtensions: SiteCheckSpec = {
       version: '1.0.0',
       description:
         'Pass if every link in llms.txt points at a .md or .mdx URL (the format agents can ingest cleanly).',
+      run: async (ctx) => {
+        const r = await loadLlmsTxt(ctx as SiteCheckContext);
+        if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        const links = r.links ?? [];
+        if (links.length === 0) {
+          return { status: 'warn', message: 'llms.txt contains no links to evaluate' };
+        }
+        const bad = links.filter((href) => {
+          const path = href.split(/[?#]/)[0];
+          return !(path.endsWith('.md') || path.endsWith('.mdx'));
+        });
+        return bad.length === 0
+          ? { status: 'pass', message: `${links.length} links checked` }
+          : {
+              status: 'fail',
+              message: `${bad.length}/${links.length} links are not .md/.mdx`,
+              details: { offenders: bad.slice(0, 10) },
+            };
+      },
+    },
+    // Docs-first Spec PR stub: mirrors 1.0.0 until the implementation PR adds
+    // the soft-200 HTML N/A guard.
+    '1.1.0': {
+      version: '1.1.0',
+      description:
+        'Pass if every link in llms.txt points at a .md or .mdx URL. Returns N/A when missing or when the response is a soft-200 HTML page.',
       run: async (ctx) => {
         const r = await loadLlmsTxt(ctx as SiteCheckContext);
         if (!r.found) return { status: 'na', message: 'llms.txt not present' };
