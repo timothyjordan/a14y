@@ -59,18 +59,19 @@ const VERSIONED_RUN_VERSIONS: string[] = (() => {
 })();
 
 /**
- * Load the SiteRun for a slug. When `version` is provided and a
- * per-version run file exists, that file is read; otherwise the legacy
- * `runs/<slug>.json` is returned. Returns null if the slug isn't
- * known to either tree.
+ * Load the SiteRun for a slug. When `version` is provided, only
+ * `leaderboard/<version>/runs/<slug>.json` is consulted — returning null
+ * if that version does not have a run for the slug, rather than silently
+ * returning another scorecard's run from legacy `runs/`. When `version`
+ * is omitted, the legacy `runs/<slug>.json` is returned.
  */
 export async function loadSiteRun(slug: string, version?: string): Promise<SiteRun | null> {
-  if (version) {
+  if (version !== undefined) {
+    if (!version) return null;
     const versioned = join(LEADERBOARD_DIR, version, 'runs', `${slug}.json`);
-    if (existsSync(versioned)) {
-      const raw = readFileSync(versioned, 'utf8');
-      return JSON.parse(raw) as SiteRun;
-    }
+    if (!existsSync(versioned)) return null;
+    const raw = readFileSync(versioned, 'utf8');
+    return JSON.parse(raw) as SiteRun;
   }
   if (!SLUGS.includes(slug)) return null;
   const raw = readFileSync(join(RUNS_DIR, `${slug}.json`), 'utf8');
@@ -84,6 +85,23 @@ export async function loadSiteRun(slug: string, version?: string): Promise<SiteR
  */
 export function listVersionedRunScorecards(): string[] {
   return [...VERSIONED_RUN_VERSIONS];
+}
+
+/**
+ * Slugs that have a published SiteRun in `leaderboard/<version>/runs/`.
+ * Returns an empty array if that version has no runs directory.
+ */
+export function listSiteRunSlugsForVersion(version: string): string[] {
+  if (!version) return [];
+  const dir = join(LEADERBOARD_DIR, version, 'runs');
+  try {
+    return readdirSync(dir)
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => f.slice(0, -'.json'.length))
+      .sort();
+  } catch {
+    return [];
+  }
 }
 
 export function listSiteRunSlugs(): string[] {
