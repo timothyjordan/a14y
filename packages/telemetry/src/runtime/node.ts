@@ -23,24 +23,57 @@ function configDir(): string | null {
   return path.join(home, '.a14y');
 }
 
-async function readConfigFile(dir: string): Promise<ConfigFile> {
+interface ReadConfigResult {
+  ok: boolean;
+  config: ConfigFile;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.getPrototypeOf(value) === Object.prototype
+  );
+}
+
+async function readConfigFile(dir: string): Promise<ReadConfigResult> {
   const file = path.join(dir, 'config.json');
+  let raw: string;
   try {
-    const raw = await fs.readFile(file, 'utf8');
+    raw = await fs.readFile(file, 'utf8');
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException | null)?.code;
+    if (code === 'ENOENT') return { ok: true, config: {} };
+    return { ok: false, config: {} };
+  }
+  try {
     const parsed = JSON.parse(raw) as unknown;
-    if (parsed && typeof parsed === 'object') return parsed as ConfigFile;
-    return {};
+    if (isPlainObject(parsed)) return { ok: true, config: parsed as ConfigFile };
+    return { ok: false, config: {} };
   } catch {
-    return {};
+    return { ok: false, config: {} };
   }
 }
 
 async function writeConfigFile(dir: string, cfg: ConfigFile): Promise<void> {
   const file = path.join(dir, 'config.json');
-  const tmp = file + '.tmp';
+  const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(tmp, JSON.stringify(cfg, null, 2), 'utf8');
-  await fs.rename(tmp, file);
+  try {
+    await fs.writeFile(tmp, JSON.stringify(cfg, null, 2), {
+      encoding: 'utf8',
+      mode: 0o600,
+    });
+    await fs.rename(tmp, file);
+  } catch (err) {
+    try {
+      await fs.unlink(tmp);
+    } catch {
+      // best-effort cleanup
+    }
+    throw err;
+  }
 }
 
 export interface NodeRuntime {
@@ -56,51 +89,86 @@ export function createNodeRuntime(): NodeRuntime {
   const dir = configDir();
   let ephemeral: ConfigFile | null = null;
   let forcedEphemeral = dir === null;
+  let updateChain: Promise<void> = Promise.resolve();
 
-  async function read(): Promise<ConfigFile> {
-    if (forcedEphemeral || dir === null) {
-      if (!ephemeral) ephemeral = { deviceId: randomUUID(), telemetryEnabled: false };
-      return ephemeral;
-    }
-    return readConfigFile(dir);
+  function ensureEphemeral(): ConfigFile {
+    if (!ephemeral) ephemeral = { deviceId: randomUUID(), telemetryEnabled: false };
+    return ephemeral;
   }
 
-  async function update(updater: (cfg: ConfigFile) => ConfigFile): Promise<void> {
+  async function read(): Promise<ReadConfigResult> {
+    await updateChain;
     if (forcedEphemeral || dir === null) {
-      ephemeral = updater(ephemeral ?? {});
-      return;
+      return { ok: false, config: ensureEphemeral() };
     }
-    const cur = await readConfigFile(dir);
-    const next = updater(cur);
-    try {
-      await writeConfigFile(dir, next);
-    } catch {
-      forcedEphemeral = true;
-      ephemeral = { ...next, telemetryEnabled: false };
+    const res = await readConfigFile(dir);
+    if (!res.ok) {
+      return { ok: false, config: ensureEphemeral() };
     }
+    return res;
+  }
+
+  function update(updater: (cfg: ConfigFile) => ConfigFile): Promise<void> {
+    const run = async (): Promise<void> => {
+      if (forcedEphemeral || dir === null) {
+        ephemeral = { ...updater(ensureEphemeral()), telemetryEnabled: false };
+        return;
+      }
+      const res = await readConfigFile(dir);
+      if (!res.ok) {
+        // Never overwrite a corrupt or unreadable config file — it may record
+        // the user's opt-out. Fail closed into ephemeral memory instead.
+        forcedEphemeral = true;
+        ephemeral = { ...updater(ensureEphemeral()), telemetryEnabled: false };
+        return;
+      }
+      const next = updater(res.config);
+      try {
+        await writeConfigFile(dir, next);
+      } catch {
+        forcedEphemeral = true;
+        ephemeral = { ...next, telemetryEnabled: false };
+      }
+    };
+    const next = updateChain.then(run, run);
+    updateChain = next;
+    return next;
   }
 
   return {
     async deviceIdProvider(): Promise<string> {
-      const cfg = await read();
-      if (typeof cfg.deviceId === 'string' && cfg.deviceId.length > 0) return cfg.deviceId;
-      const id = randomUUID();
-      await update((c) => ({ ...c, deviceId: id }));
-      return id;
+      const res = await read();
+      if (!res.ok) {
+        forcedEphemeral = true;
+        return ensureEphemeral().deviceId!;
+      }
+      if (typeof res.config.deviceId === 'string' && res.config.deviceId.length > 0) {
+        return res.config.deviceId;
+      }
+      let resolvedId: string = randomUUID();
+      await update((c) => {
+        if (typeof c.deviceId === 'string' && c.deviceId.length > 0) {
+          resolvedId = c.deviceId;
+          return c;
+        }
+        return { ...c, deviceId: resolvedId };
+      });
+      return resolvedId;
     },
     configProvider: {
       async isEnabled(): Promise<boolean> {
-        if (forcedEphemeral) return false;
-        const cfg = await read();
-        return cfg.telemetryEnabled !== false;
+        const res = await read();
+        if (!res.ok) return false;
+        return res.config.telemetryEnabled !== false;
       },
       async setEnabled(enabled: boolean): Promise<void> {
         await update((c) => ({ ...c, telemetryEnabled: enabled }));
       },
     },
     async isFirstRunNoticeShown(): Promise<boolean> {
-      const cfg = await read();
-      return cfg.firstRunNoticeShown === true;
+      const res = await read();
+      if (!res.ok) return false;
+      return res.config.firstRunNoticeShown === true;
     },
     async markFirstRunNoticeShown(): Promise<void> {
       await update((c) => ({ ...c, firstRunNoticeShown: true }));
