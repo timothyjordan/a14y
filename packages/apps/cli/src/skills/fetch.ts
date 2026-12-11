@@ -54,10 +54,18 @@ export async function fetchSkill(opts: FetchSkillOptions = {}): Promise<string> 
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
 
-  let resp: Response;
+  let body: string;
   try {
-    resp = await fetchImpl(url, { redirect: 'follow', signal: ac.signal });
+    const resp = await fetchImpl(url, { redirect: 'follow', signal: ac.signal });
+    if (!resp.ok) {
+      await resp.body?.cancel().catch(() => {});
+      throw new SkillFetchError(
+        `Could not download the a14y skill (HTTP ${resp.status} from ${url}).`,
+      );
+    }
+    body = await resp.text();
   } catch (e) {
+    if (e instanceof SkillFetchError) throw e;
     throw new SkillFetchError(
       `Could not reach ${url} to download the a14y skill. Check your network connection.`,
       e,
@@ -66,13 +74,6 @@ export async function fetchSkill(opts: FetchSkillOptions = {}): Promise<string> 
     clearTimeout(timer);
   }
 
-  if (!resp.ok) {
-    throw new SkillFetchError(
-      `Could not download the a14y skill (HTTP ${resp.status} from ${url}).`,
-    );
-  }
-
-  const body = await resp.text();
   if (!body.trim()) {
     throw new SkillFetchError(`The skill downloaded from ${url} was empty.`);
   }

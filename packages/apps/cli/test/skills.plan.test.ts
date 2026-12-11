@@ -48,6 +48,12 @@ describe('planFile', () => {
     expect(file(ours('0.1.0'), { isSymlink: true }).action).toBe('conflict');
     expect(file(ours('0.1.0'), { isSymlink: true, force: true }).action).toBe('update');
   });
+
+  it('conflicts on a dangling symlink (current === null) unless --force', () => {
+    expect(file(null, { isSymlink: true }).action).toBe('conflict');
+    expect(file(null, { isSymlink: true }).conflictReason).toContain('symlink');
+    expect(file(null, { isSymlink: true, force: true }).action).toBe('create');
+  });
 });
 
 const linkTarget: SkillTarget = {
@@ -74,6 +80,14 @@ describe('planLink', () => {
     expect(link({ kind: 'symlink', linkTarget: '/home/u/.agents/skills/a14y' }).action).toBe(
       'unchanged',
     );
+  });
+
+  it('resolves relative symlink targets against the symlink parent directory', () => {
+    // /home/u/.cursor/skills + ../../.agents/skills/a14y -> /home/u/.agents/skills/a14y
+    expect(link({ kind: 'symlink', linkTarget: '../../.agents/skills/a14y' }).action).toBe(
+      'unchanged',
+    );
+    expect(link({ kind: 'symlink', linkTarget: '../other/a14y' }).action).toBe('conflict');
   });
 
   it('conflicts on a symlink pointing elsewhere unless --force', () => {

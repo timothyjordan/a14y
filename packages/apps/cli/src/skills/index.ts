@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -8,12 +9,13 @@ import {
   type AgentEntry,
   type PathCtx,
 } from './registry';
-import { skillFile, SkillsConfigError, type Scope, type SkillTarget } from './paths';
+import { skillDir, skillFile, SkillsConfigError, type Scope, type SkillTarget } from './paths';
 import {
-  agentTargets,
   buildTargets,
   detectAgentMatches,
   explicitTarget,
+  resolveAgents,
+  scanExplicitTarget,
   scanInstalled,
   type InstallMethod,
   type RemovalTarget,
@@ -191,8 +193,7 @@ async function runInstall(c: Ctx, action: 'install' | 'update'): Promise<number>
       mode = 'target';
       agents = [];
     } else if ((opts.agent ?? []).length > 0) {
-      agentTargets(opts.agent!, 'global', c.ctx, 'copy'); // validate names
-      agents = opts.agent!.map((n) => agentByName(n)!);
+      agents = resolveAgents(opts.agent!);
       mode = 'agent';
     } else {
       mode = 'detect';
@@ -300,6 +301,14 @@ async function runInstall(c: Ctx, action: 'install' | 'update'): Promise<number>
  */
 async function runProjectInstall(c: Ctx, action: 'install' | 'update'): Promise<number> {
   const { opts, deps, track } = c;
+  if (opts.link) {
+    deps.stderr('Cannot combine --project with --link. Use --local --link for a project symlink install.');
+    return 2;
+  }
+  if (opts.target) {
+    deps.stderr('Cannot combine --project with --target. Omit --project to install into a custom --target directory.');
+    return 2;
+  }
   c.scope = 'local';
   const interactive = c.isTTY && !opts.yes && !c.dryRun;
   const select = deps.promptSelect ?? promptSelectTargets;
@@ -342,11 +351,10 @@ async function runProjectInstall(c: Ctx, action: 'install' | 'update'): Promise<
   if (what.includes('per-agent')) {
     if ((opts.agent ?? []).length > 0) {
       try {
-        agentTargets(opts.agent!, 'local', c.ctx, 'copy'); // validate names
+        agents = resolveAgents(opts.agent!);
       } catch (e) {
         return failConfig(c, e);
       }
-      agents = opts.agent!.map((n) => agentByName(n)!);
     } else if (interactive) {
       const choices: SelectChoice[] = AGENT_REGISTRY.map((a) => ({
         value: a.name,
@@ -473,6 +481,7 @@ async function installTargets(
   const ordered = [...entries].sort((a, b) =>
     a.target.kind === 'canonical' ? -1 : b.target.kind === 'canonical' ? 1 : 0,
   );
+  const failedCanonicalDirs = new Map<string, string>();
   const results: TargetResult[] = [];
   for (const e of ordered) {
     const a = e.plan.action;
@@ -482,13 +491,32 @@ async function installTargets(
     }
     if (a === 'conflict') {
       results.push(toResult(e, 'skipped', e.plan.conflictReason));
+      if (e.target.kind === 'canonical' && (await c.fs.readFile(e.target.managedPath)) === null) {
+        failedCanonicalDirs.set(
+          path.resolve(path.dirname(e.target.managedPath)),
+          'canonical skill was skipped and does not exist',
+        );
+      }
       continue;
+    }
+    if (e.target.kind === 'link' && e.target.linkTo) {
+      const canonicalReason = failedCanonicalDirs.get(path.resolve(e.target.linkTo));
+      if (canonicalReason) {
+        results.push(toResult(e, 'skipped', canonicalReason));
+        continue;
+      }
     }
     try {
       await applyTarget(c, e.target, fetched);
       results.push(toResult(e, a === 'create' ? 'created' : 'updated'));
     } catch (err) {
       results.push(toResult(e, 'error', (err as Error).message));
+      if (e.target.kind === 'canonical') {
+        failedCanonicalDirs.set(
+          path.resolve(path.dirname(e.target.managedPath)),
+          'canonical skill install failed',
+        );
+      }
     }
   }
 
@@ -509,13 +537,69 @@ async function installTargets(
   return counts.error > 0 || entries.some((e) => e.plan.action === 'conflict') ? 1 : 0;
 }
 
+/**
+ * Inspect `leafPath` (when `includeLeaf` is true) and every ancestor directory
+ * strictly below `scopeRoot` via `lstat`, returning true if any component is a
+ * symlink. Stopping at `scopeRoot` avoids tripping over system-level symlinks
+ * like `/var -> /private/var` on macOS while still catching symlinked agent
+ * dirs such as `~/.claude/skills`.
+ */
+async function hasSymlinkInChain(
+  fs: FsFacade,
+  leafPath: string,
+  scopeRoot: string,
+  includeLeaf: boolean,
+): Promise<boolean> {
+  const resolvedLeaf = path.resolve(leafPath);
+  const resolvedRoot = scopeRoot ? path.resolve(scopeRoot) : '';
+  const rel = resolvedRoot ? path.relative(resolvedRoot, resolvedLeaf) : '..';
+  const underRoot =
+    Boolean(resolvedRoot) &&
+    resolvedLeaf !== resolvedRoot &&
+    !rel.startsWith('..') &&
+    !path.isAbsolute(rel);
+
+  const candidates: string[] = [];
+  if (includeLeaf) candidates.push(resolvedLeaf);
+  if (underRoot) {
+    let cur = path.dirname(resolvedLeaf);
+    while (cur && cur !== resolvedRoot && cur !== path.dirname(cur)) {
+      candidates.push(cur);
+      cur = path.dirname(cur);
+    }
+  } else if (includeLeaf) {
+    const dir = path.dirname(resolvedLeaf);
+    if (dir && dir !== resolvedLeaf) candidates.push(dir);
+  }
+
+  const stats = await Promise.all(candidates.map((p) => fs.lstat(p)));
+  return stats.some((st) => Boolean(st?.isSymbolicLink));
+}
+
 async function planOne(
   c: Ctx,
   target: SkillTarget,
   fetched: string,
   newVersion: string | null,
 ): Promise<TargetPlan> {
+  const scopeRoot = c.opts.target
+    ? c.ctx.cwd
+    : c.scope === 'local'
+      ? c.ctx.cwd
+      : c.ctx.home;
+
   if (target.kind === 'link') {
+    const ancestorSymlink = await hasSymlinkInChain(c.fs, target.managedPath, scopeRoot, false);
+    if (ancestorSymlink && !c.force) {
+      return {
+        target,
+        action: 'conflict',
+        oldVersion: null,
+        newVersion,
+        isSymlink: true,
+        conflictReason: 'an ancestor directory is a symlink — managed elsewhere; pass --force to write through it',
+      };
+    }
     const st = await c.fs.lstat(target.managedPath);
     const existing = !st
       ? { kind: 'absent' as const }
@@ -525,20 +609,32 @@ async function planOne(
     return planLink({ target, fetchedVersion: newVersion, existing, force: c.force });
   }
   // copy / canonical: a real file.
-  const skillDirPath = path.dirname(target.managedPath); // <skillsDir>/a14y
-  const [fileStat, dirStat, current] = await Promise.all([
-    c.fs.lstat(target.managedPath),
-    c.fs.lstat(skillDirPath),
+  const [isSymlink, current] = await Promise.all([
+    hasSymlinkInChain(c.fs, target.managedPath, scopeRoot, true),
     c.fs.readFile(target.managedPath),
   ]);
-  const isSymlink = Boolean(fileStat?.isSymbolicLink || dirStat?.isSymbolicLink);
   return planFile({ target, fetched, current, isSymlink, force: c.force });
 }
 
 async function applyTarget(c: Ctx, target: SkillTarget, fetched: string): Promise<void> {
   if (target.kind === 'link') {
     await c.fs.mkdirp(path.dirname(target.managedPath)); // the agent's skills dir
-    await c.fs.rm(target.managedPath); // clear any wrong link / placeholder (no-op if absent)
+    const existing = await c.fs.lstat(target.managedPath);
+    if (existing && c.fs.rename) {
+      const backup = `${target.managedPath}.${process.pid}.${randomUUID()}.bak`;
+      await c.fs.rename(target.managedPath, backup);
+      try {
+        await c.fs.symlink(target.linkTo!, target.managedPath);
+      } catch (err) {
+        await c.fs.rename(backup, target.managedPath).catch(() => {});
+        throw err;
+      }
+      await c.fs.rm(backup);
+      return;
+    }
+    if (existing) {
+      await c.fs.rm(target.managedPath); // fallback for test fakes without rename
+    }
     await c.fs.symlink(target.linkTo!, target.managedPath);
     return;
   }
@@ -549,8 +645,32 @@ async function applyTarget(c: Ctx, target: SkillTarget, fetched: string): Promis
 async function runUninstall(c: Ctx): Promise<number> {
   const { deps, fs, track } = c;
   let found: RemovalTarget[];
+  let keptShared: { target: RemovalTarget; dependents: RemovalTarget[] } | null = null;
   try {
-    found = await scanInstalled(c.ctx, c.scope, fs);
+    if (c.opts.target) {
+      const hit = await scanExplicitTarget(c.opts.target, c.ctx, fs);
+      found = hit ? [hit] : [];
+    } else if ((c.opts.agent ?? []).length > 0) {
+      const requested = new Set(resolveAgents(c.opts.agent!).map((a) => a.name));
+      const allInstalled = await scanInstalled(c.ctx, c.scope, fs);
+      const matched = allInstalled.filter((t) => t.agents.some((a) => requested.has(a)));
+      const remaining = allInstalled.filter((t) => !t.agents.some((a) => requested.has(a)));
+      const sharedPath = path.resolve(skillDir(sharedSkillsDir(c.ctx, c.scope)));
+      const linkingDependents = remaining.filter(
+        (r) => r.kind === 'link' && r.linkTarget && path.resolve(r.linkTarget) === sharedPath,
+      );
+      if (linkingDependents.length > 0) {
+        const sharedMatch = matched.find((t) => path.resolve(t.path) === sharedPath);
+        if (sharedMatch) {
+          keptShared = { target: sharedMatch, dependents: linkingDependents };
+        }
+        found = matched.filter((t) => path.resolve(t.path) !== sharedPath);
+      } else {
+        found = matched;
+      }
+    } else {
+      found = await scanInstalled(c.ctx, c.scope, fs);
+    }
   } catch (e) {
     return failConfig(c, e);
   }
@@ -566,6 +686,34 @@ async function runUninstall(c: Ctx): Promise<number> {
   });
 
   if (found.length === 0) {
+    if (keptShared) {
+      const reason = formatKeptSharedMessage(keptShared, c.home);
+      if (c.output === 'json') {
+        deps.stdout(
+          JSON.stringify(
+            {
+              scope: c.scope,
+              removed: [],
+              kept: [
+                {
+                  agents: keptShared.target.agents,
+                  label: keptShared.target.label,
+                  path: keptShared.target.path,
+                  dependents: keptShared.dependents.flatMap((d) => d.agents),
+                  reason,
+                },
+              ],
+              summary: { removed: 0, skipped: 1 },
+            },
+            null,
+            2,
+          ),
+        );
+      } else {
+        deps.stdout(reason);
+      }
+      return 0;
+    }
     if (c.output === 'json') {
       deps.stdout(JSON.stringify({ scope: c.scope, removed: [], summary: { removed: 0 } }, null, 2));
     } else {
@@ -580,12 +728,17 @@ async function runUninstall(c: Ctx): Promise<number> {
   if (c.dryRun) {
     selected = new Set();
   } else if (interactive) {
-    const choices: SelectChoice[] = found.map((f) => ({
-      value: f.path,
-      title: `${f.label}  ${tildify(f.path, c.home)}`,
-      hint: f.kind === 'link' ? 'symlink' : f.version ? `installed ${f.version}` : 'installed',
-      selected: true,
-    }));
+    const choices: SelectChoice[] = found.map((f) => {
+      const baseHint =
+        f.kind === 'link' ? 'symlink' : f.version ? `installed ${f.version}` : 'installed';
+      const sharedNote = formatSharedAgentsNote(f);
+      return {
+        value: f.path,
+        title: `${f.label}  ${tildify(f.path, c.home)}`,
+        hint: sharedNote ? `${baseHint} — ${sharedNote}` : baseHint,
+        selected: true,
+      };
+    });
     const chosen = await (deps.promptSelect ?? promptSelectTargets)(
       'Remove the a14y skill from:',
       choices,
@@ -601,6 +754,7 @@ async function runUninstall(c: Ctx): Promise<number> {
 
   const results: TargetResult[] = [];
   for (const f of found) {
+    const sharedNote = formatSharedAgentsNote(f);
     const base: TargetResult = {
       agents: f.agents,
       label: f.label,
@@ -610,6 +764,7 @@ async function runUninstall(c: Ctx): Promise<number> {
       oldVersion: f.version,
       newVersion: null,
       isSymlink: f.kind === 'link',
+      ...(sharedNote ? { reason: sharedNote } : {}),
     };
     if (c.dryRun) {
       results.push({ ...base, outcome: 'would-remove' });
@@ -626,6 +781,19 @@ async function runUninstall(c: Ctx): Promise<number> {
       results.push({ ...base, outcome: 'error', reason: (err as Error).message });
     }
   }
+  if (keptShared) {
+    results.push({
+      agents: keptShared.target.agents,
+      label: keptShared.target.label,
+      path: keptShared.target.path,
+      action: 'remove',
+      outcome: c.dryRun ? 'would-skip' : 'skipped',
+      oldVersion: keptShared.target.version,
+      newVersion: null,
+      isSymlink: false,
+      reason: formatKeptSharedMessage(keptShared, c.home),
+    });
+  }
 
   const counts = tally(results);
   track('cli_skill_removed', {
@@ -637,6 +805,29 @@ async function runUninstall(c: Ctx): Promise<number> {
   report(c, { source: null, newVersion: null, results, usedDefaultAgent: false });
   if (c.dryRun) return found.length > 0 ? 1 : 0;
   return counts.error > 0 ? 1 : 0;
+}
+
+function formatSharedAgentsNote(target: RemovalTarget): string | undefined {
+  const direct = target.agents.filter((a) => a !== 'shared');
+  if (direct.length <= 1) return undefined;
+  const names = direct.map((name) => {
+    const entry = agentByName(name);
+    return entry ? `${entry.label} (${name})` : name;
+  });
+  return `shared path serving ${names.join(', ')}`;
+}
+
+function formatKeptSharedMessage(
+  kept: { target: RemovalTarget; dependents: RemovalTarget[] },
+  home: string,
+): string {
+  const depNames = kept.dependents.map((d) =>
+    d.agents.length === 1 && d.label !== d.agents[0]
+      ? `${d.label} (${d.agents[0]})`
+      : d.label,
+  );
+  const verb = depNames.length === 1 ? 'links' : 'link';
+  return `Kept ${tildify(kept.target.path, home)} because ${depNames.join(', ')} still ${verb} to it.`;
 }
 
 function failConfig(c: Ctx, e: unknown): number {

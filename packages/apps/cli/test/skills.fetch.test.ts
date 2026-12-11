@@ -45,4 +45,56 @@ describe('fetchSkill', () => {
       SkillFetchError,
     );
   });
+
+  it('cancels the response body before throwing on non-2xx status', async () => {
+    const cancel = vi.fn(async () => {});
+    const fakeResp = {
+      ok: false,
+      status: 503,
+      body: { cancel },
+      text: vi.fn(),
+    } as unknown as Response;
+    const fetchImpl = vi.fn(async () => fakeResp);
+    await expect(fetchSkill({ fetchImpl, url: 'http://x/SKILL.md' })).rejects.toMatchObject({
+      name: 'SkillFetchError',
+      message: expect.stringContaining('503'),
+    });
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it('wraps errors thrown while reading the response body in SkillFetchError', async () => {
+    const bodyErr = new Error('stream reset');
+    const fakeResp = {
+      ok: true,
+      status: 200,
+      text: vi.fn(async () => {
+        throw bodyErr;
+      }),
+    } as unknown as Response;
+    const fetchImpl = vi.fn(async () => fakeResp);
+    try {
+      await fetchSkill({ fetchImpl, url: 'http://x/SKILL.md' });
+      throw new Error('expected throw');
+    } catch (e) {
+      expect(e).toBeInstanceOf(SkillFetchError);
+      expect((e as SkillFetchError).cause).toBe(bodyErr);
+    }
+  });
+
+  it('keeps the timeout active while reading a stalling response body', async () => {
+    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+      const signal = init?.signal;
+      return {
+        ok: true,
+        status: 200,
+        text: () =>
+          new Promise<string>((_resolve, reject) => {
+            signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          }),
+      } as unknown as Response;
+    });
+    await expect(
+      fetchSkill({ fetchImpl, url: 'http://x/SKILL.md', timeoutMs: 25 }),
+    ).rejects.toBeInstanceOf(SkillFetchError);
+  });
 });
