@@ -78,6 +78,30 @@ export function track(name: string, props: Record<string, unknown> = {}): void {
   if (s.deviceId === null) void ensureDeviceId(s);
 }
 
+async function sendBatch(
+  s: Session,
+  clientId: string,
+  batch: TelemetryEvent[],
+): Promise<void> {
+  const enveloped = batch.map((e) => ({
+    name: e.name,
+    ts: e.ts,
+    params: {
+      ...e.params,
+      app_name: s.appName,
+      app_version: s.appVersion,
+      session_id: s.sessionId,
+      engagement_time_msec: 1,
+    },
+  }));
+
+  try {
+    await s.adapter.send({ clientId, events: enveloped });
+  } catch {
+    // Telemetry never throws into the host app.
+  }
+}
+
 export async function flush(): Promise<void> {
   const run = async (): Promise<void> => {
     while (true) {
@@ -88,26 +112,18 @@ export async function flush(): Promise<void> {
       const clientId = await ensureDeviceId(s);
       if (getSession() !== s || !s.enabled) return;
 
-      const batch = queue.drain(SEND_BATCH_SIZE);
-      if (batch.length === 0) return;
-
-      const enveloped = batch.map((e) => ({
-        name: e.name,
-        ts: e.ts,
-        params: {
-          ...e.params,
-          app_name: s.appName,
-          app_version: s.appVersion,
-          session_id: s.sessionId,
-          engagement_time_msec: 1,
-        },
-      }));
-
-      try {
-        await s.adapter.send({ clientId, events: enveloped });
-      } catch {
-        // Telemetry never throws into the host app.
+      const batches: TelemetryEvent[][] = [];
+      while (s.enabled && queue.length > 0) {
+        const batch = queue.drain(SEND_BATCH_SIZE);
+        if (batch.length === 0) break;
+        batches.push(batch);
       }
+      if (batches.length === 0) return;
+      if (getSession() !== s || !s.enabled) return;
+
+      await Promise.allSettled(
+        batches.map((batch) => sendBatch(s, clientId, batch)),
+      );
     }
   };
 
