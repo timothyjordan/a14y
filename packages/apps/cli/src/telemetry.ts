@@ -1,4 +1,5 @@
-import { randomUUID } from 'crypto';
+import { readFileSync } from 'fs';
+import path from 'path';
 import {
   init,
   track,
@@ -17,8 +18,21 @@ import {
   GA4_MP_API_SECRET,
 } from './generated/telemetry-config';
 
-// Kept in sync with package.json. Used as `app_version` on every event.
-const APP_VERSION = '0.4.0';
+function loadAppVersion(): string {
+  try {
+    const raw = readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8');
+    const parsed = JSON.parse(raw) as { version?: unknown };
+    if (typeof parsed.version === 'string' && parsed.version.length > 0) {
+      return parsed.version;
+    }
+  } catch {
+    // Fallback if package.json is unavailable.
+  }
+  return '0.0.0';
+}
+
+// Read dynamically from package.json so it never drifts from the published version.
+export const APP_VERSION = loadAppVersion();
 
 const FIRST_RUN_NOTICE = [
   '',
@@ -35,6 +49,8 @@ export type DisableSource = 'flag' | 'env' | 'do_not_track' | 'ci' | 'config';
 
 export interface InitCliOptions {
   flagDisabled: boolean;
+  /** Optional adapter override (primarily for tests). */
+  adapter?: Adapter;
 }
 
 export interface InitCliResult {
@@ -56,10 +72,12 @@ export async function initCliTelemetry(opts: InitCliOptions): Promise<InitCliRes
   else if (process.env.DO_NOT_TRACK === '1') resolvedDisable = 'do_not_track';
   else if (process.env.CI === 'true' || process.env.CI === '1') resolvedDisable = 'ci';
 
-  const configEnabled = await runtime.configProvider.isEnabled();
-  if (resolvedDisable === null && !configEnabled) resolvedDisable = 'config';
+  if (resolvedDisable === null) {
+    const configEnabled = await runtime.configProvider.isEnabled();
+    if (!configEnabled) resolvedDisable = 'config';
+  }
 
-  const adapter = pickAdapter();
+  const adapter = opts.adapter ?? pickAdapter();
   const initiallyEnabled = resolvedDisable === null;
 
   await init({
@@ -70,19 +88,6 @@ export async function initCliTelemetry(opts: InitCliOptions): Promise<InitCliRes
     configProvider: runtime.configProvider,
     initiallyEnabled,
   });
-
-  // Fire a one-shot ack when the user is actively overriding a config that
-  // had telemetry enabled. Skip when their config was already opted out
-  // (we'd just be pinging GA on every run for no reason) and skip when the
-  // adapter is noop (no provider configured).
-  if (
-    resolvedDisable !== null &&
-    resolvedDisable !== 'config' &&
-    configEnabled &&
-    adapter !== noopAdapter
-  ) {
-    await sendDisableAck(adapter, runtime, resolvedDisable);
-  }
 
   return { runtime, resolvedDisable, runId: generateRunId() };
 }
@@ -123,34 +128,6 @@ function pickAdapter(): Adapter {
     apiSecret: GA4_MP_API_SECRET,
     debug: process.env.A14Y_TELEMETRY_DEBUG === '1',
   });
-}
-
-async function sendDisableAck(
-  adapter: Adapter,
-  runtime: NodeRuntime,
-  source: DisableSource,
-): Promise<void> {
-  try {
-    const deviceId = await runtime.deviceIdProvider();
-    await adapter.send({
-      clientId: deviceId,
-      events: [
-        {
-          name: 'cli_telemetry_disabled',
-          ts: Date.now(),
-          params: {
-            source,
-            app_name: 'cli',
-            app_version: APP_VERSION,
-            session_id: randomUUID(),
-            engagement_time_msec: 1,
-          },
-        },
-      ],
-    });
-  } catch {
-    // never throw out of telemetry
-  }
 }
 
 export { track, isEnabled, setEnabled };

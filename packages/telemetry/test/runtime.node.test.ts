@@ -45,14 +45,87 @@ describe('createNodeRuntime', () => {
     expect(typeof cfg.deviceId).toBe('string');
   });
 
-  it('recovers from corrupted config.json by regenerating', async () => {
+  it('fails closed on corrupted config.json without overwriting it', async () => {
+    const dir = path.join(tmpRoot, 'a14y');
+    const { mkdirSync, readFileSync } = await import('fs');
+    mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'config.json');
+    const corruptRaw = 'not json {{{';
+    writeFileSync(file, corruptRaw);
+
+    const rt = createNodeRuntime();
+    expect(await rt.configProvider.isEnabled()).toBe(false);
+
+    const id = await rt.deviceIdProvider();
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(rt.isEphemeral()).toBe(true);
+
+    // Attempting to update must not clobber the corrupt file.
+    await rt.configProvider.setEnabled(true);
+    await rt.markFirstRunNoticeShown();
+    expect(await rt.configProvider.isEnabled()).toBe(false);
+    expect(readFileSync(file, 'utf8')).toBe(corruptRaw);
+  });
+
+  it('fails closed on non-plain-object JSON (e.g., array) without overwriting it', async () => {
+    const dir = path.join(tmpRoot, 'a14y');
+    const { mkdirSync, readFileSync } = await import('fs');
+    mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'config.json');
+    writeFileSync(file, '["unexpected"]');
+
+    const rt = createNodeRuntime();
+    expect(await rt.configProvider.isEnabled()).toBe(false);
+    await rt.configProvider.setEnabled(true);
+    expect(await rt.configProvider.isEnabled()).toBe(false);
+    expect(readFileSync(file, 'utf8')).toBe('["unexpected"]');
+  });
+
+  it('fails closed when config.json cannot be read (EACCES)', async () => {
     const dir = path.join(tmpRoot, 'a14y');
     const { mkdirSync } = await import('fs');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, 'config.json'), 'not json {{{');
+    const file = path.join(dir, 'config.json');
+    writeFileSync(file, JSON.stringify({ telemetryEnabled: false }));
+    chmodSync(file, 0o000);
+
+    try {
+      const rt = createNodeRuntime();
+      expect(await rt.configProvider.isEnabled()).toBe(false);
+      await rt.configProvider.setEnabled(true);
+      expect(await rt.configProvider.isEnabled()).toBe(false);
+    } finally {
+      chmodSync(file, 0o600);
+    }
+  });
+
+  it('serializes concurrent updates and avoids .tmp collisions across runtimes', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('fs');
     const rt = createNodeRuntime();
-    const id = await rt.deviceIdProvider();
+    const [id] = await Promise.all([
+      rt.deviceIdProvider(),
+      rt.configProvider.setEnabled(false),
+      rt.markFirstRunNoticeShown(),
+    ]);
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
+
+    // Also run concurrent writes across multiple runtime instances.
+    const rts = Array.from({ length: 8 }, () => createNodeRuntime());
+    await Promise.all(rts.map((r) => r.markFirstRunNoticeShown()));
+
+    const dir = path.join(tmpRoot, 'a14y');
+    const file = path.join(dir, 'config.json');
+    const files = readdirSync(dir);
+    expect(files).toEqual(['config.json']);
+
+    const cfg = JSON.parse(readFileSync(file, 'utf8'));
+    expect(cfg.deviceId).toBe(id);
+    expect(cfg.telemetryEnabled).toBe(false);
+    expect(cfg.firstRunNoticeShown).toBe(true);
+
+    if (process.platform !== 'win32') {
+      expect(statSync(file).mode & 0o777).toBe(0o600);
+    }
   });
 
   it('reads telemetryEnabled from config (default enabled)', async () => {

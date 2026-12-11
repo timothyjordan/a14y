@@ -13,6 +13,10 @@ export class BoundedQueue<T> {
     return this.buf.splice(0, maxBatch);
   }
 
+  clear(): void {
+    this.buf.length = 0;
+  }
+
   get length(): number {
     return this.buf.length;
   }
