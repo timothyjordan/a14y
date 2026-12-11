@@ -32,8 +32,8 @@ Every non-HTML 2xx response (soft-200 HTML shells and styled HTML 404 pages are 
 
 Outcomes:
 
-- **Pass**: at least one endpoint returns valid RFC 9728 or RFC 8414 metadata JSON.
-- **Fail**: a probed endpoint returns a non-HTML 2xx response that fails JSON parsing or required-field validation, or the site returned an HTTP `401` with `WWW-Authenticate: Bearer` (or `resource_metadata`) and no valid RFC 9728 or RFC 8414 metadata could be fetched.
+- **Pass**: at least one discovery source (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, or an observed `WWW-Authenticate` `resource_metadata` URI) returns valid RFC 9728 or RFC 8414 metadata JSON. Any broken or malformed secondary sources are recorded in `details` and do not override a valid source.
+- **Fail**: no valid RFC 9728 or RFC 8414 metadata source exists, and either a probed endpoint returns a non-HTML 2xx response that fails JSON parsing or required-field validation, or the site returned an HTTP `401` with `WWW-Authenticate: Bearer` (or `resource_metadata`).
 - **N/A**: neither well-known endpoint is published (404 or soft-200 HTML) and no OAuth `401` Bearer challenge was observed during the crawl.
 
 ## How to implement it
@@ -71,4 +71,4 @@ Or RFC 8414 authorization server metadata at `/.well-known/oauth-authorization-s
 }
 ```
 
-An RFC 9728 response missing the required `resource` string fails validation. Returning HTTP `401` with `WWW-Authenticate: Bearer` while `/.well-known/oauth-protected-resource` and any advertised `resource_metadata` URI return 404 or invalid JSON also fails.
+When no valid RFC 9728 or RFC 8414 source exists, an RFC 9728 response missing the required `resource` string fails validation. Returning HTTP `401` with `WWW-Authenticate: Bearer` while `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, and any advertised `resource_metadata` URI return 404 or invalid JSON also fails.

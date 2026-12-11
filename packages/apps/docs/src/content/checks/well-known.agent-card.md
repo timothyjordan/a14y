@@ -27,8 +27,8 @@ The check runs once per site (in the `before-pages` phase) and probes two well-k
 When a path returns a non-HTML HTTP 2xx response (soft-200 HTML shells and styled HTML 404 pages are treated as absent), the body must parse as a JSON object with all required core fields: non-empty string `name`, non-empty string `description`, non-empty string `version`, a `skills` array, and at least one endpoint or capability field (`supportedInterfaces` as a non-empty array for A2A v1.0, a non-empty string `url` for A2A v0.3, or a `capabilities` object).
 
 - **Pass**: `/.well-known/agent-card.json` returns a valid A2A Agent Card JSON object.
-- **Warn**: `/.well-known/agent-card.json` is absent, but legacy `/.well-known/agent.json` returns a valid Agent Card (prompts migration to the canonical path).
-- **Fail**: a non-HTML 2xx response at `/.well-known/agent-card.json` (or legacy `/.well-known/agent.json`) is invalid JSON or missing required Agent Card fields.
+- **Warn**: `/.well-known/agent-card.json` is absent (404 or soft-200 HTML), and legacy `/.well-known/agent.json` returns a valid Agent Card (prompts migration to the canonical path).
+- **Fail**: no valid Agent Card exists at the probed path(s), and a non-HTML 2xx response at `/.well-known/agent-card.json` (or fallback `/.well-known/agent.json`) is invalid JSON or missing required Agent Card fields.
 - **N/A**: both paths return non-2xx or soft-200 HTML.
 
 This check uses presence and validity gating (Tier 3) so documentation and content sites that do not run an A2A agent are not penalized.

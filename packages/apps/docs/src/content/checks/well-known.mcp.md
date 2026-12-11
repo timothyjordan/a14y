@@ -28,8 +28,8 @@ The check runs once per site after pages have been fetched and inspects these di
 
 When a candidate returns a non-HTML HTTP 2xx response (soft-200 HTML shells and styled HTML 404 pages are treated as absent), the body must parse as a JSON object that identifies an MCP server: a non-empty string `name` (either top-level `name` or nested `serverInfo.name`) and at least one capability or endpoint field (`remotes` as a non-empty array, `transport` or `transports`, a `capabilities` object, a `tools` array, a `version` string, or a `$schema` referencing `modelcontextprotocol`).
 
-- **Pass**: a probed path or advertised `Link` / `<link>` target returns a valid MCP Server Card JSON object.
-- **Fail**: a probed path returns a non-HTML 2xx response that fails JSON parsing or required-field validation, or an explicit `Link` / `<link>` advertises an MCP server card whose target returns non-2xx, HTML, or invalid JSON.
+- **Pass**: any probed path or advertised `Link` / `<link>` target returns a valid MCP Server Card JSON object. Any broken or malformed secondary sources are recorded in `details` and do not override a valid source.
+- **Fail**: no valid MCP Server Card exists, and either a probed path returns a non-HTML 2xx response that fails JSON parsing or required-field validation, or an explicit `Link` / `<link>` advertises an MCP server card whose target returns non-2xx, HTML, or invalid JSON.
 - **N/A**: all candidate paths return non-2xx or soft-200 HTML, and no `Link` / `<link>` advertises an MCP server card.
 
 This check uses presence and validity gating (Tier 3) so pure documentation sites without an MCP server are not penalized.
@@ -65,4 +65,4 @@ If your site operates an MCP server, publish a static JSON card at `/.well-known
 }
 ```
 
-A non-HTML 2xx JSON response at `/.well-known/mcp/server-card.json` that omits `name` (or `serverInfo.name`) or lacks any MCP endpoint/capability field fails validation. An explicit `<link rel="mcp-server-card" href="/missing.json">` whose target returns 404 or HTML also fails.
+When no valid MCP Server Card exists at any source, a non-HTML 2xx JSON response at `/.well-known/mcp/server-card.json` that omits `name` (or `serverInfo.name`) or lacks any MCP endpoint/capability field fails validation. An explicit `<link rel="mcp-server-card" href="/missing.json">` whose target returns 404 or HTML also fails when no valid source exists.

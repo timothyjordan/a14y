@@ -30,13 +30,13 @@ When no catalog is present, the check looks for strict HTTP-API signals on the s
 
 - The origin hostname starts with `api.` (for example, `api.example.com`).
 - Any crawled URL pathname matches `/endpoints`, `/endpoint`, `/swagger`, `/openapi`, `/rest-api`, `/graphql`, or `/api/v<n>` (bare `/reference/` paths are excluded so JS and framework library docs do not false-trigger).
-- Any crawled HTML page links to an OpenAPI or Swagger schema file (`openapi.json`, `openapi.yaml`, `swagger.json`, `swagger.yaml`, `schema.json`) or declares a `Link` / `<link>` with `rel="service-desc"` or `rel="api-catalog"`.
+- Any crawled HTML page links to an explicit OpenAPI or Swagger description (URLs with `openapi` or `swagger` path segments or filenames such as `openapi.json`, `openapi.yaml`, `swagger.json`, `swagger.yaml`, or OpenAPI/Swagger media types such as `application/openapi+json` or `application/vnd.oai.openapi`) or declares a `Link` / `<link>` with `rel="service-desc"` or `rel="api-catalog"` (bare `schema.json` links are excluded so framework and library JSON Schema configs stay N/A).
 
 Outcomes:
 
-- **Pass**: a valid RFC 9727 Linkset JSON document is served with `application/linkset+json` or `application/json`.
-- **Warn**: a valid RFC 9727 Linkset JSON document is served with another non-HTML `Content-Type` (such as `text/plain`).
-- **Fail**: a non-HTML 2xx response is invalid JSON or lacks a non-empty `linkset` array; a `rel="api-catalog"` link points to a broken or invalid target; or the catalog is absent on a site matching the strict HTTP-API applicability signals.
+- **Pass**: any discovery source (`/.well-known/api-catalog` or a `rel="api-catalog"` link) returns a valid RFC 9727 Linkset JSON document served with `application/linkset+json` or `application/json`. Any broken or stale secondary sources are recorded in `details` and do not override a valid source.
+- **Warn**: no source returns `pass`, and at least one source returns a valid RFC 9727 Linkset JSON document served with another non-HTML `Content-Type` (such as `text/plain`), recording any broken secondary sources in `details`.
+- **Fail**: no valid Linkset JSON source exists, and either a non-HTML 2xx response is invalid JSON or lacks a non-empty `linkset` array, a `rel="api-catalog"` link points to a broken or invalid target, or the catalog is absent on a site matching the strict HTTP-API applicability signals.
 - **N/A**: no catalog is published (404 or soft-200 HTML) and no strict HTTP-API signal was observed.
 
 ## How to implement it

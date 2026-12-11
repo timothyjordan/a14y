@@ -27,8 +27,8 @@ The check runs once per site after pages have been fetched and checks two discov
 
 Every candidate URL must return HTTP 2xx and a non-HTML response (a soft-200 SPA shell or styled HTML 404 is rejected). JSON index targets (`index.json`, `rel="agent-skills"`, or JSON responses) must parse as a JSON object with a non-empty `skills` array where each entry has non-empty string `name`, `description`, and `url` fields. Both Cloudflare Agent Skills Discovery RFC v0.2.0+ manifests (`$schema`, `type`, `digest`) and v1.0 manifests are accepted. Direct markdown targets linked via `rel="skill"` must return non-HTML text with at least 50 trimmed characters.
 
-- **Pass**: `/.well-known/agent-skills/index.json` returns a valid skills index, or at least one `Link` / `<link>` skill target resolves to a valid skills index or markdown skill document.
-- **Fail**: neither a valid `/.well-known/agent-skills/index.json` nor a valid `Link` / `<link>` skill target exists, including when a candidate returns soft-200 HTML, fails JSON validation, or points to a broken URL.
+- **Pass**: `/.well-known/agent-skills/index.json` returns a valid skills index, or at least one `Link` / `<link>` skill target resolves to a valid skills index or markdown skill document. Any broken or stale secondary sources are recorded in `details` and do not override a valid source.
+- **Fail**: no valid source exists (neither a valid `/.well-known/agent-skills/index.json` nor a valid `Link` / `<link>` skill target, including when candidates return soft-200 HTML, fail JSON validation, or point to broken URLs).
 
 This check applies to every site (universal Tier 1 check, alongside `llms-txt.exists` and `agents-md.exists`).
 
@@ -68,4 +68,4 @@ Or advertise a skill index or `SKILL.md` directly on subpath-hosted pages:
 <link rel="skill" href="/skills/missing-SKILL.md">
 ```
 
-Publishing no skills manifest or link, serving an HTML SPA fallback page with HTTP 200 at `/.well-known/agent-skills/index.json`, or advertising a link whose target returns 404 or invalid JSON fails the check.
+Publishing no skills manifest or link, serving an HTML SPA fallback page with HTTP 200 at `/.well-known/agent-skills/index.json`, or advertising only links whose targets return 404 or invalid JSON (with no valid `index.json` or other valid skill link) fails the check.

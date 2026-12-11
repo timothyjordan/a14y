@@ -79,9 +79,10 @@ Keep all five named checks in a dedicated site-level **`Capabilities`** group, m
 - **Tier 2, Signal-Gated (`pass` / `fail` when signal present, `na` otherwise):**
   - **`well-known.api-catalog`**: Applicable (`fail` if missing) when the site exhibits **strict HTTP-API signals** (host prefix `api.`, crawled URL matching `/endpoints`, `/swagger`, `/openapi`, `/rest-api`, `/graphql`, or `/api/v<n>`, any page linking to an OpenAPI/Swagger schema file, or an explicit `rel="api-catalog"` / `rel="service-desc"` link). Returns `na` on pure docs/content sites without HTTP API signals.
     - *Empirical note:* `api.schema-link` uses a looser regex that includes `/reference/`, which fires on `90 / 323` leaderboard sites including JS library docs like `react-dev` (`/reference/react/...`) and `astro` (`/reference/configuration-reference/`). Excluding bare `/reference/` narrows the HTTP-API signal to `~23-30 / 323` sites (`~8-9%`) and avoids false-penalizing framework docs.
-  - **`well-known.oauth-protected-resource`**: Applicable (`fail` if missing) only when an OAuth bearer challenge is observed (`401` response with `WWW-Authenticate` containing `Bearer` or `resource_metadata`, per RFC 9728 Section 5.1) or when a `Link` / `<link>` explicitly points to OAuth metadata that fails validation. Always evaluated (`pass` or `fail`) when `/.well-known/oauth-protected-resource` or `/.well-known/oauth-authorization-server` returns a non-HTML 2xx response. Returns `na` otherwise, because unauthenticated docs sites (and unauthenticated public MCP servers like `isitagentready.com`) have no OAuth protected resource to advertise.
-- **Tier 3, Capability-Presence / Validity Gated (`pass` when valid, `fail` when present/advertised-but-malformed, `na` when absent):**
-  - **`well-known.mcp`** and **`well-known.agent-card`**: Not every website operates an MCP server or an autonomous A2A agent. When absent (404 or soft-200 HTML shell) and not advertised via `Link` / `<link>`, return `na` so pure docs sites are not penalized. When a non-HTML 2xx manifest is present, or an explicit `Link` / `<link>` advertises one, strictly validate its JSON structure (`pass` if valid, `fail` if malformed or missing required fields).
+  - **`well-known.oauth-protected-resource`**: Applicable (`fail` if no valid metadata can be fetched) when an OAuth bearer challenge is observed (`401` response with `WWW-Authenticate` containing `Bearer` or `resource_metadata="<url>"`, per RFC 9728 Section 5.1). Also evaluated (`pass` or `fail`) whenever `/.well-known/oauth-protected-resource` or `/.well-known/oauth-authorization-server` returns a non-HTML 2xx response. Discovered via those well-known paths and `WWW-Authenticate: Bearer resource_metadata="..."` only (no HTTP `Link` or HTML `<link>` discovery). Returns `na` otherwise, because unauthenticated docs sites (and unauthenticated public MCP servers like `isitagentready.com`) have no OAuth protected resource to advertise.
+- **Tier 3, Capability-Presence / Validity Gated (`pass` when valid, `fail` when present-but-malformed and no valid source exists, `na` when absent):**
+  - **`well-known.mcp`**: Probes `/.well-known/mcp/server-card.json`, `/.well-known/mcp.json`, `/.well-known/mcp`, and HTTP `Link` / HTML `<link>` elements (`rel="mcp-server-card"` or `rel="mcp"`). Returns `na` when all well-known paths are absent or soft-200 HTML and no link advertises an MCP card. Returns `pass` if any source is valid (recording broken secondary sources in `details`), and `fail` only when no valid source exists and a non-HTML 2xx response or advertised link fails validation.
+  - **`well-known.agent-card`**: Runs in `before-pages` and probes well-known paths only (`/.well-known/agent-card.json`, falling back to legacy `/.well-known/agent.json` when canonical is absent or soft-200 HTML; no HTTP `Link` or HTML `<link>` discovery). Returns `na` when both paths are absent or soft-200 HTML, `pass` on a valid canonical card, `warn` on a valid legacy-only card, and `fail` when a non-HTML 2xx response fails validation.
 
 **Rationale for Option D:**
 
@@ -114,7 +115,7 @@ Accept HTTP `Link` headers and HTML `<link>` tags as a first-class discovery pat
 - **Recognized `rel` tokens for `well-known.agent-skills`** (case-insensitive match against space-separated `rel` tokens):
   - `agent-skills` (points to a JSON skills index matching the `index.json` schema)
   - `skill` or an extension relation URI matching `agentskills.io` (points either to a JSON skills index OR directly to a non-HTML `SKILL.md` / markdown skill document with non-empty content)
-- **Anti-spoofing requirement:** Emitting `<link rel="skill" href="/missing.md">` MUST NOT pass. The detector must fetch the resolved target URL (same-origin or cross-origin, bounded by `httpClient` timeout and cap, max 3 candidate link targets inspected) and verify that it returns HTTP 2xx, is not soft-200 HTML (`!looksLikeHtml`), and parses as a valid skills index JSON or non-empty markdown skill file (`>= 50` trimmed chars). If a `<link rel="agent-skills">` or `<link rel="skill">` is present on the site and its target is 404, HTML, or invalid, the check returns `fail` with a specific diagnostic message.
+- **Anti-spoofing and multi-source precedence:** Emitting `<link rel="skill" href="/missing.md">` MUST NOT pass on its own. The detector must fetch the resolved target URL (same-origin or cross-origin, bounded by `httpClient` timeout and cap, max 3 candidate link targets inspected) and verify that it returns HTTP 2xx, is not soft-200 HTML (`!looksLikeHtml`), and parses as a valid skills index JSON or non-empty markdown skill file (`>= 50` trimmed chars). If any valid source exists (a valid `/.well-known/agent-skills/index.json` or another valid `Link` / `<link>` target), the check returns `pass` and records any broken or stale secondary sources in `details`; a broken `<link rel="agent-skills">` or `<link rel="skill">` causes `fail` (with a specific diagnostic message) only when no valid source exists.
 - **No separate 6th check:** Folding `Link` / `<link>` into `well-known.agent-skills` lets sites satisfy the check via either `/.well-known/agent-skills/index.json` or `Link` / `<link>` discovery (or both).
 
 ---
@@ -127,7 +128,8 @@ All five checks share these invariants, matching the `1.1.0` hardening landed in
 2. **Subpath resolution:** Use `wellKnownCandidates(ctx, paths)` from `packages/core/src/checks/site/_wellKnown.ts` for `.well-known/` probes. For origin-rooted sites this checks `<origin>/.well-known/...`; for subpath-hosted sites it checks `<origin><prefix>/.well-known/...` first and falls back to `<origin>/.well-known/...` (matching RFC 8615 origin-root placement).
 3. **JSON parsing safety:** Parse JSON strictly (`JSON.parse`), require a non-null plain object (`typeof v === 'object' && v !== null && !Array.isArray(v)`), and treat truncated bodies (`resp.truncated === true`) as invalid/malformed rather than crashing.
 4. **Shared per-run caching:** Cache each loader promise in `ctx.shared` (using the in-flight promise deduplication pattern from `llmsTxt.ts` and `agentsMd.ts`) under keys `site:well-known:<name>`, and respect `ctx.http` timeouts and redirect limits.
-5. **Phase and `runSite.ts` accumulators (Impl PR TJ-2239):**
+5. **Multi-source precedence:** When a check inspects multiple discovery sources (multiple well-known endpoints or well-known endpoints plus advertised links), if any valid source exists the check returns `pass` (or `warn` where explicitly specified for unexpected Content-Type in `well-known.api-catalog` or legacy-only path in `well-known.agent-card`) and records any broken or stale secondary sources in `details`. A broken link or malformed endpoint causes `fail` only when no valid source exists.
+6. **Phase and `runSite.ts` accumulators (Impl PR TJ-2239):**
    - In the Spec PR (TJ-2237), declare the final `phase` on each `1.0.0` stub (`'after-pages'` for `well-known.agent-skills`, `well-known.api-catalog`, `well-known.oauth-protected-resource`, `well-known.mcp`; `'before-pages'` for `well-known.agent-card`).
    - In the Impl PR (TJ-2239), add one lightweight accumulator in `runSite.ts` (`CAPABILITY_SIGNALS_KEY`) recorded per page while `page.$` is live: collected RFC 8288 `Link` header entries and `<link rel href type>` tags for capability relations, observed HTTP `401` + `WWW-Authenticate` Bearer challenges, and strict HTTP-API path/schema-link signals. Both single-page mode and site mode populate this accumulator from every fetched page.
 
@@ -152,8 +154,8 @@ All five checks share these invariants, matching the `1.1.0` hardening landed in
   - **Direct markdown skill target (`rel="skill"` pointing to `.md` / `text/markdown` / `text/plain`):**
     - HTTP 2xx, `!looksLikeHtml(body, contentType)`, non-empty trimmed body (`>= 50` chars).
 - **Outcomes:**
-  - **Pass:** Valid `/.well-known/agent-skills/index.json` found, OR at least one `Link` / `<link>` skill target resolves to a valid skills index or valid markdown skill document.
-  - **Fail:** Neither a valid `/.well-known/agent-skills/index.json` nor a valid `Link` / `<link>` skill target exists (including when only soft-200 HTML is returned or when the JSON/target is malformed).
+  - **Pass:** Valid `/.well-known/agent-skills/index.json` found, OR at least one `Link` / `<link>` skill target resolves to a valid skills index or valid markdown skill document. Any broken or stale secondary sources are recorded in `details` and do not override a valid source.
+  - **Fail:** No valid source exists (neither a valid `/.well-known/agent-skills/index.json` nor a valid `Link` / `<link>` skill target, including when candidates return soft-200 HTML, fail JSON validation, or point to broken URLs).
   - **N/A:** Not used in normal runs (only in Spec PR placeholder).
 - **References:**
   - Agent Skills specification: `https://agentskills.io/`
@@ -174,8 +176,8 @@ All five checks share these invariants, matching the `1.1.0` hardening landed in
   - HTTP 2xx, `!looksLikeHtml(body, contentType)`, valid JSON object.
   - Must identify an MCP server: non-empty string `name` (top-level `name` or nested `serverInfo.name`) AND at least one capability/endpoint field (`remotes` non-empty array, `transport` / `transports`, `capabilities` object, `tools` array, `version` string, or `$schema` referencing `modelcontextprotocol`).
 - **Outcomes:**
-  - **Pass:** A probed path or advertised `Link` target returns a valid MCP Server Card JSON object.
-  - **Fail:** A probed path returns a non-HTML 2xx response that fails JSON parsing or required-field validation, OR an explicit `Link` / `<link>` advertises an MCP server card whose target returns non-2xx, HTML, or invalid JSON.
+  - **Pass:** Any probed path or advertised `Link` / `<link>` target returns a valid MCP Server Card JSON object. Any broken or malformed secondary sources are recorded in `details` and do not override a valid source.
+  - **Fail:** No valid MCP Server Card exists, AND either a probed path returns a non-HTML 2xx response that fails JSON parsing or required-field validation, OR an explicit `Link` / `<link>` advertises an MCP server card whose target returns non-2xx, HTML, or invalid JSON.
   - **N/A:** All candidate paths return non-2xx or soft-200 HTML, and no `Link` / `<link>` advertises an MCP server card.
 - **References:**
   - Model Context Protocol: `https://modelcontextprotocol.io/`
@@ -194,15 +196,15 @@ All five checks share these invariants, matching the `1.1.0` hardening landed in
   - Site is considered an HTTP API host if ANY of the following hold:
     - Origin hostname starts with `api.` (for example, `api.example.com`)
     - Any crawled URL pathname matches `/\/(endpoints?|swagger|openapi|rest-api|graphql|api\/v\d+)(?:\/|$)/i` (deliberately excludes bare `/reference/` to avoid false-triggering on JS/framework library docs)
-    - Any crawled HTML page links to an OpenAPI/Swagger schema (`openapi.json`, `openapi.yaml`, `swagger.json`, `swagger.yaml`, `schema.json`) or declares a `Link`/`<link>` with `rel="service-desc"` or `rel="api-catalog"`.
+    - Any crawled HTML page links to an explicit OpenAPI/Swagger description (URLs with `openapi` or `swagger` path segments or filenames such as `openapi.json`, `openapi.yaml`, `swagger.json`, `swagger.yaml`, or OpenAPI/Swagger media types such as `application/openapi+json` or `application/vnd.oai.openapi`) or declares a `Link`/`<link>` with `rel="service-desc"` or `rel="api-catalog"`. Bare `schema.json` links are excluded so framework and library JSON Schema configs stay `na`.
 - **Validation rules:**
   - HTTP 2xx, `!looksLikeHtml(body, contentType)`, valid JSON object.
   - Must contain a non-empty `linkset` array (`Array.isArray(parsed.linkset) && parsed.linkset.length > 0`) where entries are plain objects (per RFC 9264 / RFC 9727).
   - Media type check: `application/linkset+json` (preferred per RFC 9727) or `application/json` passes; valid linkset JSON served with another non-HTML Content-Type returns `warn`.
 - **Outcomes:**
-  - **Pass:** Valid RFC 9727 Linkset JSON document served as `application/linkset+json` or `application/json`.
-  - **Warn:** Valid Linkset JSON document served with an unexpected Content-Type (for example `text/plain`).
-  - **Fail:** Non-HTML 2xx response is invalid JSON or lacks a non-empty `linkset` array; OR `rel="api-catalog"` points to a broken/invalid target; OR catalog is absent on a site matching the strict HTTP-API applicability trigger.
+  - **Pass:** Any discovery source (`/.well-known/api-catalog` or `rel="api-catalog"` link) returns a valid RFC 9727 Linkset JSON document served as `application/linkset+json` or `application/json`. Any broken or stale secondary sources are recorded in `details` and do not override a valid source.
+  - **Warn:** No source returns `pass`, and at least one source returns a valid Linkset JSON document served with an unexpected non-HTML Content-Type (for example `text/plain`), recording any broken secondary sources in `details`.
+  - **Fail:** No valid Linkset JSON source exists, AND either a non-HTML 2xx response is invalid JSON or lacks a non-empty `linkset` array, OR a `rel="api-catalog"` link points to a broken/invalid target, OR the catalog is absent on a site matching the strict HTTP-API applicability trigger.
   - **N/A:** Catalog is absent (404 or soft-200 HTML) and no strict HTTP-API signal was observed on the site.
 - **References:**
   - RFC 9727 (api-catalog): `https://www.rfc-editor.org/rfc/rfc9727`
@@ -223,8 +225,8 @@ All five checks share these invariants, matching the `1.1.0` hardening landed in
   - For **RFC 9728** (`oauth-protected-resource` or `resource_metadata` target): must contain non-empty string `resource` (REQUIRED by RFC 9728 Section 2). Surface `authorization_servers` in `details` when present (and warn if `authorization_servers` is present as a non-array or empty array).
   - For **RFC 8414** (`oauth-authorization-server`): must contain non-empty string `issuer` AND at least one non-empty string endpoint (`authorization_endpoint`, `token_endpoint`, or `jwks_uri`).
 - **Outcomes:**
-  - **Pass:** At least one endpoint returns valid RFC 9728 or RFC 8414 metadata JSON.
-  - **Fail:** A probed endpoint returns a non-HTML 2xx response that fails JSON or required-field validation; OR the site emitted an HTTP `401` with `WWW-Authenticate: Bearer` (or `resource_metadata`) and no valid RFC 9728/8414 metadata could be fetched.
+  - **Pass:** At least one discovery source (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, or an observed `WWW-Authenticate` `resource_metadata` URI) returns valid RFC 9728 or RFC 8414 metadata JSON. Any broken or malformed secondary sources are recorded in `details` and do not override a valid source.
+  - **Fail:** No valid RFC 9728 or RFC 8414 metadata source exists, AND either a probed endpoint returns a non-HTML 2xx response that fails JSON or required-field validation, OR the site emitted an HTTP `401` with `WWW-Authenticate: Bearer` (or `resource_metadata`).
   - **N/A:** Neither endpoint is present (404 or soft-200 HTML) and no OAuth `401` Bearer challenge was observed.
 - **References:**
   - RFC 9728 (OAuth 2.0 Protected Resource Metadata): `https://www.rfc-editor.org/rfc/rfc9728`
@@ -244,8 +246,8 @@ All five checks share these invariants, matching the `1.1.0` hardening landed in
   - Required core fields: non-empty string `name`, non-empty string `description`, non-empty string `version`, `skills` array, AND at least one endpoint/capability field (`supportedInterfaces` non-empty array for A2A v1.0, non-empty string `url` for A2A v0.3, or `capabilities` object).
 - **Outcomes:**
   - **Pass:** `/.well-known/agent-card.json` returns a valid A2A Agent Card JSON object.
-  - **Warn:** `/.well-known/agent-card.json` is missing, but legacy `/.well-known/agent.json` returns a valid Agent Card (guides migration to `agent-card.json`).
-  - **Fail:** A non-HTML 2xx response at `/.well-known/agent-card.json` (or legacy `/.well-known/agent.json`) is invalid JSON or missing required Agent Card fields.
+  - **Warn:** `/.well-known/agent-card.json` is absent (404 or soft-200 HTML), and legacy `/.well-known/agent.json` returns a valid Agent Card (guides migration to `agent-card.json`).
+  - **Fail:** No valid Agent Card exists at the probed path(s), and a non-HTML 2xx response at `/.well-known/agent-card.json` (or fallback `/.well-known/agent.json`) is invalid JSON or missing required Agent Card fields.
   - **N/A:** Both paths return non-2xx or soft-200 HTML.
 - **References:**
   - Agent2Agent (A2A) Protocol specification: `https://a2a-protocol.org/`
