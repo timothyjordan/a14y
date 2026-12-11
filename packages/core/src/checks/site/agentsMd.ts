@@ -144,8 +144,6 @@ export const agentsMdHasMinSections: SiteCheckSpec = {
             };
       },
     },
-    // Docs-first Spec PR stub: mirrors 1.0.0 until the implementation PR adds
-    // the soft-200 HTML N/A guard.
     '1.1.0': {
       version: '1.1.0',
       description:
@@ -153,6 +151,12 @@ export const agentsMdHasMinSections: SiteCheckSpec = {
       run: async (ctx) => {
         const r = await loadAgentsMd(ctx as SiteCheckContext);
         if (!r.found) return { status: 'na', message: 'No skill file present' };
+        if (looksLikeHtml(r.body ?? '', r.contentType)) {
+          return {
+            status: 'na',
+            message: `${r.url} returned an HTML page, not an agent skill file`,
+          };
+        }
         const found = r.sectionsFound ?? [];
         return found.length >= 2
           ? { status: 'pass', message: `Found: ${found.join(', ')}` }
