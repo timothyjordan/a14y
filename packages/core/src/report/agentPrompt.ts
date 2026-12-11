@@ -60,9 +60,13 @@ export function runToAgentPrompt(run: SiteRun, opts: AgentPromptOptions = {}): s
     lines.push('## Nothing to fix');
     lines.push('');
     if (run.summary.warned > 0) {
+      const warningPhrase =
+        run.summary.warned === 1
+          ? '**1** warning remains and counts'
+          : `**${run.summary.warned}** warnings remain and count`;
       lines.push(
         `No failing or erroring checks were found in this run, but ` +
-          `**${run.summary.warned}** warning(s) remain that reduce the score below 100.`,
+          `${warningPhrase} against the score.`,
       );
     } else {
       lines.push(

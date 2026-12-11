@@ -254,8 +254,8 @@ describe('runToAgentPrompt', () => {
     expect(md).not.toContain('\n- injected bullet');
   });
 
-  it('does not claim maximum score when there are zero failures but warnings remain', () => {
-    const md = runToAgentPrompt(
+  it('does not claim maximum score or "below 100" when zero failures but warnings remain', () => {
+    const belowHundred = runToAgentPrompt(
       run({
         siteChecks: [
           check('llms-txt.exists', 'pass', { scope: 'site' }),
@@ -263,22 +263,77 @@ describe('runToAgentPrompt', () => {
         ],
         pages: [page('https://example.com/', [check('html.canonical-link', 'pass')])],
         summary: {
-          passed: 2,
+          passed: 32,
           failed: 0,
           warned: 1,
           errored: 0,
           na: 0,
-          total: 3,
-          applicable: 3,
-          score: 67,
+          total: 33,
+          applicable: 33,
+          score: 97,
         },
       }),
     );
-    expect(md).toContain('## Nothing to fix');
-    expect(md).toContain('Score: **67/100**');
-    expect(md).toContain('**1** warning(s) remain');
-    expect(md).not.toContain('maximum score');
-    expect(md).not.toContain('You can stop here');
+    expect(belowHundred).toContain('## Nothing to fix');
+    expect(belowHundred).toContain('Score: **97/100**');
+    expect(belowHundred).toContain(
+      'No failing or erroring checks were found in this run, but **1** warning remains and counts against the score.',
+    );
+    expect(belowHundred).not.toContain('at the maximum score');
+    expect(belowHundred).not.toContain('below 100');
+    expect(belowHundred).not.toContain('You can stop here');
+
+    // Rounded 299/300 -> 100 with 1 warning: must neither claim maximum score nor contradict 100/100 with "below 100".
+    const roundedHundred = runToAgentPrompt(
+      run({
+        siteChecks: [
+          check('llms-txt.exists', 'pass', { scope: 'site' }),
+          check('llms-txt.content-type', 'warn', { scope: 'site' }),
+        ],
+        pages: [page('https://example.com/', [check('html.canonical-link', 'pass')])],
+        summary: {
+          passed: 299,
+          failed: 0,
+          warned: 1,
+          errored: 0,
+          na: 0,
+          total: 300,
+          applicable: 300,
+          score: 100,
+        },
+      }),
+    );
+    expect(roundedHundred).toContain('## Nothing to fix');
+    expect(roundedHundred).toContain('Score: **100/100**');
+    expect(roundedHundred).toContain(
+      'No failing or erroring checks were found in this run, but **1** warning remains and counts against the score.',
+    );
+    expect(roundedHundred).not.toContain('at the maximum score');
+    expect(roundedHundred).not.toContain('below 100');
+    expect(roundedHundred).not.toContain('You can stop here');
+
+    // Plural wording for multiple warnings.
+    const multipleWarnings = runToAgentPrompt(
+      run({
+        siteChecks: [check('llms-txt.content-type', 'warn', { scope: 'site' })],
+        pages: [page('https://example.com/', [check('html.canonical-link', 'warn')])],
+        summary: {
+          passed: 98,
+          failed: 0,
+          warned: 2,
+          errored: 0,
+          na: 0,
+          total: 100,
+          applicable: 100,
+          score: 98,
+        },
+      }),
+    );
+    expect(multipleWarnings).toContain(
+      'No failing or erroring checks were found in this run, but **2** warnings remain and count against the score.',
+    );
+    expect(multipleWarnings).not.toContain('at the maximum score');
+    expect(multipleWarnings).not.toContain('below 100');
   });
 
   it('claims maximum score when there are zero failures and zero warnings', () => {
