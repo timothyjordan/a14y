@@ -5,6 +5,8 @@ describe('check adoption helpers', () => {
   it('maps a check id to its display theme', () => {
     expect(themeForCheck('markdown.mirror-suffix')).toBe('Markdown mirror');
     expect(themeForCheck('robots-txt.allows-ai-bots')).toBe('Discoverability');
+    expect(themeForCheck('bot-policy.content-signals')).toBe('Discoverability');
+    expect(themeForCheck('bot-policy.granular-ai-bot-rules')).toBe('Discoverability');
     expect(themeForCheck('html.json-ld.breadcrumb')).toBe('Structured data');
     expect(themeForCheck('html.ssr-content')).toBe('Content structure');
     expect(themeForCheck('http.no-interstitial')).toBe('HTTP');

@@ -16,6 +16,7 @@ import '../checks/site/sitemapMd';
 import '../checks/site/agentsMd';
 import '../checks/site/duplicateContent';
 import '../checks/site/inPageLink';
+import '../checks/site/botPolicy';
 
 // Page-level checks (TJ-97).
 import '../checks/page/http';

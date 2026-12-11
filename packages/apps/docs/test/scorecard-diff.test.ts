@@ -100,6 +100,8 @@ describe('diffScorecards', () => {
     //     http.no-interstitial) as additions.
     //   - TJ-676 landed discovery.in-page-link (agent files linked in-page)
     //     as a spec-PR addition.
+    //   - TJ-2236 landed bot-policy.content-signals and
+    //     bot-policy.granular-ai-bot-rules as spec-PR additions.
     //   - The modified-date pair was bumped 1.0.0 → 1.1.0 to require
     //     the value to parse as the spec-defined date format.
     //   - The discovery-file existence trio (agents-md / llms-txt /
@@ -115,6 +117,8 @@ describe('diffScorecards', () => {
     // If a future PR removes / further bumps these, update this assertion.
     const diff = getDraftDiff();
     expect(diff.added.map((a) => a.id).sort()).toEqual([
+      'bot-policy.content-signals',
+      'bot-policy.granular-ai-bot-rules',
       'discovery.in-page-link',
       'discovery.no-duplicate-content',
       'html.ssr-content',
@@ -154,6 +158,8 @@ describe('getDraftDiffEntries', () => {
     expect(checkIds).toEqual([
       'agents-md.exists',
       'agents-md.has-min-sections',
+      'bot-policy.content-signals',
+      'bot-policy.granular-ai-bot-rules',
       'discovery.in-page-link',
       'discovery.no-duplicate-content',
       'html.json-ld.date-modified',

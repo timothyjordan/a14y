@@ -27,9 +27,7 @@ export const SCORECARD_DRAFT: ScorecardManifest = {
   releasedAt: 'unreleased',
   description:
     'Draft scorecard — subject to change before release. PRs adding or revising checks land here, then this manifest is frozen at cut time. See CONTRIBUTING.md.',
-  // Pinned to per-check-mean-v1 ahead of the v0.3.0 cut. The real impl ships
-  // in TJ-561; until then computeScore() returns flat-pool-v1 numbers as a
-  // stub so this contract change can be reviewed in isolation. See the
+  // Pinned to per-check-mean-v1 for the v0.3.0 cut. See the
   // "Scoring methodology" section on /scorecards/ for the rationale.
   scoringMethodology: 'per-check-mean-v1',
   checks: {
@@ -65,12 +63,11 @@ export const SCORECARD_DRAFT: ScorecardManifest = {
     'markdown.navigation-stripped': '1.0.0',
     'markdown.size-reduction': '1.0.0',
     'markdown.valid-markdown': '1.0.0',
-    // Agent-specific checks drawn from Google's AI optimization guide —
-    // signals it endorses that Lighthouse doesn't already cover, sharpened
-    // for agents that (unlike Googlebot) don't run JS or click through
-    // consent walls. Spec PR: pinned with na-returning placeholders so the
-    // contract can be reviewed; detection ships in the impl PR. See the
-    // check pages under /scorecards/draft/checks/ for the rationale.
+    // Agent-specific checks drawn from Google's AI optimization guide:
+    // signals it endorses that Lighthouse does not already cover, sharpened
+    // for agents that (unlike Googlebot) do not run JS or click through
+    // consent walls. See the check pages under /scorecards/draft/checks/
+    // for the rationale.
     'html.ssr-content': '1.0.0',
     'discovery.no-duplicate-content': '1.0.0',
     'http.no-interstitial': '1.0.0',
@@ -78,7 +75,13 @@ export const SCORECARD_DRAFT: ScorecardManifest = {
     // the files isn't enough; given a bare URL an agent crawls HTML and may
     // never probe for them, so a visible in-page "For agents" link is what
     // surfaces them. Site-wide, depth-aware (top-level pass, deeper-only warn).
-    // Spec PR: na-returning placeholder; detection ships in the impl PR.
     'discovery.in-page-link': '1.0.0',
+    // Bot access control and AI content usage preferences (TJ-2236):
+    // machine-readable Content-Signal / IETF AIPREF Content-Usage declarations
+    // and explicit User-agent rules for named AI crawlers in robots.txt. Both
+    // are policy-neutral. Spec PR: na-returning placeholders; detection ships
+    // in the follow-up implementation PR.
+    'bot-policy.content-signals': '1.0.0',
+    'bot-policy.granular-ai-bot-rules': '1.0.0',
   },
 };
