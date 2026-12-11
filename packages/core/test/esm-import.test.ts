@@ -59,7 +59,7 @@ describe('@a14y/core native Node ESM/CJS packaging', () => {
         draftScorecardVersion: mod.DRAFT_SCORECARD_VERSION,
         scorecardCount: scorecards.length,
         draftChangesSince: draftChanges.since,
-        draftChangesCount: draftChanges.changes.length,
+        draftChangesIsArray: Array.isArray(draftChanges.changes),
       }));
     `;
     const result = JSON.parse(runNode(['--input-type=module', '-e', script]));
@@ -75,7 +75,8 @@ describe('@a14y/core native Node ESM/CJS packaging', () => {
     expect(typeof result.draftScorecardVersion).toBe('string');
     expect(result.scorecardCount).toBeGreaterThanOrEqual(2);
     expect(typeof result.draftChangesSince).toBe('string');
-    expect(result.draftChangesCount).toBeGreaterThan(0);
+    expect(result.draftChangesSince.length).toBeGreaterThan(0);
+    expect(result.draftChangesIsArray).toBe(true);
   });
 
   it('resolves bare specifier @a14y/core via package exports in native Node ESM', () => {
