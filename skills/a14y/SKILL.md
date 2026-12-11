@@ -149,14 +149,14 @@ Then route the plan via the host agent's plan-approval mechanism, and end the me
 ### Proposed fixes — uncheck any you want me to skip, then reply "go"
 
 #### `src/layouts/BaseLayout.astro`
-- [x] **Add a glossary link to the footer.** Resolves `html.glossary-link` (4 pages affected). Must visually match existing footer links — see "Match the site's design" below.
+- [x] **Add a glossary link to the footer.** Resolves `html.glossary-link` (4 pages affected). Must visually match existing footer links (see "Match the site's design" below).
 - [x] **Add `<link rel="canonical">` to `<head>`.** Resolves `html.canonical-link` (12 pages).
 
 #### `public/AGENTS.md`
 - [x] **Add an "## a14y configuration" section.** Resolves `agents-md.has-min-sections` (site-level).
 
 #### `src/pages/scorecards/[version].astro`
-- [ ] **Add ≥3 `<h2>`s to every scorecard page.** Resolves `html.headings` (8 pages). *Skipped by default — many sites prefer a single-section landing.*
+- [ ] **Add ≥3 `<h2>`s to every scorecard page.** Resolves `html.headings` (8 pages). *Skipped by default, since many sites prefer a single-section landing.*
 
 Edit the checklist (uncheck anything you want me to skip) and reply "go".
 ```

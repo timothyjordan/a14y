@@ -16,7 +16,7 @@ references:
 
 The check sends `GET /sitemap.md`, then `/docs/sitemap.md`, then `/.well-known/sitemap.md`. Passes if any return 2xx; fails if none do.
 
-In scorecard `v0.3.0-draft` (implementation `1.1.0`), soft-200 HTML responses — such as SPA fallback shells or HTML error pages served with status 200 — fail the check rather than passing.
+In scorecard `v0.3.0-draft` (implementation `1.1.0`), soft-200 HTML responses, such as SPA fallback shells or HTML error pages served with status 200, fail the check rather than passing.
 
 ## How to implement it
 
