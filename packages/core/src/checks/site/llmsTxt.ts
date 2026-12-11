@@ -151,8 +151,6 @@ export const llmsTxtContentType: SiteCheckSpec = {
             };
       },
     },
-    // Docs-first Spec PR stub: mirrors 1.0.0 until the implementation PR adds
-    // the soft-200 HTML N/A guard.
     '1.1.0': {
       version: '1.1.0',
       description:
@@ -160,6 +158,12 @@ export const llmsTxtContentType: SiteCheckSpec = {
       run: async (ctx) => {
         const r = await loadLlmsTxt(ctx as SiteCheckContext);
         if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        if (looksLikeHtml(r.body ?? '', r.contentType)) {
+          return {
+            status: 'na',
+            message: `${r.url} returned an HTML page, not an llms.txt file`,
+          };
+        }
         const ct = (r.contentType ?? '').toLowerCase();
         return ct.includes('text/plain')
           ? { status: 'pass', message: ct }
@@ -189,8 +193,6 @@ export const llmsTxtNonEmpty: SiteCheckSpec = {
           : { status: 'fail', message: 'llms.txt is empty' };
       },
     },
-    // Docs-first Spec PR stub: mirrors 1.0.0 until the implementation PR adds
-    // the soft-200 HTML N/A guard.
     '1.1.0': {
       version: '1.1.0',
       description:
@@ -198,6 +200,12 @@ export const llmsTxtNonEmpty: SiteCheckSpec = {
       run: async (ctx) => {
         const r = await loadLlmsTxt(ctx as SiteCheckContext);
         if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        if (looksLikeHtml(r.body ?? '', r.contentType)) {
+          return {
+            status: 'na',
+            message: `${r.url} returned an HTML page, not an llms.txt file`,
+          };
+        }
         return (r.body ?? '').trim().length > 0
           ? { status: 'pass' }
           : { status: 'fail', message: 'llms.txt is empty' };
@@ -236,8 +244,6 @@ export const llmsTxtMdExtensions: SiteCheckSpec = {
             };
       },
     },
-    // Docs-first Spec PR stub: mirrors 1.0.0 until the implementation PR adds
-    // the soft-200 HTML N/A guard.
     '1.1.0': {
       version: '1.1.0',
       description:
@@ -245,6 +251,12 @@ export const llmsTxtMdExtensions: SiteCheckSpec = {
       run: async (ctx) => {
         const r = await loadLlmsTxt(ctx as SiteCheckContext);
         if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        if (looksLikeHtml(r.body ?? '', r.contentType)) {
+          return {
+            status: 'na',
+            message: `${r.url} returned an HTML page, not an llms.txt file`,
+          };
+        }
         const links = r.links ?? [];
         if (links.length === 0) {
           return { status: 'warn', message: 'llms.txt contains no links to evaluate' };
