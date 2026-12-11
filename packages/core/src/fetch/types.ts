@@ -39,6 +39,10 @@ export interface FetchedPage {
    * Length 0 means no redirects; length N means N hops.
    */
   redirectChain: string[];
+  /**
+   * True when the response body exceeded `maxBodyBytes` and was truncated.
+   */
+  truncated?: boolean;
 }
 
 export interface HttpFetchOptions {
@@ -52,6 +56,11 @@ export interface HttpFetchOptions {
    * worker. Defaults to the client-level `defaultTimeoutMs`.
    */
   timeoutMs?: number;
+  /**
+   * Maximum response body size in bytes to read before cancelling the stream
+   * and truncating. Defaults to the client-level `maxBodyBytes` (10 MB).
+   */
+  maxBodyBytes?: number;
 }
 
 export interface HttpResponse {
@@ -61,6 +70,10 @@ export interface HttpResponse {
   headers: Headers;
   body: string;
   redirectChain: string[];
+  /**
+   * True when the response body exceeded `maxBodyBytes` and was truncated.
+   */
+  truncated?: boolean;
 }
 
 /**

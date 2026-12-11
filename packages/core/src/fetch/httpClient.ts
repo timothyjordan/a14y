@@ -27,10 +27,78 @@ export interface CreateHttpClientOptions {
    * cannot pin a worker indefinitely.
    */
   defaultTimeoutMs?: number;
+  /**
+   * Maximum response body size in bytes to buffer per request. Responses
+   * exceeding this limit have their stream cancelled and the decoded UTF-8
+   * prefix returned. Default `10 * 1024 * 1024` (10 MB).
+   */
+  maxBodyBytes?: number;
 }
 
 const DEFAULT_USER_AGENT = 'a14y/0.2 (+https://github.com/timothyjordan/a14y)';
 const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024;
+
+async function cancelBody(response: Response): Promise<void> {
+  await response.body?.cancel().catch(() => {});
+}
+
+async function readCappedBody(
+  response: Response,
+  maxBytes: number,
+): Promise<{ body: string; truncated: boolean }> {
+  const body = response.body;
+  if (!body || typeof body.getReader !== 'function') {
+    const text = await response.text();
+    const encoded = new TextEncoder().encode(text);
+    if (encoded.byteLength > maxBytes) {
+      return {
+        body: new TextDecoder('utf-8', { fatal: false }).decode(
+          encoded.subarray(0, maxBytes),
+        ),
+        truncated: true,
+      };
+    }
+    return { body: text, truncated: false };
+  }
+
+  const reader = body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  const chunks: string[] = [];
+  let received = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+
+      const remaining = maxBytes - received;
+      if (value.byteLength > remaining) {
+        if (remaining > 0) {
+          chunks.push(decoder.decode(value.subarray(0, remaining), { stream: false }));
+        } else {
+          const tail = decoder.decode();
+          if (tail) chunks.push(tail);
+        }
+        await reader.cancel().catch(() => {});
+        return { body: chunks.join(''), truncated: true };
+      }
+
+      chunks.push(decoder.decode(value, { stream: true }));
+      received += value.byteLength;
+    }
+    const tail = decoder.decode();
+    if (tail) chunks.push(tail);
+    return { body: chunks.join(''), truncated: false };
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Stream/reader may already be released or errored.
+    }
+  }
+}
 
 export function createHttpClient(opts: CreateHttpClientOptions = {}): HttpClient {
   const fetchImpl: FetchImpl | undefined = opts.fetchImpl ?? (globalThis as { fetch?: FetchImpl }).fetch;
@@ -42,11 +110,13 @@ export function createHttpClient(opts: CreateHttpClientOptions = {}): HttpClient
   const defaultMaxRedirects = opts.defaultMaxRedirects ?? 10;
   const userAgent = opts.userAgent ?? DEFAULT_USER_AGENT;
   const defaultTimeoutMs = opts.defaultTimeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const defaultMaxBodyBytes = opts.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
 
   async function doFetch(url: string, options: HttpFetchOptions = {}): Promise<HttpResponse> {
     const method = options.method ?? 'GET';
     const maxHops = options.maxRedirects ?? defaultMaxRedirects;
     const timeoutMs = options.timeoutMs ?? defaultTimeoutMs;
+    const maxBodyBytes = options.maxBodyBytes ?? defaultMaxBodyBytes;
     const redirectChain: string[] = [];
 
     let currentUrl = url;
@@ -72,6 +142,10 @@ export function createHttpClient(opts: CreateHttpClientOptions = {}): HttpClient
         if (response.status >= 300 && response.status < 400) {
           const location = response.headers.get('location');
           if (location) {
+            // Cancel the 3xx body before resolving Location or checking
+            // maxHops so neither an oversized redirect payload nor a thrown
+            // error can leak the underlying connection/stream.
+            await cancelBody(response);
             redirectChain.push(currentUrl);
             currentUrl = new URL(location, currentUrl).toString();
             hops++;
@@ -80,21 +154,23 @@ export function createHttpClient(opts: CreateHttpClientOptions = {}): HttpClient
                 `Too many redirects (${hops}) starting at ${url}; last hop was ${currentUrl}`,
               );
             }
-            // Drain any redirect body so the connection can be reused, then
-            // loop to the next hop with a fresh timer.
-            try {
-              await response.text();
-            } catch {
-              // Some platforms surface body-read errors on a 3xx with empty
-              // body; the redirect target is what matters.
-            }
             continue;
           }
         }
 
-        // For HEAD we still consume the body so the underlying connection can
-        // be released, but we return an empty string to keep parity with HEAD.
-        const body = method === 'HEAD' ? '' : await response.text();
+        if (method === 'HEAD') {
+          await cancelBody(response);
+          return {
+            url: currentUrl,
+            originalUrl: url,
+            status: response.status,
+            headers: response.headers,
+            body: '',
+            redirectChain,
+          };
+        }
+
+        const { body, truncated } = await readCappedBody(response, maxBodyBytes);
 
         return {
           url: currentUrl,
@@ -103,6 +179,7 @@ export function createHttpClient(opts: CreateHttpClientOptions = {}): HttpClient
           headers: response.headers,
           body,
           redirectChain,
+          ...(truncated ? { truncated: true } : {}),
         };
       } catch (e) {
         if (ac.signal.aborted) {
@@ -142,6 +219,7 @@ export function makeFetchedPage(resp: HttpResponse): FetchedPage {
     headers: resp.headers,
     body: resp.body,
     redirectChain: resp.redirectChain,
+    ...(resp.truncated ? { truncated: true } : {}),
     get $(): CheerioAPI {
       // Cheerio is happy with an empty string; non-HTML responses just
       // produce a $ that finds nothing, which is fine for non-HTML checks.
