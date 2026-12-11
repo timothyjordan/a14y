@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "reporigVersion": "0.1.3",
+  "updatedAt": "2026-12-11T17:11:46.656Z",
+  "evaluatedUpgrades": [
+    "2026-11-13-decouple-testbotpro",
+    "2026-11-13-neutral-no-em-dashes",
+    "2026-11-13-universal-harnesses",
+    "hygiene:progressive-disclosure",
+    "signal:ci-provider:github-actions",
+    "signal:command:build:npm run build",
+    "signal:command:install:npm install",
+    "signal:command:testUnit:npm test",
+    "signal:curated-skill:blader/humanizer",
+    "signal:curated-skill:cloudflare/security-audit-skill",
+    "signal:curated-skill:trailofbits/skills#appsec",
+    "signal:curated-skill:vercel-labs/agent-skills#writing-guidelines"
+  ],
+  "project": {
+    "name": "a14y-monorepo",
+    "description": "Open spec, versioned scorecard engine, CLI, Chrome extension, and Astro docs site for measuring website agent-readability.",
+    "packageManager": "npm",
+    "commands": {
+      "install": "npm install",
+      "dev": "npm run dev --workspace @a14y/docs",
+      "build": "npm run build",
+      "lint": null,
+      "typecheck": null,
+      "testUnit": "npm test",
+      "testE2e": null
+    }
+  },
+  "harnesses": [],
+  "customHarnesses": [],
+  "claudeBridge": true,
+  "sdlc": {
+    "preset": "adversarial-zero-trust",
+    "intentPlanning": "spec-and-plan",
+    "verificationOracle": "adversarial-spec-oracle",
+    "e2eTool": "playwright",
+    "commitCadence": "per-task",
+    "pushCadence": "when-all-tasks-complete",
+    "prGate": "custom",
+    "prGateCustom": "Push feature branch when automated checks pass, open a PR, fix issues until roborev and other CI checks are green, then summarize for the user with testing steps.",
+    "mergeGate": "explicit-user-approval",
+    "issueCadence": "all-work",
+    "autonomy": {
+      "askFirst": [
+        "new-dependencies",
+        "existing-migrations-and-contracts",
+        "ci-and-deploy-configs",
+        "other-repositories"
+      ],
+      "never": [
+        "secrets-and-env-files",
+        "hand-edit-lockfiles-or-generated",
+        "weaken-spec-tests-without-triage",
+        "commit-or-force-push-main"
+      ],
+      "protectedPaths": [
+        "packages/core/src/scorecard/v0_*.ts",
+        "README.md",
+        "packages/**/README.md"
+      ]
+    },
+    "writingStyle": {
+      "plainEnglish": true,
+      "noEmDashes": true
+    }
+  },
+  "providers": {
+    "source": {
+      "id": "github",
+      "customName": null,
+      "notes": null
+    },
+    "issues": {
+      "id": "linear",
+      "customName": null,
+      "notes": null,
+      "projectHint": "a14y",
+      "includeCliFallback": true
+    },
+    "ci": {
+      "id": "github-actions",
+      "customName": null,
+      "notes": null
+    },
+    "specs": {
+      "id": "in-repo",
+      "customName": null,
+      "notes": null,
+      "specsDir": "docs/superpowers/specs",
+      "plansDir": "docs/superpowers/plans"
+    }
+  },
+  "skills": {
+    "packs": [
+      {
+        "source": "obra/superpowers",
+        "url": "https://github.com/obra/superpowers.git",
+        "kind": "spine",
+        "installedDirs": [
+          "brainstorming",
+          "diagnosing-superpowers",
+          "dispatching-parallel-agents",
+          "executing-plans",
+          "finishing-a-development-branch",
+          "receiving-code-review",
+          "requesting-code-review",
+          "subagent-driven-development",
+          "systematic-debugging",
+          "test-driven-development",
+          "using-git-worktrees",
+          "using-superpowers",
+          "verification-before-completion",
+          "writing-plans",
+          "writing-skills"
+        ],
+        "commitSha": "22f0b463e7a5e579904dd6211a520321035526f7",
+        "installedAt": "2026-12-11T17:11:45.892Z"
+      },
+      {
+        "source": "cloudflare/security-audit-skill",
+        "url": "https://github.com/cloudflare/security-audit-skill.git",
+        "kind": "verification",
+        "installedDirs": [
+          "security-audit"
+        ],
+        "commitSha": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+        "installedAt": "2026-12-11T17:11:45.892Z"
+      },
+      {
+        "source": "trailofbits/skills#appsec",
+        "url": "https://github.com/trailofbits/skills.git",
+        "kind": "verification",
+        "installedDirs": [
+          "codeql",
+          "differential-review",
+          "fp-check",
+          "property-based-testing",
+          "sarif-parsing",
+          "semgrep",
+          "sharp-edges",
+          "spec-to-code-compliance",
+          "supply-chain-risk-auditor"
+        ],
+        "commitSha": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+        "installedAt": "2026-12-11T17:11:45.892Z"
+      },
+      {
+        "source": "blader/humanizer",
+        "url": "https://github.com/blader/humanizer.git",
+        "kind": "craft",
+        "installedDirs": [
+          "humanizer"
+        ],
+        "commitSha": "a32f24407364c74c812b43c15926d638bee1e072",
+        "installedAt": "2026-12-11T17:11:45.892Z"
+      },
+      {
+        "source": "pbakaus/impeccable",
+        "url": "https://github.com/pbakaus/impeccable.git",
+        "kind": "craft",
+        "installedDirs": [
+          "impeccable"
+        ],
+        "commitSha": "bc91dceb9443dfa14e8c2f4b1e50cfeb30a8d382",
+        "installedAt": "2026-12-11T17:11:45.892Z"
+      },
+      {
+        "source": "addyosmani/web-quality-skills",
+        "url": "https://github.com/addyosmani/web-quality-skills.git",
+        "kind": "verification",
+        "installedDirs": [
+          "accessibility",
+          "best-practices",
+          "core-web-vitals",
+          "performance",
+          "seo",
+          "web-quality-audit"
+        ],
+        "commitSha": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+        "installedAt": "2026-12-11T17:11:45.892Z"
+      },
+      {
+        "source": "currents-dev/playwright-best-practices-skill",
+        "url": "https://github.com/currents-dev/playwright-best-practices-skill.git",
+        "kind": "verification",
+        "installedDirs": [
+          "playwright-best-practices"
+        ],
+        "commitSha": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+        "installedAt": "2026-12-11T17:11:45.892Z"
+      },
+      {
+        "source": "timothyjordan/a14y",
+        "url": "https://github.com/timothyjordan/a14y.git",
+        "kind": "craft",
+        "installedDirs": [
+          "a14y"
+        ],
+        "commitSha": "5ef40ec923caa520d39c327a40b5ea871840470c",
+        "installedAt": "2026-12-11T17:11:45.892Z"
+      },
+      {
+        "source": "vercel-labs/agent-skills#writing-guidelines",
+        "url": "https://github.com/vercel-labs/agent-skills.git",
+        "kind": "craft",
+        "installedDirs": [
+          "writing-guidelines"
+        ],
+        "commitSha": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "installedAt": "2026-12-11T17:11:45.892Z"
+      }
+    ],
+    "spinePrecedence": null
+  }
+}
