@@ -71,10 +71,62 @@ export function resolveScorecardSelector(selector: string): string {
   return selector;
 }
 
+interface ParsedSemver {
+  major: number;
+  minor: number;
+  patch: number;
+  prerelease: string[];
+}
+
+function parseSemver(version: string): ParsedSemver | null {
+  const m = version.match(
+    /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/,
+  );
+  if (!m) return null;
+  return {
+    major: Number(m[1]),
+    minor: Number(m[2]),
+    patch: Number(m[3]),
+    prerelease: m[4] ? m[4].split('.') : [],
+  };
+}
+
+/**
+ * Compare two SemVer 2.0.0 version strings numerically by major, minor,
+ * patch, and prerelease precedence (so `0.2.0 < 0.3.0 < 0.10.0` and
+ * `0.3.0-alpha.1 < 0.3.0`). Falls back to `localeCompare` for non-semver strings.
+ */
+export function compareSemver(a: string, b: string): number {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  if (!pa || !pb) return a.localeCompare(b);
+  if (pa.major !== pb.major) return pa.major - pb.major;
+  if (pa.minor !== pb.minor) return pa.minor - pb.minor;
+  if (pa.patch !== pb.patch) return pa.patch - pb.patch;
+  if (pa.prerelease.length === 0 && pb.prerelease.length === 0) return 0;
+  if (pa.prerelease.length === 0) return 1;
+  if (pb.prerelease.length === 0) return -1;
+  const len = Math.max(pa.prerelease.length, pb.prerelease.length);
+  for (let i = 0; i < len; i++) {
+    const ia = pa.prerelease[i];
+    const ib = pb.prerelease[i];
+    if (ia === undefined) return -1;
+    if (ib === undefined) return 1;
+    if (ia === ib) continue;
+    const na = /^\d+$/.test(ia) ? Number(ia) : null;
+    const nb = /^\d+$/.test(ib) ? Number(ib) : null;
+    if (na !== null && nb !== null) return na - nb;
+    if (na !== null) return -1;
+    if (nb !== null) return 1;
+    return ia < ib ? -1 : 1;
+  }
+  return 0;
+}
+
 export function listScorecards(): ScorecardManifest[] {
-  // Sort published scorecards lexicographically, then push drafts to the
+  // Sort published scorecards by semver, then push drafts to the
   // end so consumers that iterate this list see stable rows first.
-  const all = Object.values(SCORECARDS).slice().sort((a, b) => a.version.localeCompare(b.version));
+  const all = Object.values(SCORECARDS).slice().sort((a, b) => compareSemver(a.version, b.version));
   const published = all.filter((c) => !isDraftScorecardVersion(c.version));
   const drafts = all.filter((c) => isDraftScorecardVersion(c.version));
   return [...published, ...drafts];

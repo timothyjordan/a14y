@@ -29,6 +29,7 @@ const ROOT = path.resolve(
   DIST_DIR,
 );
 const PORT = Number(process.env.PORT ?? 4321);
+const HOST = process.env.HOST ?? '127.0.0.1';
 
 const TYPES = new Map(
   Object.entries({
@@ -57,15 +58,28 @@ export function contentTypeFor(filePath) {
 }
 
 function safeJoin(root, urlPath) {
-  const decoded = decodeURIComponent(urlPath);
-  const resolved = path.resolve(root, '.' + decoded);
-  if (resolved !== root && !resolved.startsWith(root + path.sep)) return null;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  if (decoded.includes('\0')) return null;
+  const normalizedRoot = path.resolve(root);
+  const resolved = path.resolve(normalizedRoot, '.' + decoded);
+  if (resolved !== normalizedRoot && !resolved.startsWith(normalizedRoot + path.sep)) {
+    return null;
+  }
   return resolved;
 }
 
-async function tryFile(p) {
+async function tryFile(p, realRoot) {
   try {
-    const s = await fs.stat(p);
+    const realP = await fs.realpath(p);
+    if (realP !== realRoot && !realP.startsWith(realRoot + path.sep)) {
+      return null;
+    }
+    const s = await fs.stat(realP);
     return s.isFile() ? p : null;
   } catch {
     return null;
@@ -73,18 +87,24 @@ async function tryFile(p) {
 }
 
 export async function resolveFile(root, urlPath) {
+  let realRoot;
+  try {
+    realRoot = await fs.realpath(root);
+  } catch {
+    return null;
+  }
   const cleaned = (urlPath || '/').split(/[?#]/)[0];
   const target = safeJoin(root, cleaned);
   if (!target) return null;
-  const direct = await tryFile(target);
+  const direct = await tryFile(target, realRoot);
   if (direct) return direct;
   if (cleaned.endsWith('/')) {
-    const idx = await tryFile(path.join(target, 'index.html'));
+    const idx = await tryFile(path.join(target, 'index.html'), realRoot);
     if (idx) return idx;
   }
-  const withHtml = await tryFile(target + '.html');
+  const withHtml = await tryFile(target + '.html', realRoot);
   if (withHtml) return withHtml;
-  const dirIdx = await tryFile(path.join(target, 'index.html'));
+  const dirIdx = await tryFile(path.join(target, 'index.html'), realRoot);
   if (dirIdx) return dirIdx;
   return null;
 }
@@ -92,7 +112,13 @@ export async function resolveFile(root, urlPath) {
 async function send404(res, root) {
   res.statusCode = 404;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  const errPage = await tryFile(path.join(root, '404.html'));
+  let errPage = null;
+  try {
+    const realRoot = await fs.realpath(root);
+    errPage = await tryFile(path.join(root, '404.html'), realRoot);
+  } catch {
+    errPage = null;
+  }
   if (errPage) {
     res.end(await fs.readFile(errPage));
   } else {
@@ -111,10 +137,10 @@ function createPreviewServer(root) {
       res.setHeader('Content-Type', contentTypeFor(file));
       res.setHeader('Cache-Control', 'no-cache');
       res.end(await fs.readFile(file));
-    } catch (err) {
+    } catch {
       res.statusCode = 500;
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.end(`500 ${err instanceof Error ? err.message : String(err)}`);
+      res.end('500 Internal Server Error');
     }
   });
 }
@@ -131,7 +157,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     );
     process.exit(1);
   }
-  createPreviewServer(ROOT).listen(PORT, () => {
-    console.log(`a14y docs preview ready at http://localhost:${PORT}/`);
+  createPreviewServer(ROOT).listen(PORT, HOST, () => {
+    console.log(`a14y docs preview ready at http://${HOST}:${PORT}/`);
   });
 }
