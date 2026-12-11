@@ -669,6 +669,128 @@ describe('discovery *.exists 1.1.0 rejects soft-200 HTML', () => {
   }
 });
 
+describe('discovery companion checks 1.1.0 return N/A on soft-200 HTML', () => {
+  const run110 = (spec: SiteCheckSpec, ctx: ReturnType<typeof makeSiteCtx>) =>
+    spec.implementations['1.1.0'].run(ctx);
+
+  const HTML_SHELL =
+    '<!doctype html><html><head><title>404</title></head><body>Not found</body></html>';
+
+  const cases: Array<{
+    name: string;
+    spec: SiteCheckSpec;
+    url: string;
+    realBody: string;
+    realType: string;
+    expectedOnMislabeledHtmlType: 'pass' | 'warn';
+    expected100OnHtmlShell: 'pass' | 'warn' | 'fail';
+  }> = [
+    {
+      name: 'llms-txt.content-type',
+      spec: llmsTxtContentType,
+      url: 'https://example.com/llms.txt',
+      realBody: '# Docs\n- [Intro](/intro.md)\n',
+      realType: 'text/plain; charset=utf-8',
+      expectedOnMislabeledHtmlType: 'warn',
+      expected100OnHtmlShell: 'warn',
+    },
+    {
+      name: 'llms-txt.non-empty',
+      spec: llmsTxtNonEmpty,
+      url: 'https://example.com/llms.txt',
+      realBody: '# Docs\n- [Intro](/intro.md)\n',
+      realType: 'text/plain',
+      expectedOnMislabeledHtmlType: 'pass',
+      expected100OnHtmlShell: 'pass',
+    },
+    {
+      name: 'llms-txt.md-extensions',
+      spec: llmsTxtMdExtensions,
+      url: 'https://example.com/llms.txt',
+      realBody: '# Docs\n- [Intro](/intro.md)\n',
+      realType: 'text/plain',
+      expectedOnMislabeledHtmlType: 'pass',
+      expected100OnHtmlShell: 'warn',
+    },
+    {
+      name: 'sitemap-md.has-structure',
+      spec: sitemapMdHasStructure,
+      url: 'https://example.com/sitemap.md',
+      realBody: '# Sitemap\n- [Home](/index.md)\n',
+      realType: 'text/markdown',
+      expectedOnMislabeledHtmlType: 'pass',
+      expected100OnHtmlShell: 'fail',
+    },
+    {
+      name: 'agents-md.has-min-sections',
+      spec: agentsMdHasMinSections,
+      url: 'https://example.com/AGENTS.md',
+      realBody: '# AGENTS\n## Installation\nnpm i\n## Usage\nrun it\n',
+      realType: 'text/markdown',
+      expectedOnMislabeledHtmlType: 'pass',
+      expected100OnHtmlShell: 'fail',
+    },
+  ];
+
+  for (const c of cases) {
+    it(`${c.name}: passes on a real (non-HTML) file`, async () => {
+      const ctx = makeSiteCtx(BASE, {
+        [c.url]: { body: c.realBody, headers: { 'content-type': c.realType } },
+      });
+      expect((await run110(c.spec, ctx)).status).toBe('pass');
+    });
+
+    it(`${c.name}: still evaluates a real markdown file mislabeled as text/html`, async () => {
+      const ctx = makeSiteCtx(BASE, {
+        [c.url]: {
+          body: c.realBody,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        },
+      });
+      expect((await run110(c.spec, ctx)).status).toBe(c.expectedOnMislabeledHtmlType);
+    });
+
+    it(`${c.name}: returns na on a soft-200 HTML shell (text/html)`, async () => {
+      const ctx = makeSiteCtx(BASE, {
+        [c.url]: {
+          body: HTML_SHELL,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        },
+      });
+      const res = await run110(c.spec, ctx);
+      expect(res.status).toBe('na');
+      expect(res.message).toMatch(/HTML page/);
+    });
+
+    it(`${c.name}: returns na on a soft-200 HTML shell even with text/plain header`, async () => {
+      const ctx = makeSiteCtx(BASE, {
+        [c.url]: {
+          body: HTML_SHELL,
+          headers: { 'content-type': 'text/plain' },
+        },
+      });
+      const res = await run110(c.spec, ctx);
+      expect(res.status).toBe('na');
+      expect(res.message).toMatch(/HTML page/);
+    });
+
+    it(`${c.name}: 1.0.0 retains v0.2.0 behavior on the same HTML shell`, async () => {
+      const ctx = makeSiteCtx(BASE, {
+        [c.url]: {
+          body: HTML_SHELL,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        },
+      });
+      expect((await run(c.spec, ctx)).status).toBe(c.expected100OnHtmlShell);
+    });
+
+    it(`${c.name}: returns na when the file is absent (404)`, async () => {
+      const ctx = makeSiteCtx(BASE, {});
+      expect((await run110(c.spec, ctx)).status).toBe('na');
+    });
+  }
+});
+
 describe('site loader in-flight promise memoization', () => {
   it('evicts rejected loader promises from ctx.shared so retries are not poisoned', async () => {
     // An invalid baseUrl causes wellKnownCandidates to throw before any fetch,

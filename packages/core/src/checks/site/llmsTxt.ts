@@ -151,6 +151,28 @@ export const llmsTxtContentType: SiteCheckSpec = {
             };
       },
     },
+    '1.1.0': {
+      version: '1.1.0',
+      description:
+        'Pass if the llms.txt response Content-Type contains text/plain. Returns N/A when missing or when the response is a soft-200 HTML page.',
+      run: async (ctx) => {
+        const r = await loadLlmsTxt(ctx as SiteCheckContext);
+        if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        if (looksLikeHtml(r.body ?? '', r.contentType)) {
+          return {
+            status: 'na',
+            message: `${r.url} returned an HTML page, not an llms.txt file`,
+          };
+        }
+        const ct = (r.contentType ?? '').toLowerCase();
+        return ct.includes('text/plain')
+          ? { status: 'pass', message: ct }
+          : {
+              status: 'warn',
+              message: `Content-Type is "${ct || '(missing)'}", expected text/plain`,
+            };
+      },
+    },
   },
 };
 
@@ -166,6 +188,24 @@ export const llmsTxtNonEmpty: SiteCheckSpec = {
       run: async (ctx) => {
         const r = await loadLlmsTxt(ctx as SiteCheckContext);
         if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        return (r.body ?? '').trim().length > 0
+          ? { status: 'pass' }
+          : { status: 'fail', message: 'llms.txt is empty' };
+      },
+    },
+    '1.1.0': {
+      version: '1.1.0',
+      description:
+        'Pass if the llms.txt body has any non-whitespace content. Returns N/A when missing or when the response is a soft-200 HTML page.',
+      run: async (ctx) => {
+        const r = await loadLlmsTxt(ctx as SiteCheckContext);
+        if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        if (looksLikeHtml(r.body ?? '', r.contentType)) {
+          return {
+            status: 'na',
+            message: `${r.url} returned an HTML page, not an llms.txt file`,
+          };
+        }
         return (r.body ?? '').trim().length > 0
           ? { status: 'pass' }
           : { status: 'fail', message: 'llms.txt is empty' };
@@ -187,6 +227,36 @@ export const llmsTxtMdExtensions: SiteCheckSpec = {
       run: async (ctx) => {
         const r = await loadLlmsTxt(ctx as SiteCheckContext);
         if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        const links = r.links ?? [];
+        if (links.length === 0) {
+          return { status: 'warn', message: 'llms.txt contains no links to evaluate' };
+        }
+        const bad = links.filter((href) => {
+          const path = href.split(/[?#]/)[0];
+          return !(path.endsWith('.md') || path.endsWith('.mdx'));
+        });
+        return bad.length === 0
+          ? { status: 'pass', message: `${links.length} links checked` }
+          : {
+              status: 'fail',
+              message: `${bad.length}/${links.length} links are not .md/.mdx`,
+              details: { offenders: bad.slice(0, 10) },
+            };
+      },
+    },
+    '1.1.0': {
+      version: '1.1.0',
+      description:
+        'Pass if every link in llms.txt points at a .md or .mdx URL. Returns N/A when missing or when the response is a soft-200 HTML page.',
+      run: async (ctx) => {
+        const r = await loadLlmsTxt(ctx as SiteCheckContext);
+        if (!r.found) return { status: 'na', message: 'llms.txt not present' };
+        if (looksLikeHtml(r.body ?? '', r.contentType)) {
+          return {
+            status: 'na',
+            message: `${r.url} returned an HTML page, not an llms.txt file`,
+          };
+        }
         const links = r.links ?? [];
         if (links.length === 0) {
           return { status: 'warn', message: 'llms.txt contains no links to evaluate' };

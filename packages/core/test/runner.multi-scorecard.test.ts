@@ -261,4 +261,56 @@ describe('validateMulti — divergent impl versions', () => {
     expect(inV110?.status).toBe('fail');
     expect(inV110?.message).toBe('v1.1.0 fired');
   });
+
+  it('0.3.0-draft fails *.exists and marks all 5 companion checks na on soft-200 SPA shells while 0.2.0 stays frozen', async () => {
+    const spaShell =
+      '<!doctype html><html><head><title>App</title></head><body><div id="root"></div></body></html>';
+    const routes: Record<string, FakeRoute> = {
+      'https://example.com/': {
+        body: fullHtml,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      },
+      'https://example.com/llms.txt': {
+        body: spaShell,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      },
+      'https://example.com/sitemap.md': {
+        body: spaShell,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      },
+      'https://example.com/AGENTS.md': {
+        body: spaShell,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      },
+    };
+    const runs = await validateMulti({
+      url: BASE,
+      mode: 'page',
+      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_DRAFT.version],
+      http: fakeHttpClient(routes),
+    });
+
+    const v02 = new Map(runs[0].siteChecks.map((c) => [c.id, c] as const));
+    const draft = new Map(runs[1].siteChecks.map((c) => [c.id, c] as const));
+
+    // Frozen v0.2.0 keeps 1.0.0 behavior.
+    expect(v02.get('llms-txt.exists')?.status).toBe('pass');
+    expect(v02.get('llms-txt.non-empty')?.status).toBe('pass');
+    expect(v02.get('llms-txt.content-type')?.status).toBe('warn');
+    expect(v02.get('llms-txt.md-extensions')?.status).toBe('warn');
+    expect(v02.get('sitemap-md.exists')?.status).toBe('pass');
+    expect(v02.get('sitemap-md.has-structure')?.status).toBe('fail');
+    expect(v02.get('agents-md.exists')?.status).toBe('pass');
+    expect(v02.get('agents-md.has-min-sections')?.status).toBe('fail');
+
+    // Draft 0.3.0-draft fails all three *.exists checks and returns na on all five companions.
+    expect(draft.get('llms-txt.exists')?.status).toBe('fail');
+    expect(draft.get('llms-txt.non-empty')?.status).toBe('na');
+    expect(draft.get('llms-txt.content-type')?.status).toBe('na');
+    expect(draft.get('llms-txt.md-extensions')?.status).toBe('na');
+    expect(draft.get('sitemap-md.exists')?.status).toBe('fail');
+    expect(draft.get('sitemap-md.has-structure')?.status).toBe('na');
+    expect(draft.get('agents-md.exists')?.status).toBe('fail');
+    expect(draft.get('agents-md.has-min-sections')?.status).toBe('na');
+  });
 });

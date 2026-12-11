@@ -118,6 +118,25 @@ export const sitemapMdHasStructure: SiteCheckSpec = {
           : { status: 'fail', message: 'sitemap.md is missing headings or links' };
       },
     },
+    '1.1.0': {
+      version: '1.1.0',
+      description:
+        'Pass if sitemap.md contains at least one heading and one link. Returns N/A when missing or when the response is a soft-200 HTML page.',
+      run: async (ctx) => {
+        const r = await loadSitemapMd(ctx as SiteCheckContext);
+        if (!r.found) return { status: 'na', message: 'sitemap.md not present' };
+        if (looksLikeHtml(r.body ?? '', r.contentType)) {
+          return {
+            status: 'na',
+            message: `${r.url} returned an HTML page, not a sitemap.md file`,
+          };
+        }
+        const ok = (r.headingCount ?? 0) > 0 && (r.linkCount ?? 0) > 0;
+        return ok
+          ? { status: 'pass', message: `${r.headingCount} headings, ${r.linkCount} links` }
+          : { status: 'fail', message: 'sitemap.md is missing headings or links' };
+      },
+    },
   },
 };
 

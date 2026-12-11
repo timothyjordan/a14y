@@ -144,6 +144,28 @@ export const agentsMdHasMinSections: SiteCheckSpec = {
             };
       },
     },
+    '1.1.0': {
+      version: '1.1.0',
+      description:
+        'Pass if the discovered skill file has heading-level sections matching at least 2 of: installation, configuration, usage/examples. Returns N/A when missing or when the response is a soft-200 HTML page.',
+      run: async (ctx) => {
+        const r = await loadAgentsMd(ctx as SiteCheckContext);
+        if (!r.found) return { status: 'na', message: 'No skill file present' };
+        if (looksLikeHtml(r.body ?? '', r.contentType)) {
+          return {
+            status: 'na',
+            message: `${r.url} returned an HTML page, not an agent skill file`,
+          };
+        }
+        const found = r.sectionsFound ?? [];
+        return found.length >= 2
+          ? { status: 'pass', message: `Found: ${found.join(', ')}` }
+          : {
+              status: 'fail',
+              message: `Found only: ${found.join(', ') || '(none)'}`,
+            };
+      },
+    },
   },
 };
 

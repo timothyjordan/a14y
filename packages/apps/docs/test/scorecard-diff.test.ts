@@ -105,6 +105,10 @@ describe('diffScorecards', () => {
     //   - The discovery-file existence trio (agents-md / llms-txt /
     //     sitemap-md .exists) was bumped 1.0.0 → 1.1.0 to reject soft-200
     //     responses, after the 50k bulk survey exposed 1.0.0 false positives.
+    //   - The five discovery companion checks (llms-txt.content-type,
+    //     llms-txt.non-empty, llms-txt.md-extensions, sitemap-md.has-structure,
+    //     agents-md.has-min-sections) were bumped 1.0.0 → 1.1.0 to return N/A
+    //     on soft-200 HTML responses consistently with the *.exists trio.
     // If a future PR removes / further bumps these, update this assertion.
     const diff = getDraftDiff();
     expect(diff.added.map((a) => a.id).sort()).toEqual([
@@ -123,9 +127,14 @@ describe('diffScorecards', () => {
         .sort((a, b) => a.id.localeCompare(b.id)),
     ).toEqual([
       { id: 'agents-md.exists', fromImpl: '1.0.0', toImpl: '1.1.0' },
+      { id: 'agents-md.has-min-sections', fromImpl: '1.0.0', toImpl: '1.1.0' },
       { id: 'html.json-ld.date-modified', fromImpl: '1.0.0', toImpl: '1.1.0' },
+      { id: 'llms-txt.content-type', fromImpl: '1.0.0', toImpl: '1.1.0' },
       { id: 'llms-txt.exists', fromImpl: '1.0.0', toImpl: '1.1.0' },
+      { id: 'llms-txt.md-extensions', fromImpl: '1.0.0', toImpl: '1.1.0' },
+      { id: 'llms-txt.non-empty', fromImpl: '1.0.0', toImpl: '1.1.0' },
       { id: 'sitemap-md.exists', fromImpl: '1.0.0', toImpl: '1.1.0' },
+      { id: 'sitemap-md.has-structure', fromImpl: '1.0.0', toImpl: '1.1.0' },
       { id: 'sitemap-xml.has-lastmod', fromImpl: '1.0.0', toImpl: '1.1.0' },
     ]);
   });
@@ -139,16 +148,21 @@ describe('getDraftDiffEntries', () => {
       .sort();
     expect(checkIds).toEqual([
       'agents-md.exists',
+      'agents-md.has-min-sections',
       'discovery.in-page-link',
       'discovery.no-duplicate-content',
       'html.json-ld.date-modified',
       'html.ssr-content',
       'http.no-interstitial',
+      'llms-txt.content-type',
       'llms-txt.exists',
+      'llms-txt.md-extensions',
+      'llms-txt.non-empty',
       'markdown.navigation-stripped',
       'markdown.size-reduction',
       'markdown.valid-markdown',
       'sitemap-md.exists',
+      'sitemap-md.has-structure',
       'sitemap-xml.has-lastmod',
     ]);
   });
