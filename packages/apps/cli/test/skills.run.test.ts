@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -485,26 +485,109 @@ describe('skill uninstall', () => {
     expect(json(d).summary.removed).toBe(1);
   });
 
-  it('uninstall --agent preserves .agents/skills/a14y when other non-requested agents still link to it', async () => {
+  it('uninstall --agent preserves .agents/skills/a14y with an explicit explanation when other agents still link to it', async () => {
     const fs = new FakeFs();
     const sharedFile = '/home/u/.agents/skills/a14y/SKILL.md';
     fs.dirs.add('/home/u/.agents/skills/a14y');
     fs.files.set(sharedFile, skill('0.2.0'));
     fs.links.set('/home/u/.claude/skills/a14y', '/home/u/.agents/skills/a14y');
+    fs.links.set('/home/u/.cursor/skills/a14y', '/home/u/.agents/skills/a14y');
 
-    // Cline shares ~/.agents/skills, but claude still symlinks to it.
+    // Cline shares ~/.agents/skills, but claude and cursor still symlink to it.
     const d = deps(fs);
     expect(await runSkillsCommand({ action: 'uninstall', agent: ['cline'], yes: true }, d)).toBe(0);
     expect(fs.files.has(sharedFile)).toBe(true);
     expect(fs.links.has('/home/u/.claude/skills/a14y')).toBe(true);
+    expect(fs.links.has('/home/u/.cursor/skills/a14y')).toBe(true);
+    const out = d.out.join('\n');
+    expect(out).not.toMatch(/not installed/);
+    expect(out).toContain('Kept ~/.agents/skills/a14y because');
+    expect(out).toContain('Claude Code (claude)');
+    expect(out).toContain('Cursor (cursor)');
+    expect(out).toContain('still link to it.');
 
-    // Removing claude first removes only claude's symlink; then removing cline removes shared.
-    expect(await runSkillsCommand({ action: 'uninstall', agent: ['claude'], yes: true }, deps(fs))).toBe(0);
+    // JSON output also surfaces the kept shared path and its dependents.
+    const dJson = deps(fs);
+    expect(
+      await runSkillsCommand({ action: 'uninstall', agent: ['cline'], yes: true, output: 'json' }, dJson),
+    ).toBe(0);
+    const report = json(dJson);
+    expect(report.summary.removed).toBe(0);
+    expect(report.kept).toHaveLength(1);
+    expect(report.kept[0]).toMatchObject({
+      path: '/home/u/.agents/skills/a14y',
+      dependents: ['claude', 'cursor'],
+    });
+
+    // Removing claude and cursor removes only their symlinks; then removing cline removes shared.
+    expect(
+      await runSkillsCommand({ action: 'uninstall', agent: ['claude', 'cursor'], yes: true }, deps(fs)),
+    ).toBe(0);
     expect(fs.links.has('/home/u/.claude/skills/a14y')).toBe(false);
+    expect(fs.links.has('/home/u/.cursor/skills/a14y')).toBe(false);
     expect(fs.files.has(sharedFile)).toBe(true);
 
-    expect(await runSkillsCommand({ action: 'uninstall', agent: ['cline'], yes: true }, deps(fs))).toBe(0);
+    const removeShared = deps(fs);
+    expect(
+      await runSkillsCommand({ action: 'uninstall', agent: ['cline'], yes: true }, removeShared),
+    ).toBe(0);
     expect(fs.files.has(sharedFile)).toBe(false);
+    // Output lists all agents served directly by the removed shared path (Cline + Zed).
+    const removeOut = removeShared.out.join('\n');
+    expect(removeOut).toContain('Cline (cline)');
+    expect(removeOut).toContain('Zed (zed)');
+  });
+
+  it('uninstall --agent lists all agents served by a shared path in both --check plan and removal output', async () => {
+    const fs = new FakeFs();
+    const localSharedFile = '/work/.agents/skills/a14y/SKILL.md';
+    fs.dirs.add('/work/.agents/skills/a14y');
+    fs.files.set(localSharedFile, skill('0.2.0'));
+
+    // Dry-run plan (--check) on local scope lists all direct agents sharing .agents/skills.
+    const planDeps = deps(fs);
+    expect(
+      await runSkillsCommand({ action: 'uninstall', local: true, agent: ['cline'], check: true }, planDeps),
+    ).toBe(1);
+    expect(fs.files.has(localSharedFile)).toBe(true);
+    const planOut = planDeps.out.join('\n');
+    expect(planOut).toContain('Codex (codex)');
+    expect(planOut).toContain('Antigravity (antigravity)');
+    expect(planOut).toContain('Cline (cline)');
+    expect(planOut).toContain('Zed (zed)');
+
+    // Actual removal also lists all served agents in JSON and text output.
+    const rmDeps = deps(fs);
+    expect(
+      await runSkillsCommand({ action: 'uninstall', local: true, agent: ['cline'], yes: true, output: 'json' }, rmDeps),
+    ).toBe(0);
+    expect(fs.files.has(localSharedFile)).toBe(false);
+    const rmReport = json(rmDeps);
+    expect(rmReport.targets[0].agents).toEqual(
+      expect.arrayContaining(['codex', 'antigravity', 'cline', 'zed']),
+    );
+    expect(rmReport.targets[0].reason).toContain('Codex (codex)');
+    expect(rmReport.targets[0].reason).toContain('Zed (zed)');
+  });
+
+  it('uninstall --agent reports a preserved shared path alongside other removed agents', async () => {
+    const fs = new FakeFs();
+    const sharedFile = '/home/u/.agents/skills/a14y/SKILL.md';
+    fs.dirs.add('/home/u/.agents/skills/a14y');
+    fs.files.set(sharedFile, skill('0.2.0'));
+    fs.links.set('/home/u/.claude/skills/a14y', '/home/u/.agents/skills/a14y');
+    fs.dirs.add('/home/u/.gemini/skills/a14y');
+    fs.files.set(GEMINI_FILE, skill('0.2.0'));
+
+    const d = deps(fs);
+    expect(
+      await runSkillsCommand({ action: 'uninstall', agent: ['cline', 'gemini'], yes: true }, d),
+    ).toBe(0);
+    expect(fs.files.has(GEMINI_FILE)).toBe(false);
+    expect(fs.files.has(sharedFile)).toBe(true);
+    const out = d.out.join('\n');
+    expect(out).toContain('Gemini CLI');
+    expect(out).toContain('Kept ~/.agents/skills/a14y because Claude Code (claude) still links to it.');
   });
 
   it('ignores foreign symlinks during uninstall', async () => {
@@ -593,6 +676,55 @@ describe('skill — symlink hardening & atomic failure handling', () => {
       expect(readdirSync(dir)).toEqual(['SKILL.md']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('nodeFs.writeFile writes through a leaf symlink atomically without replacing the symlink', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'a14y-symlink-write-'));
+    try {
+      const dotfilesDir = path.join(root, 'dotfiles');
+      const agentDir = path.join(root, 'agent');
+      mkdirSync(dotfilesDir);
+      mkdirSync(agentDir);
+
+      const realFile = path.join(dotfilesDir, 'SKILL.md');
+      writeFileSync(realFile, 'old content', 'utf8');
+      const linkPath = path.join(agentDir, 'SKILL.md');
+      symlinkSync(realFile, linkPath);
+
+      await nodeFs.writeFile(linkPath, 'new content');
+
+      expect(lstatSync(linkPath).isSymbolicLink()).toBe(true);
+      expect(readFileSync(realFile, 'utf8')).toBe('new content');
+      expect(readFileSync(linkPath, 'utf8')).toBe('new content');
+      expect(readdirSync(dotfilesDir)).toEqual(['SKILL.md']);
+      expect(readdirSync(agentDir)).toEqual(['SKILL.md']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('nodeFs.writeFile creates the target of a dangling symlink while keeping the symlink intact', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'a14y-dangling-write-'));
+    try {
+      const targetDir = path.join(root, 'target');
+      const linkDir = path.join(root, 'link');
+      mkdirSync(targetDir);
+      mkdirSync(linkDir);
+
+      const missingTarget = path.join(targetDir, 'SKILL.md');
+      const linkPath = path.join(linkDir, 'SKILL.md');
+      symlinkSync(path.relative(linkDir, missingTarget), linkPath);
+
+      await nodeFs.writeFile(linkPath, 'created through dangling link');
+
+      expect(lstatSync(linkPath).isSymbolicLink()).toBe(true);
+      expect(readFileSync(missingTarget, 'utf8')).toBe('created through dangling link');
+      expect(readFileSync(linkPath, 'utf8')).toBe('created through dangling link');
+      expect(readdirSync(targetDir)).toEqual(['SKILL.md']);
+      expect(readdirSync(linkDir)).toEqual(['SKILL.md']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });

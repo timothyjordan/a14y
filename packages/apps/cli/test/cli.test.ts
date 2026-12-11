@@ -236,13 +236,65 @@ describe('a14y CLI', () => {
     }
   });
 
-  it('avoids direct process.exit() in handlers and stringifies scorecard_versions (AUD-022)', async () => {
-    const src = await import('node:fs').then((fs) =>
-      fs.promises.readFile(path.resolve(__dirname, '../src/index.ts'), 'utf-8'),
-    );
-    expect(src).not.toMatch(/\bprocess\.exit\(/);
-    expect(src).toContain("scorecard_versions: scorecardVersions.join(',')");
-    expect(src).toContain("scorecard_versions: results.map((r) => r.scorecardVersion).join(',')");
+  it('exits cleanly on invalid flags, --fail-under breaches, and multi-scorecard runs against a stub server (AUD-022)', async () => {
+    const server = http.createServer((req, res) => {
+      if (req.url === '/' || req.url === '') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        res.end('<!doctype html><html><head><title>Stub</title></head><body><h1>Hello</h1></body></html>');
+        return;
+      }
+      res.writeHead(404, { 'content-type': 'text/plain' });
+      res.end('Not Found');
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const stubUrl = `http://127.0.0.1:${port}/`;
+
+    // Leave A14Y_TELEMETRY unset so telemetry init/track/flushAndShutdown run
+    // end-to-end against the noop adapter (no GA4 keys in tests).
+    const envWithTelemetry: NodeJS.ProcessEnv = { ...process.env, XDG_CONFIG_HOME: xdgRoot };
+    delete envWithTelemetry.A14Y_TELEMETRY;
+
+    try {
+      // 1. Invalid numeric flag exits 2 cleanly without crashing.
+      try {
+        await exec('node', [CLI, 'check', stubUrl, '--max-pages', '0'], { env: envWithTelemetry });
+        throw new Error('expected non-zero exit for invalid --max-pages');
+      } catch (e) {
+        const err = e as { code?: number; stderr?: string };
+        expect(err.code).toBe(2);
+        expect(err.stderr).toContain('Invalid --max-pages');
+      }
+
+      // 2. --fail-under 100 exits 1 after flushing output and telemetry.
+      try {
+        await exec(
+          'node',
+          [CLI, 'check', stubUrl, '--fail-under', '100', '--output', 'json'],
+          { env: envWithTelemetry },
+        );
+        throw new Error('expected non-zero exit when score < 100');
+      } catch (e) {
+        const err = e as { code?: number; stdout?: string; stderr?: string };
+        expect(err.code).toBe(1);
+        expect(err.stderr).toContain('is below threshold 100');
+        const parsed = JSON.parse(err.stdout ?? '');
+        expect(parsed.summary.score).toBeLessThan(100);
+      }
+
+      // 3. Multi-scorecard run with --fail-under 0 exits 0 and emits both runs.
+      const { stdout } = await exec(
+        'node',
+        [CLI, 'check', stubUrl, '-s', '0.2.0', '-s', 'draft', '--fail-under', '0', '--output', 'json'],
+        { env: envWithTelemetry },
+      );
+      const runs = JSON.parse(stdout);
+      expect(Array.isArray(runs)).toBe(true);
+      expect(runs).toHaveLength(2);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });
 

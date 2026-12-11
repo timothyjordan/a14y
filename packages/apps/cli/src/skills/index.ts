@@ -645,6 +645,7 @@ async function applyTarget(c: Ctx, target: SkillTarget, fetched: string): Promis
 async function runUninstall(c: Ctx): Promise<number> {
   const { deps, fs, track } = c;
   let found: RemovalTarget[];
+  let keptShared: { target: RemovalTarget; dependents: RemovalTarget[] } | null = null;
   try {
     if (c.opts.target) {
       const hit = await scanExplicitTarget(c.opts.target, c.ctx, fs);
@@ -655,12 +656,18 @@ async function runUninstall(c: Ctx): Promise<number> {
       const matched = allInstalled.filter((t) => t.agents.some((a) => requested.has(a)));
       const remaining = allInstalled.filter((t) => !t.agents.some((a) => requested.has(a)));
       const sharedPath = path.resolve(skillDir(sharedSkillsDir(c.ctx, c.scope)));
-      const sharedHasDependents = remaining.some(
+      const linkingDependents = remaining.filter(
         (r) => r.kind === 'link' && r.linkTarget && path.resolve(r.linkTarget) === sharedPath,
       );
-      found = sharedHasDependents
-        ? matched.filter((t) => path.resolve(t.path) !== sharedPath)
-        : matched;
+      if (linkingDependents.length > 0) {
+        const sharedMatch = matched.find((t) => path.resolve(t.path) === sharedPath);
+        if (sharedMatch) {
+          keptShared = { target: sharedMatch, dependents: linkingDependents };
+        }
+        found = matched.filter((t) => path.resolve(t.path) !== sharedPath);
+      } else {
+        found = matched;
+      }
     } else {
       found = await scanInstalled(c.ctx, c.scope, fs);
     }
@@ -679,6 +686,34 @@ async function runUninstall(c: Ctx): Promise<number> {
   });
 
   if (found.length === 0) {
+    if (keptShared) {
+      const reason = formatKeptSharedMessage(keptShared, c.home);
+      if (c.output === 'json') {
+        deps.stdout(
+          JSON.stringify(
+            {
+              scope: c.scope,
+              removed: [],
+              kept: [
+                {
+                  agents: keptShared.target.agents,
+                  label: keptShared.target.label,
+                  path: keptShared.target.path,
+                  dependents: keptShared.dependents.flatMap((d) => d.agents),
+                  reason,
+                },
+              ],
+              summary: { removed: 0, skipped: 1 },
+            },
+            null,
+            2,
+          ),
+        );
+      } else {
+        deps.stdout(reason);
+      }
+      return 0;
+    }
     if (c.output === 'json') {
       deps.stdout(JSON.stringify({ scope: c.scope, removed: [], summary: { removed: 0 } }, null, 2));
     } else {
@@ -693,12 +728,17 @@ async function runUninstall(c: Ctx): Promise<number> {
   if (c.dryRun) {
     selected = new Set();
   } else if (interactive) {
-    const choices: SelectChoice[] = found.map((f) => ({
-      value: f.path,
-      title: `${f.label}  ${tildify(f.path, c.home)}`,
-      hint: f.kind === 'link' ? 'symlink' : f.version ? `installed ${f.version}` : 'installed',
-      selected: true,
-    }));
+    const choices: SelectChoice[] = found.map((f) => {
+      const baseHint =
+        f.kind === 'link' ? 'symlink' : f.version ? `installed ${f.version}` : 'installed';
+      const sharedNote = formatSharedAgentsNote(f);
+      return {
+        value: f.path,
+        title: `${f.label}  ${tildify(f.path, c.home)}`,
+        hint: sharedNote ? `${baseHint} — ${sharedNote}` : baseHint,
+        selected: true,
+      };
+    });
     const chosen = await (deps.promptSelect ?? promptSelectTargets)(
       'Remove the a14y skill from:',
       choices,
@@ -714,6 +754,7 @@ async function runUninstall(c: Ctx): Promise<number> {
 
   const results: TargetResult[] = [];
   for (const f of found) {
+    const sharedNote = formatSharedAgentsNote(f);
     const base: TargetResult = {
       agents: f.agents,
       label: f.label,
@@ -723,6 +764,7 @@ async function runUninstall(c: Ctx): Promise<number> {
       oldVersion: f.version,
       newVersion: null,
       isSymlink: f.kind === 'link',
+      ...(sharedNote ? { reason: sharedNote } : {}),
     };
     if (c.dryRun) {
       results.push({ ...base, outcome: 'would-remove' });
@@ -739,6 +781,19 @@ async function runUninstall(c: Ctx): Promise<number> {
       results.push({ ...base, outcome: 'error', reason: (err as Error).message });
     }
   }
+  if (keptShared) {
+    results.push({
+      agents: keptShared.target.agents,
+      label: keptShared.target.label,
+      path: keptShared.target.path,
+      action: 'remove',
+      outcome: c.dryRun ? 'would-skip' : 'skipped',
+      oldVersion: keptShared.target.version,
+      newVersion: null,
+      isSymlink: false,
+      reason: formatKeptSharedMessage(keptShared, c.home),
+    });
+  }
 
   const counts = tally(results);
   track('cli_skill_removed', {
@@ -750,6 +805,29 @@ async function runUninstall(c: Ctx): Promise<number> {
   report(c, { source: null, newVersion: null, results, usedDefaultAgent: false });
   if (c.dryRun) return found.length > 0 ? 1 : 0;
   return counts.error > 0 ? 1 : 0;
+}
+
+function formatSharedAgentsNote(target: RemovalTarget): string | undefined {
+  const direct = target.agents.filter((a) => a !== 'shared');
+  if (direct.length <= 1) return undefined;
+  const names = direct.map((name) => {
+    const entry = agentByName(name);
+    return entry ? `${entry.label} (${name})` : name;
+  });
+  return `shared path serving ${names.join(', ')}`;
+}
+
+function formatKeptSharedMessage(
+  kept: { target: RemovalTarget; dependents: RemovalTarget[] },
+  home: string,
+): string {
+  const depNames = kept.dependents.map((d) =>
+    d.agents.length === 1 && d.label !== d.agents[0]
+      ? `${d.label} (${d.agents[0]})`
+      : d.label,
+  );
+  const verb = depNames.length === 1 ? 'links' : 'link';
+  return `Kept ${tildify(kept.target.path, home)} because ${depNames.join(', ')} still ${verb} to it.`;
 }
 
 function failConfig(c: Ctx, e: unknown): number {
