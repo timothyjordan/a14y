@@ -322,6 +322,39 @@ describe('validate (single page mode)', () => {
     const done = xmlEvents.find((e) => e.kind === 'done');
     expect(done?.found).toBe(true);
   });
+
+  it('memoizes in-flight resource loaders so concurrent checks fetch each resource once', async () => {
+    const routes = buildRoutes();
+    // Give each route a small delay so concurrent checks in Promise.all
+    // overlap while the first request is still in-flight.
+    for (const key of Object.keys(routes)) {
+      routes[key] = { ...routes[key], delayMs: 5 };
+    }
+    const baseClient = fakeHttpClient(routes);
+    const fetchCounts = new Map<string, number>();
+    const countingHttp = {
+      async fetch(url: string, opts?: Parameters<typeof baseClient.fetch>[1]) {
+        fetchCounts.set(url, (fetchCounts.get(url) ?? 0) + 1);
+        return baseClient.fetch(url, opts);
+      },
+      async fetchPage(url: string, opts?: Parameters<typeof baseClient.fetchPage>[1]) {
+        return baseClient.fetchPage(url, opts);
+      },
+    };
+
+    await validate({
+      url: 'https://example.com/',
+      mode: 'page',
+      scorecardVersion: '0.3.0-draft',
+      http: countingHttp,
+    });
+
+    expect(fetchCounts.get('https://example.com/llms.txt')).toBe(1);
+    expect(fetchCounts.get('https://example.com/robots.txt')).toBe(1);
+    expect(fetchCounts.get('https://example.com/sitemap.md')).toBe(1);
+    expect(fetchCounts.get('https://example.com/AGENTS.md')).toBe(1);
+    expect(fetchCounts.get('https://example.com/index.md')).toBe(1);
+  });
 });
 
 describe('validate (site mode)', () => {

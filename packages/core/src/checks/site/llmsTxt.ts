@@ -21,7 +21,10 @@ export interface LlmsTxtResource {
 }
 
 export async function loadLlmsTxt(ctx: SiteCheckContext): Promise<LlmsTxtResource> {
-  const cached = ctx.shared.get(SHARED_KEY) as LlmsTxtResource | undefined;
+  const cached = ctx.shared.get(SHARED_KEY) as
+    | LlmsTxtResource
+    | Promise<LlmsTxtResource>
+    | undefined;
   if (cached) return cached;
 
   const tryPaths = async (paths: string[], isFull: boolean): Promise<LlmsTxtResource | null> => {
@@ -45,10 +48,25 @@ export async function loadLlmsTxt(ctx: SiteCheckContext): Promise<LlmsTxtResourc
     return null;
   };
 
-  const primary = await tryPaths(PRIMARY_PATHS, false);
-  const result = primary ?? (await tryPaths(FULL_PATHS, true)) ?? { found: false };
-  ctx.shared.set(SHARED_KEY, result);
-  return result;
+  const promise: Promise<LlmsTxtResource> = (async () => {
+    const primary = await tryPaths(PRIMARY_PATHS, false);
+    return primary ?? (await tryPaths(FULL_PATHS, true)) ?? { found: false };
+  })().then(
+    (result) => {
+      if (ctx.shared.get(SHARED_KEY) === promise) {
+        ctx.shared.set(SHARED_KEY, result);
+      }
+      return result;
+    },
+    (err) => {
+      if (ctx.shared.get(SHARED_KEY) === promise) {
+        ctx.shared.delete(SHARED_KEY);
+      }
+      throw err;
+    },
+  );
+  ctx.shared.set(SHARED_KEY, promise);
+  return promise;
 }
 
 function extractMarkdownLinks(body: string): string[] {
