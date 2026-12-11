@@ -141,10 +141,15 @@ describe('a14y CLI', () => {
   it('keeps stdout clean for --output json regardless of telemetry first-run state', async () => {
     // The first-run notice writes to stderr only and only on TTYs. exec()
     // pipes stderr/stdout, so neither stream is a TTY here — but this test
-    // also guards the explicit json-format suppression. With telemetry set
-    // to enabled (A14Y_TELEMETRY unset, provider noop because no keys are
-    // injected), stdout should still parse as valid JSON.
-    const env = { ...process.env, XDG_CONFIG_HOME: xdgRoot };
+    // also guards the explicit json-format suppression. With telemetry enabled
+    // (A14Y_TELEMETRY unset) and A14Y_TELEMETRY_DEBUG=1 routing any injected
+    // GA4 keys to the non-recording /debug/mp/collect validation endpoint,
+    // stdout should still parse as valid JSON without polluting production GA4.
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      XDG_CONFIG_HOME: xdgRoot,
+      A14Y_TELEMETRY_DEBUG: '1',
+    };
     delete env.A14Y_TELEMETRY;
     const { stdout } = await exec('node', [CLI, 'scorecards', '--output', 'json'], { env });
     expect(() => JSON.parse(stdout)).not.toThrow();
@@ -252,8 +257,15 @@ describe('a14y CLI', () => {
     const stubUrl = `http://127.0.0.1:${port}/`;
 
     // Leave A14Y_TELEMETRY unset so telemetry init/track/flushAndShutdown run
-    // end-to-end against the noop adapter (no GA4 keys in tests).
-    const envWithTelemetry: NodeJS.ProcessEnv = { ...process.env, XDG_CONFIG_HOME: xdgRoot };
+    // end-to-end, while A14Y_TELEMETRY_DEBUG=1 routes any configured GA4 keys
+    // (e.g. injected from a developer's .env.local during pretest) to the
+    // non-recording /debug/mp/collect validation endpoint so local test runs
+    // never pollute production GA4 analytics.
+    const envWithTelemetry: NodeJS.ProcessEnv = {
+      ...process.env,
+      XDG_CONFIG_HOME: xdgRoot,
+      A14Y_TELEMETRY_DEBUG: '1',
+    };
     delete envWithTelemetry.A14Y_TELEMETRY;
 
     try {
