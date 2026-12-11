@@ -266,9 +266,9 @@ export async function onOffscreenProgress(msg: OffscreenProgressMessage): Promis
 }
 
 export async function onOffscreenDone(run: SiteRun, runId?: string): Promise<void> {
-  return serializeRunState(async () => {
+  const outcome = await serializeRunState(async () => {
     const state = await readCurrentRun();
-    if (state?.runId && runId && runId !== state.runId) return;
+    if (state?.runId && runId && runId !== state.runId) return null;
     const startedAt = state ? new Date(state.startedAt).getTime() : Date.now();
     let savedResult = true;
     try {
@@ -300,24 +300,42 @@ export async function onOffscreenDone(run: SiteRun, runId?: string): Promise<voi
       stopKeepalive();
       await closeOffscreenDocument();
     }
-    const effectiveRunId = state?.runId ?? runId;
-    track('ext_audit_completed', {
+    return {
+      savedResult,
       mode: state?.mode ?? 'page',
+      startedAt,
+      effectiveRunId: state?.runId ?? runId,
+    };
+  });
+
+  if (!outcome) return;
+
+  if (!outcome.savedResult) {
+    track('ext_audit_error', {
+      error_class: 'QuotaExceeded',
+      phase: 'persist',
+      run_id: outcome.effectiveRunId,
+    });
+  } else {
+    track('ext_audit_completed', {
+      mode: outcome.mode,
       scorecard_version: run.scorecardVersion,
       score_bucket: bucketScore(run.summary.score),
       page_count_bucket: bucketPageCount(run.pages.length),
-      duration_ms_bucket: bucketDurationMs(Date.now() - startedAt),
-      run_id: effectiveRunId,
+      duration_ms_bucket: bucketDurationMs(Date.now() - outcome.startedAt),
+      run_id: outcome.effectiveRunId,
     });
-    if (effectiveRunId) emitScorecardChecksFromRun({ run, runId: effectiveRunId, surface: 'ext' });
-    await flush();
-  });
+    if (outcome.effectiveRunId) {
+      emitScorecardChecksFromRun({ run, runId: outcome.effectiveRunId, surface: 'ext' });
+    }
+  }
+  void flush().catch(() => {});
 }
 
 export async function onOffscreenError(error: string, runId?: string): Promise<void> {
-  return serializeRunState(async () => {
+  const outcome = await serializeRunState(async () => {
     const state = await readCurrentRun();
-    if (state?.runId && runId && runId !== state.runId) return;
+    if (state?.runId && runId && runId !== state.runId) return null;
     try {
       if (state) {
         await writeCurrentRun({
@@ -331,13 +349,19 @@ export async function onOffscreenError(error: string, runId?: string): Promise<v
       stopKeepalive();
       await closeOffscreenDocument();
     }
-    track('ext_audit_error', {
-      error_class: typeof error === 'string' ? 'OffscreenError' : 'Error',
-      phase: 'progress',
-      run_id: state?.runId ?? runId,
-    });
-    await flush();
+    return {
+      effectiveRunId: state?.runId ?? runId,
+    };
   });
+
+  if (!outcome) return;
+
+  track('ext_audit_error', {
+    error_class: typeof error === 'string' ? 'OffscreenError' : 'Error',
+    phase: 'progress',
+    run_id: outcome.effectiveRunId,
+  });
+  void flush().catch(() => {});
 }
 
 // =========================================================================

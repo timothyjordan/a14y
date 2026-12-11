@@ -102,6 +102,8 @@ describe('background.ts', () => {
   });
 
   afterEach(() => {
+    vi.doUnmock('../src/telemetry');
+    vi.doUnmock('@a14y/telemetry');
     vi.restoreAllMocks();
   });
 
@@ -365,5 +367,112 @@ describe('background.ts', () => {
     await expect(bg.onOffscreenDone(makeSiteRun())).rejects.toThrow('Disk I/O failure');
     expect(env.alarmsClear).toHaveBeenCalled();
     expect(env.offscreenCloseDoc).toHaveBeenCalled();
+  });
+
+  it('onOffscreenDone and onOffscreenError do not block subsequent startRun when telemetry flush hangs', async () => {
+    const flushSpy = vi.fn(() => new Promise<void>(() => {}));
+    const trackSpy = vi.fn();
+    vi.doMock('../src/telemetry', () => ({
+      initExtensionTelemetry: vi.fn(async () => null),
+      track: trackSpy,
+      flush: flushSpy,
+    }));
+
+    const env = setupMockChrome();
+    const bg = await import('../src/background');
+
+    await bg.startRun({
+      type: 'start-run',
+      url: 'https://first.example.com',
+      mode: 'page',
+    });
+    const firstRunId = (env.store[CURRENT_RUN_KEY] as CurrentRunState).runId;
+
+    // flush() never resolves; onOffscreenDone must still release the lock and resolve immediately.
+    await bg.onOffscreenDone(makeSiteRun('https://first.example.com'), firstRunId);
+    expect(flushSpy).toHaveBeenCalledTimes(1);
+
+    const secondStart = await bg.startRun({
+      type: 'start-run',
+      url: 'https://second.example.com',
+      mode: 'page',
+    });
+    expect(secondStart).toEqual({ ok: true });
+    const secondState = env.store[CURRENT_RUN_KEY] as CurrentRunState;
+    expect(secondState.status).toBe('running');
+    expect(secondState.url).toBe('https://second.example.com');
+
+    // Same guarantee for onOffscreenError when flush() never resolves.
+    await bg.onOffscreenError('Offscreen crashed', secondState.runId);
+    expect(flushSpy).toHaveBeenCalledTimes(2);
+
+    const thirdStart = await bg.startRun({
+      type: 'start-run',
+      url: 'https://third.example.com',
+      mode: 'page',
+    });
+    expect(thirdStart).toEqual({ ok: true });
+    expect((env.store[CURRENT_RUN_KEY] as CurrentRunState).url).toBe('https://third.example.com');
+  });
+
+  it('onOffscreenDone emits ext_audit_error (not ext_audit_completed or check events) on quota failure', async () => {
+    const trackSpy = vi.fn();
+    const flushSpy = vi.fn(async () => undefined);
+    const emitChecksSpy = vi.fn(() => 0);
+
+    vi.doMock('../src/telemetry', () => ({
+      initExtensionTelemetry: vi.fn(async () => null),
+      track: trackSpy,
+      flush: flushSpy,
+    }));
+    vi.doMock('@a14y/telemetry', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@a14y/telemetry')>();
+      return {
+        ...actual,
+        emitScorecardChecksFromRun: emitChecksSpy,
+      };
+    });
+
+    const store: Record<string, unknown> = {
+      'a14y:run-history': [{ key: 'old', run: makeSiteRun('https://old.example') }],
+    };
+
+    setupMockChrome({
+      onStorageGet: async (key: string) => ({ [key]: store[key] }),
+      onStorageSet: async (items: Record<string, unknown>) => {
+        if (CURRENT_RUN_KEY in items) {
+          const candidate = items[CURRENT_RUN_KEY] as CurrentRunState;
+          if (candidate.status === 'done') {
+            throw new Error('QUOTA_BYTES quota exceeded');
+          }
+        }
+        Object.assign(store, items);
+      },
+    });
+
+    const bg = await import('../src/background');
+    await bg.startRun({
+      type: 'start-run',
+      url: 'https://huge.example.com',
+      mode: 'site',
+    });
+    const runId = (store[CURRENT_RUN_KEY] as CurrentRunState).runId;
+    trackSpy.mockClear();
+
+    const run = {
+      ...makeSiteRun('https://huge.example.com'),
+      siteChecks: [{ id: 'llms-txt.exists', status: 'pass' }],
+    } as unknown as SiteRun;
+
+    await bg.onOffscreenDone(run, runId);
+
+    expect(trackSpy).toHaveBeenCalledWith('ext_audit_error', {
+      error_class: 'QuotaExceeded',
+      phase: 'persist',
+      run_id: runId,
+    });
+    expect(trackSpy).not.toHaveBeenCalledWith('ext_audit_completed', expect.anything());
+    expect(emitChecksSpy).not.toHaveBeenCalled();
+    expect(flushSpy).toHaveBeenCalledTimes(1);
   });
 });
