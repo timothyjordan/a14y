@@ -39,6 +39,7 @@ import {
   markdownSizeReduction,
   markdownValidMarkdown,
   detectFrontmatterKeys,
+  sumHtmlTagChars,
 } from '../src/checks/page/markdown';
 import { codeLanguageTags } from '../src/checks/page/code';
 import { apiSchemaLink } from '../src/checks/page/api';
@@ -611,6 +612,39 @@ A paragraph of prose, with a [link](https://example.com) and an inline \`code\` 
     const elapsedMs = performance.now() - start;
     expect(r.status).toBe('pass');
     expect(elapsedMs).toBeLessThan(100);
+  });
+
+  it('matches the original HTML tag regex exactly, including < inside attributes', async () => {
+    const legacyRegex = /<\/?[a-z][\w-]*\b[^>]*>/gi;
+    const legacySum = (s: string) =>
+      (s.match(legacyRegex) ?? []).reduce((sum, tag) => sum + tag.length, 0);
+
+    const samples = [
+      '<a title="x<y">hi</a>',
+      '<a <b>',
+      '<a title="x<y">hi</a> and <a <b>',
+      '<a-> <a--b> <a_1> <123> </> <>',
+      '<div\nclass="x">text</div>',
+      'a < b && c > d and <!-- comment -->',
+      '<p>closed</p> trailing <unclosed',
+      '',
+    ];
+    for (const sample of samples) {
+      expect(sumHtmlTagChars(sample), `mismatch on ${JSON.stringify(sample)}`).toBe(
+        legacySum(sample),
+      );
+    }
+
+    // End-to-end: `<a title="x<y">hi</a>` is 19/21 = 90.5% markup, and
+    // `<a <b>` is 6/6 = 100.0% markup — both must fail markdown.valid-markdown.
+    for (const body of ['<a title="x<y">hi</a>', '<a <b>']) {
+      const ctx = makePageCtx(BASE, 'https://example.com/page', HTML_WITH_ALT, {}, {
+        'https://example.com/page.md': { body },
+      });
+      const r = await run(markdownValidMarkdown, ctx);
+      expect(r.status, `expected fail on ${JSON.stringify(body)}`).toBe('fail');
+      expect(r.message).toMatch(/% HTML markup/);
+    }
   });
 });
 

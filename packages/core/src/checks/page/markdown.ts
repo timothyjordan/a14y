@@ -339,8 +339,31 @@ export const markdownSizeReduction: PageCheckSpec = {
 };
 
 const HTML_PROLOGUE = /^\s*(<!doctype\s+html|<html\b|<\?xml\b)/i;
-const HTML_TAG = /<\/?[a-z][\w-]*\b[^<>]*>/gi;
 const MARKUP_RATIO_THRESHOLD = 0.3;
+
+/**
+ * Sum the total character length of HTML tags matching
+ * `/<\/?[a-z][\w-]*\b[^>]*>/gi` in guaranteed O(n) time.
+ *
+ * The single-regex form backtracks quadratically on unclosed tag sequences
+ * like `'<a'.repeat(100_000)` because each `<a` scans to EOF looking for `>`.
+ * Matching only the tag prefix and scanning forward with `indexOf('>', ...)`
+ * gives bit-for-bit identical spans (including `<` inside attributes such as
+ * `<a title="x<y">` or `<a <b>`) while stopping immediately once no `>`
+ * remains in the string.
+ */
+export function sumHtmlTagChars(body: string): number {
+  const tagStart = /<\/?[a-z][\w-]*\b/gi;
+  let total = 0;
+  let m: RegExpExecArray | null;
+  while ((m = tagStart.exec(body)) !== null) {
+    const gt = body.indexOf('>', tagStart.lastIndex);
+    if (gt === -1) break;
+    total += gt + 1 - m.index;
+    tagStart.lastIndex = gt + 1;
+  }
+  return total;
+}
 
 export const markdownValidMarkdown: PageCheckSpec = {
   id: 'markdown.valid-markdown',
@@ -364,10 +387,7 @@ export const markdownValidMarkdown: PageCheckSpec = {
         if (body.length === 0) {
           return { status: 'na', message: 'empty markdown body' };
         }
-        const markupChars = (body.match(HTML_TAG) ?? []).reduce(
-          (sum, tag) => sum + tag.length,
-          0,
-        );
+        const markupChars = sumHtmlTagChars(body);
         const ratio = markupChars / body.length;
         const pct = (ratio * 100).toFixed(1);
         return ratio <= MARKUP_RATIO_THRESHOLD
