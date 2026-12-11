@@ -1,6 +1,8 @@
 ---
 name: reporig-audit
 description: Use when evaluating or auditing a repository's AGENTS.md, CLAUDE.md, references, and skills for three-tier progressive disclosure, token efficiency, and context bloat.
+metadata:
+  internal: true
 ---
 
 # Reporig Context Audit (`/reporig-audit`)

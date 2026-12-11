@@ -5,6 +5,7 @@ license: MIT
 metadata:
   author: currents.dev
   version: "1.2"
+  internal: true
 ---
 
 # Playwright Best Practices

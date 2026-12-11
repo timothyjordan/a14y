@@ -2,6 +2,8 @@
 name: spec-to-code-compliance
 description: Check code against the documentation that specifies it - which requirements hold, which the code contradicts, which are absent, and what the code does that no document mentions. Use when comparing an implementation against a whitepaper, protocol spec, or design document.
 allowed-tools: Workflow Task Read Grep Glob
+metadata:
+  internal: true
 ---
 
 # Spec-to-Code Compliance

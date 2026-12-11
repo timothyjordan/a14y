@@ -12,6 +12,8 @@ description: >-
   static analysis. For the same scan without the approval gate, use the
   /static-analysis:semgrep-scan workflow.
 allowed-tools: Bash Read Glob AskUserQuestion TaskCreate TaskList TaskUpdate
+metadata:
+  internal: true
 ---
 
 # Semgrep Security Scan

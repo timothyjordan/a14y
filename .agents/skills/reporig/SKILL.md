@@ -1,6 +1,8 @@
 ---
 name: reporig
 description: Use when setting up a repository for AI coding agents, generating or updating AGENTS.md workflow rules, configuring SDLC presets, autonomy gates, or tool providers like Linear and GitHub, or checking and updating vendored repository skills.
+metadata:
+  internal: true
 ---
 
 # Reporig (`/reporig`)
@@ -219,7 +221,7 @@ Present the curated spine and craft/verification catalog using smart defaults fr
          ```
          Surface any warnings (`appendedToUnfencedFile`, `eslintWarning`, broken pointers, budgets).
       3. Run `apply` (passing the same `[progressive-disclosure-flags]` when accepted):
-         1. Workflow or provider edits only (`skills.packs` and `skills.spinePrecedence` unchanged): pass `--skip-skills` so `AGENTS.md`, `CLAUDE.md`, `.claude/skills`, and `.agents/references/*` update immediately without re-cloning packs:
+         1. Workflow or provider edits only (`skills.packs` and `skills.spinePrecedence` unchanged): pass `--skip-skills` so `AGENTS.md`, `CLAUDE.md`, `.claude/skills`, `.agents/references/*`, and `metadata.internal: true` markers on vendored `.agents/skills/*` files update immediately without re-cloning packs:
             ```bash
             node <skill-dir>/scripts/cli.mjs apply --cwd <repo> --config <draft-json> --skip-skills
             ```
@@ -240,7 +242,7 @@ Present the curated spine and craft/verification catalog using smart defaults fr
       ```bash
       node <skill-dir>/scripts/cli.mjs update-skills --cwd <repo> --packs <comma-separated-sources>
       ```
-      (Include `timothyjordan/reporig` in selective `--packs` if it was not already updated in Step 1, or omit `--packs` to refresh all configured packs and self-vendored `timothyjordan/reporig`; pass `--self-url <url|none>` when using a custom self-repo URL or skipping remote self-checks.) Report updated SHAs and refreshed skill directories.
+      (Include `timothyjordan/reporig` in selective `--packs` if it was not already updated in Step 1, or omit `--packs` to refresh all configured packs and self-vendored `timothyjordan/reporig`; pass `--self-url <url|none>` when using a custom self-repo URL or skipping remote self-checks.) All `reporig`-managed vendored skills in `.agents/skills/` automatically receive `metadata.internal: true` in their `SKILL.md` frontmatter so `npx skills add` ignores them when the repository also publishes its own skills. Report updated SHAs and refreshed skill directories.
 
 ## `.agents/reporig.json` Reference Example
 

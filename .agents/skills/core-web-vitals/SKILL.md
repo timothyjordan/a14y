@@ -5,6 +5,7 @@ license: MIT
 metadata:
   author: web-quality-skills
   version: "2.0"
+  internal: true
 ---
 
 # Core Web Vitals optimization

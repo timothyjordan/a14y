@@ -17,6 +17,7 @@ import {
   LEGACY_MANAGED_REFERENCE_FILES,
   renderReferenceFiles,
 } from './render-references.mjs';
+import { listUnmarkedManagedSkills } from './skills-manager.mjs';
 
 export const FLAT_ESLINT_CONFIG_FILES = [
   'eslint.config.js',
@@ -469,6 +470,35 @@ function detectManagedFilesDrift(cwd, config) {
     trackInEvaluated: false,
     externalAction: null,
     driftedPaths,
+  };
+}
+
+function detectUnmarkedVendoredSkills(cwd, config) {
+  if (!cwd) {
+    return null;
+  }
+  const unmarkedSkillDirs = listUnmarkedManagedSkills(cwd, config);
+  if (unmarkedSkillDirs.length === 0) {
+    return null;
+  }
+  const sample = unmarkedSkillDirs.slice(0, 5).join(', ');
+  const remainingCount = unmarkedSkillDirs.slice(5).length;
+  const suffix = remainingCount > 0 ? `, and ${remainingCount} more` : '';
+  return {
+    id: 'drift:internal-vendored-skills',
+    kind: 'veto',
+    category: 'drift',
+    introducedIn: 'unreleased',
+    title: 'Hide vendored skills from npx skills discovery',
+    rationale: `${unmarkedSkillDirs.length} reporig-managed vendored skill(s) in .agents/skills/ (${sample}${suffix}) do not set metadata.internal: true and will be exposed if anyone runs npx skills add against this repository.`,
+    recommendedAction:
+      'Add metadata.internal: true to reporig-managed vendored SKILL.md files via apply',
+    changesConfig: false,
+    requiresApply: true,
+    requiresSkillSync: false,
+    trackInEvaluated: false,
+    externalAction: null,
+    unmarkedSkillDirs,
   };
 }
 
@@ -926,6 +956,12 @@ export function evaluateRepoUpgrades({
     vetoItems.push(driftItem);
   }
 
+  // Live vendored skill metadata.internal drift detector
+  const unmarkedVendoredItem = detectUnmarkedVendoredSkills(cwd, config);
+  if (unmarkedVendoredItem) {
+    vetoItems.push(unmarkedVendoredItem);
+  }
+
   const uniquePendingIds = [...new Set(pendingEvaluatedIds)].sort();
   const hasRecommendations =
     vetoItems.length > 0 || questionnaireItems.length > 0;
@@ -1105,7 +1141,10 @@ export function draftUpgradedConfig({
       externalActions.push(item.externalAction);
     }
 
-    if (item.id === 'drift:managed-files') {
+    if (
+      item.id === 'drift:managed-files' ||
+      item.id === 'drift:internal-vendored-skills'
+    ) {
       requiresApply = true;
       continue;
     }
