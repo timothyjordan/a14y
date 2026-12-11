@@ -62,11 +62,11 @@ const methodologyByVersion: Record<string, string | undefined> = isMultiScorecar
   : { [legacy.scorecardVersion]: legacy.scoringMethodology };
 
 const entries = research.sites;
-const hist = getScoreHistogram();
-const catStats = getCategoryStats();
-const hardestChecks = getHardestChecks();
-const llms = getLlmsTxtAdoption();
-const mostCommonFailure = getMostCommonTopFailure();
+const hist = getScoreHistogram(research);
+const catStats = getCategoryStats(research);
+const hardestChecks = getHardestChecks(undefined, undefined, research);
+const llms = getLlmsTxtAdoption(research);
+const mostCommonFailure = getMostCommonTopFailure(research);
 
 const categoriesPresent: SiteCategory[] = Array.from(
   new Set(entries.map((e) => e.category)),

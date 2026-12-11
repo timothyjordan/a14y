@@ -103,14 +103,16 @@ export async function* crawlSite(opts: CrawlOptions): AsyncIterable<DiscoveredPa
   const buffer: DiscoveredPage[] = [];
   let waiter: (() => void) | null = null;
   let done = false;
+  let aborted = false;
   let error: Error | null = null;
   const bufferSpaceResolvers: Array<() => void> = [];
   const pushBuffered = async (page: DiscoveredPage): Promise<void> => {
-    while (buffer.length >= maxBufferedPages) {
+    while (buffer.length >= maxBufferedPages && !aborted) {
       await new Promise<void>((resolve) => {
         bufferSpaceResolvers.push(resolve);
       });
     }
+    if (aborted) return;
     buffer.push(page);
     if (waiter) {
       const w = waiter;
@@ -131,34 +133,39 @@ export async function* crawlSite(opts: CrawlOptions): AsyncIterable<DiscoveredPa
   };
 
   const visit = (url: string, sources: Set<DiscoverySource>) => {
-    if (seen.has(url) || seen.size >= max) return;
+    if (aborted || seen.has(url) || seen.size >= max) return;
     seen.add(url);
     queue.add(async () => {
+      if (aborted) return;
       try {
         const page = await opts.http.fetchPage(url);
+        if (aborted) {
+          page.dispose();
+          return;
+        }
+        // Extract links and drop the parsed cheerio DOM before buffering the
+        // page. That ensures buffered pages carry only the raw body string
+        // (not the 3–5× heavier cheerio tree) while waiting for a slow
+        // consumer, and prevents `page.dispose()` from racing with consumer
+        // page checks that lazily re-parse `page.$`.
+        const links = extractSameOriginLinks(page, opts.baseUrl);
+        page.dispose();
         const result: DiscoveredPage = { url: page.url, page, sources };
         await pushBuffered(result);
+        if (aborted) return;
         opts.onProgress?.({
           type: 'page-fetched',
           url: page.url,
           visited: seen.size,
           queued: queue['active'] + queue['pending'].length,
         });
-        // Expand from this page's links, tagging them as crawl-discovered.
-        const links = extractSameOriginLinks(page, opts.baseUrl);
-        // Drop the parsed cheerio DOM now that link extraction is done.
-        // Page-level checks will lazily re-parse from `body` if/when they
-        // access `page.$`. Without this, every buffered/pending page would
-        // carry both the body string AND the (3–5× heavier) parsed tree
-        // for the duration of its wait — which is exactly the path that
-        // OOM'd the CLI on large doc sites.
-        page.dispose();
         for (const link of links) {
-          if (seen.size >= max) break;
+          if (aborted || seen.size >= max) break;
           const tag = seedSources.get(link) ?? new Set<DiscoverySource>(['crawl']);
           visit(link, tag);
         }
       } catch (e) {
+        if (aborted) return;
         opts.onProgress?.({
           type: 'page-error',
           url,
@@ -187,23 +194,32 @@ export async function* crawlSite(opts: CrawlOptions): AsyncIterable<DiscoveredPa
       wake();
     });
 
-  // Yield buffered pages until the queue is fully drained.
-  while (true) {
-    if (error) throw error;
-    if (buffer.length > 0) {
-      const next = buffer.shift()!;
-      // Free a buffer slot so parked fetch workers can push their next
-      // result. Must happen *after* shift but *before* yielding so the
-      // consumer's `await runPage(...)` window overlaps with the next
-      // fetch instead of serializing behind it.
-      wakeBufferSpace();
-      yield next;
-      continue;
+  // Yield buffered pages until the queue is fully drained. Clean up on early
+  // termination (`break` / `return` / consumer throw) so parked fetch workers
+  // unblock and abandoned pending URLs are never fetched.
+  try {
+    while (true) {
+      if (error) throw error;
+      if (buffer.length > 0) {
+        const next = buffer.shift()!;
+        // Free a buffer slot so parked fetch workers can push their next
+        // result. Must happen *after* shift but *before* yielding so the
+        // consumer's `await runPage(...)` window overlaps with the next
+        // fetch instead of serializing behind it.
+        wakeBufferSpace();
+        yield next;
+        continue;
+      }
+      if (done) return;
+      await new Promise<void>((r) => {
+        waiter = r;
+      });
     }
-    if (done) return;
-    await new Promise<void>((r) => {
-      waiter = r;
-    });
+  } finally {
+    aborted = true;
+    buffer.length = 0;
+    queue.clear();
+    wakeBufferSpace();
   }
 }
 

@@ -41,13 +41,13 @@ export function planFile(input: FilePlanInput): TargetPlan {
   let action: SkillAction;
   let conflictReason: string | undefined;
 
-  if (current === null) {
-    action = 'create';
-  } else if (current === fetched) {
+  if (current === fetched) {
     action = 'unchanged';
   } else if (isSymlink && !force) {
     action = 'conflict';
     conflictReason = 'symlink — managed elsewhere; pass --force to write through it';
+  } else if (current === null) {
+    action = 'create';
   } else if (parseSkillName(current) === SKILL_NAME && !isSymlink) {
     action = 'update';
   } else if (force) {
@@ -84,7 +84,11 @@ export function planLink(input: LinkPlanInput): TargetPlan {
   }
   if (existing.kind === 'symlink') {
     const points = existing.linkTarget ?? '';
-    if (target.linkTo && path.resolve(points) === path.resolve(target.linkTo)) {
+    if (
+      points &&
+      target.linkTo &&
+      path.resolve(path.dirname(target.managedPath), points) === path.resolve(target.linkTo)
+    ) {
       return { ...base, action: 'unchanged' };
     }
     return force

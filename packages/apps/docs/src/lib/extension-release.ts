@@ -13,6 +13,7 @@
 
 const REPO = 'timothyjordan/a14y';
 const TAG_PREFIX = 'extension-v';
+const MAX_PAGES = 10;
 
 interface GitHubAsset {
   name: string;
@@ -44,10 +45,37 @@ export interface ExtensionRelease {
   zipAsset: ExtensionAsset | null;
 }
 
+function findZipAsset(release: GitHubRelease): GitHubAsset | undefined {
+  return (release.assets ?? []).find(
+    (a) => typeof a?.name === 'string' && a.name.endsWith('.zip'),
+  );
+}
+
+function parseNextLink(linkHeader: string | null | undefined): string | null {
+  if (!linkHeader) return null;
+  for (const part of linkHeader.split(',')) {
+    const match = part.match(/<([^>]+)>([^,]*)/);
+    if (!match) continue;
+    const [, rawUrl, params] = match;
+    if (!/;\s*rel=["']?next["']?(?:\s*;|\s*$)/i.test(params)) continue;
+    const candidate = rawUrl.trim();
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === 'https:' && parsed.hostname === 'api.github.com') {
+        return candidate;
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export async function getLatestExtensionRelease(
   fetchImpl: typeof fetch = fetch,
 ): Promise<ExtensionRelease | null> {
-  const url = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
+  let nextUrl: string | null =
+    `https://api.github.com/repos/${REPO}/releases?per_page=100`;
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
@@ -60,43 +88,57 @@ export async function getLatestExtensionRelease(
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
 
-  let response: Response;
-  try {
-    response = await fetchImpl(url, { headers });
-  } catch (err) {
-    console.warn(
-      `[extension-release] fetch failed: ${(err as Error).message}`,
-    );
-    return null;
-  }
-  if (!response.ok) {
-    console.warn(
-      `[extension-release] GitHub responded ${response.status}; rendering fallback`,
-    );
-    return null;
-  }
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch (err) {
-    console.warn(
-      `[extension-release] invalid JSON: ${(err as Error).message}`,
-    );
-    return null;
-  }
-  if (!Array.isArray(data)) return null;
+  let matchedReleases: GitHubRelease[] = [];
 
-  const releases = (data as GitHubRelease[])
-    .filter((r) => typeof r?.tag_name === 'string' && r.tag_name.startsWith(TAG_PREFIX))
-    .filter((r) => !r.draft && !r.prerelease)
-    .sort((a, b) => timestamp(b) - timestamp(a));
+  for (let page = 0; page < MAX_PAGES && nextUrl; page++) {
+    let response: Response;
+    try {
+      response = await fetchImpl(nextUrl, { headers });
+    } catch (err) {
+      console.warn(
+        `[extension-release] fetch failed: ${(err as Error).message}`,
+      );
+      return null;
+    }
+    if (!response.ok) {
+      console.warn(
+        `[extension-release] GitHub responded ${response.status}; rendering fallback`,
+      );
+      return null;
+    }
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch (err) {
+      console.warn(
+        `[extension-release] invalid JSON: ${(err as Error).message}`,
+      );
+      return null;
+    }
+    if (!Array.isArray(data)) {
+      return null;
+    }
 
-  const latest = releases[0];
-  if (!latest) return null;
+    const pageMatches = (data as GitHubRelease[])
+      .filter(
+        (r) => typeof r?.tag_name === 'string' && r.tag_name.startsWith(TAG_PREFIX),
+      )
+      .filter((r) => !r.draft && !r.prerelease);
+    if (pageMatches.length > 0) {
+      // Releases come back newest-first from GitHub; once a page yields any
+      // matching extension release, older pages cannot beat it.
+      matchedReleases = pageMatches;
+      break;
+    }
 
-  const zip = (latest.assets ?? []).find(
-    (a) => typeof a?.name === 'string' && a.name.endsWith('.zip'),
-  );
+    nextUrl = parseNextLink(response.headers?.get?.('link'));
+  }
+
+  if (matchedReleases.length === 0) return null;
+
+  matchedReleases.sort((a, b) => timestamp(b) - timestamp(a));
+  const latest = matchedReleases[0];
+  const zip = findZipAsset(latest);
 
   return {
     tag: latest.tag_name,

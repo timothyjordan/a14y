@@ -16,7 +16,7 @@ The check measures `byte_size(html) / byte_size(markdown)` for the same URL. It 
 
 ## How to implement it
 
-If the mirror is bigger than the HTML, the mirror is almost certainly including chrome, scripts, or inlined HTML that should be stripped. See [markdown.navigation-stripped](/checks/markdown.navigation-stripped/) and [markdown.valid-markdown](/checks/markdown.valid-markdown/) for the most common culprits. The cleanest fix is usually to publish the source markdown directly rather than converting from rendered HTML.
+If the mirror is bigger than the HTML, the mirror is almost certainly including chrome, scripts, or inlined HTML that should be stripped. See [`markdown.navigation-stripped`](../markdown.navigation-stripped/) and [`markdown.valid-markdown`](../markdown.valid-markdown/) for the most common culprits. The cleanest fix is usually to publish the source markdown directly rather than converting from rendered HTML.
 
 ### Pass
 

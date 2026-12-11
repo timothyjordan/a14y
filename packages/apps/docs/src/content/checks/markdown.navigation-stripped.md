@@ -23,7 +23,7 @@ Generate the markdown mirror from the article body only — strip the layout she
 ```markdown
 # Install a14y
 
-Run `npm install -g @a14y/cli` and then `a14y https://example.com` to audit a site.
+Run `npm install -g a14y` and then `a14y https://example.com` to audit a site.
 ```
 
 ### Fail
@@ -33,7 +33,7 @@ Run `npm install -g @a14y/cli` and then `a14y https://example.com` to audit a si
 
 # Install a14y
 
-Run `npm install -g @a14y/cli` ...
+Run `npm install -g a14y` ...
 
 <footer>© 2026</footer>
 ```

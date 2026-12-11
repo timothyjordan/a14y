@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Build workspaces in dependency order so downstream packages resolve
+      # compiled dist/ outputs and types cleanly.
+      - name: Build @a14y/core
+        run: npm run build --workspace @a14y/core
+
+      - name: Build @a14y/telemetry
+        run: npm run build --workspace @a14y/telemetry
+
+      - name: Build a14y CLI
+        run: npm run build --workspace a14y
+
+      - name: Build @a14y/extension
+        run: npm run build --workspace @a14y/extension
+
+      - name: Build @a14y/scan-proxy
+        run: npm run build --workspace @a14y/scan-proxy
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Verify generated READMEs are up to date
+        run: npm run docs:check

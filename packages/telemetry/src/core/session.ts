@@ -1,10 +1,12 @@
 import type { Adapter } from '../adapters/types';
-import type { AppName, ConfigProvider } from './types';
+import type { AppName, ConfigProvider, DeviceIdProvider } from './types';
 
 export interface Session {
   appName: AppName;
   appVersion: string;
-  deviceId: string;
+  deviceId: string | null;
+  deviceIdProvider: DeviceIdProvider;
+  deviceIdPromise: Promise<string> | null;
   sessionId: string;
   enabled: boolean;
   adapter: Adapter;

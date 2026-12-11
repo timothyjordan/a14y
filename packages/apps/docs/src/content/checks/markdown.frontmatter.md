@@ -14,7 +14,7 @@ references:
 
 ## How the check decides
 
-The check fetches the markdown mirror, parses its YAML frontmatter with [gray-matter](https://github.com/jonschlinkert/gray-matter), and asserts every one of `title`, `description`, `doc_version`, and `last_updated` is present. Fails (with the missing keys) if any are absent. Returns N/A if no mirror was published at all.
+The check fetches the markdown mirror, parses its leading `---`-delimited YAML frontmatter block for top-level keys, and asserts every one of `title`, `description`, `doc_version`, and `last_updated` is present. Fails (with the missing keys) if any are absent. Returns N/A if no mirror was published at all.
 
 ## How to implement it
 

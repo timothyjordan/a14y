@@ -34,6 +34,7 @@ import {
 import { emitScorecardChecks } from './scorecardEvents';
 import { runSkillsCommand } from './skills';
 import { runInstallCommand } from './install';
+import { parseIntFlag, preprocessArgv, validateIntFlag } from './cliArgs';
 
 const STATUS_ICON: Record<CheckResult['status'], string> = {
   pass: chalk.green('✓'),
@@ -60,24 +61,25 @@ program
     `scorecard version to evaluate against, or "draft" for the in-progress scorecard. Repeat the flag to score the same scan against multiple scorecards in one invocation. Defaults to "${LATEST_SCORECARD}".`,
     (value: string, prev: string[] | undefined) => [...(prev ?? []), value],
   )
-  .option('--max-pages <n>', 'maximum pages to crawl in site mode', (v) => parseInt(v, 10), 500)
-  .option('--concurrency <n>', 'parallel fetches during crawling', (v) => parseInt(v, 10), 8)
+  .option('--max-pages <n>', 'maximum pages to crawl in site mode', parseIntFlag, 500)
+  .option('--concurrency <n>', 'parallel fetches during crawling', parseIntFlag, 8)
   .option(
     '--page-check-concurrency <n>',
     'parallel page-check evaluations (lower bounds peak memory on huge sites)',
-    (v) => parseInt(v, 10),
+    parseIntFlag,
     4,
   )
-  .option('--polite-delay <ms>', 'minimum delay between request starts', (v) => parseInt(v, 10), 250)
+  .option('--polite-delay <ms>', 'minimum delay between request starts', parseIntFlag, 250)
   .option('-o, --output <format>', 'text, json, or agent-prompt', 'text')
-  .option('--fail-under <score>', 'exit 1 if the final score is below this threshold', (v) => parseInt(v, 10))
+  .option('--fail-under <score>', 'exit 1 if the final score is below this threshold', parseIntFlag)
   .option('--no-share', 'omit the shareable score block from text output')
   .option('-v, --verbose', 'stream progress events to stderr')
   .action(async (url: string, options, command) => {
     if (options.mode !== 'page' && options.mode !== 'site') {
       console.error(chalk.red(`Invalid --mode "${options.mode}", expected "page" or "site"`));
       track('cli_error', { command: 'check', phase: 'normalize', error_class: 'InvalidArg' });
-      process.exit(2);
+      process.exitCode = 2;
+      return;
     }
     if (
       options.output !== 'text' &&
@@ -90,7 +92,22 @@ program
         ),
       );
       track('cli_error', { command: 'check', phase: 'normalize', error_class: 'InvalidArg' });
-      process.exit(2);
+      process.exitCode = 2;
+      return;
+    }
+    const numericError =
+      validateIntFlag('--max-pages', options.maxPages, 1) ??
+      validateIntFlag('--concurrency', options.concurrency, 1) ??
+      validateIntFlag('--page-check-concurrency', options.pageCheckConcurrency, 1) ??
+      validateIntFlag('--polite-delay', options.politeDelay, 0) ??
+      (options.failUnder !== undefined
+        ? validateIntFlag('--fail-under', options.failUnder, 0, 100)
+        : null);
+    if (numericError) {
+      console.error(chalk.red(numericError));
+      track('cli_error', { command: 'check', phase: 'normalize', error_class: 'InvalidArg' });
+      process.exitCode = 2;
+      return;
     }
 
     const cliInit = command.parent?.cliInit as Awaited<ReturnType<typeof initCliTelemetry>> | undefined;
@@ -114,7 +131,8 @@ program
         ),
       );
       track('cli_error', { command: 'check', phase: 'normalize', error_class: 'InvalidArg' });
-      process.exit(2);
+      process.exitCode = 2;
+      return;
     }
     for (const v of scorecardVersions) {
       if (isDraftScorecardVersion(v)) {
@@ -134,7 +152,7 @@ program
       // is repeated. Consumers that grouped by `scorecard_version` keep
       // working for single-scorecard runs.
       scorecard_version: scorecardVersions[0],
-      scorecard_versions: scorecardVersions,
+      scorecard_versions: scorecardVersions.join(','),
       output_format: options.output,
       verbose: options.verbose === true,
       run_id: runId,
@@ -159,7 +177,8 @@ program
         error_class: errorClassName(e),
         run_id: runId,
       });
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
 
     const useSpinner = options.output === 'text' && !options.verbose && process.stderr.isTTY;
@@ -201,7 +220,8 @@ program
         error_class: errorClassName(e),
         run_id: runId,
       });
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
 
     // `--fail-under` and the spinner "Score: …" line always refer to the
@@ -217,7 +237,7 @@ program
     track('cli_run_completed', {
       mode: options.mode,
       scorecard_version: primary.scorecardVersion,
-      scorecard_versions: results.map((r) => r.scorecardVersion),
+      scorecard_versions: results.map((r) => r.scorecardVersion).join(','),
       score_bucket: bucketScore(primary.summary.score),
       page_count_bucket: bucketPageCount(primary.pages.length),
       duration_ms_bucket: bucketDurationMs(Date.now() - runStart),
@@ -255,7 +275,8 @@ program
       console.error(
         chalk.red(`\nScore ${primary.summary.score} is below threshold ${options.failUnder}`),
       );
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
   });
 
@@ -321,7 +342,8 @@ program
     if (options.output !== 'text' && options.output !== 'json') {
       console.error(chalk.red(`Invalid --output "${options.output}", expected "text" or "json"`));
       track('cli_error', { command: 'skill', phase: 'normalize', error_class: 'InvalidArg' });
-      process.exit(2);
+      process.exitCode = 2;
+      return;
     }
     const cliInit = command.parent?.cliInit as Awaited<ReturnType<typeof initCliTelemetry>> | undefined;
     const exitCode = await runSkillsCommand(
@@ -333,7 +355,7 @@ program
         track,
       },
     );
-    if (exitCode !== 0) process.exit(exitCode);
+    if (exitCode !== 0) process.exitCode = exitCode;
   });
 
 program
@@ -360,7 +382,8 @@ program
     if (options.output !== 'text' && options.output !== 'json') {
       console.error(chalk.red(`Invalid --output "${options.output}", expected "text" or "json"`));
       track('cli_error', { command: 'install', phase: 'normalize', error_class: 'InvalidArg' });
-      process.exit(2);
+      process.exitCode = 2;
+      return;
     }
     const cliInit = command.parent?.cliInit as Awaited<ReturnType<typeof initCliTelemetry>> | undefined;
     const exitCode = await runInstallCommand(
@@ -372,7 +395,7 @@ program
         track,
       },
     );
-    if (exitCode !== 0) process.exit(exitCode);
+    if (exitCode !== 0) process.exitCode = exitCode;
   });
 
 program.addHelpText(
@@ -418,15 +441,7 @@ Tip: 'check' is the default — 'a14y <url>' works the same as 'a14y check <url>
 `,
 );
 
-// Default to the `check` subcommand when the first positional is neither a
-// known command nor a flag. `a14y example.com` should behave the same as
-// `a14y check example.com`.
-const KNOWN_COMMANDS = new Set(['check', 'scorecards', 'skill', 'install', 'help']);
-const argv = process.argv.slice();
-const firstPositional = argv.findIndex((a, i) => i >= 2 && !a.startsWith('-'));
-if (firstPositional !== -1 && !KNOWN_COMMANDS.has(argv[firstPositional])) {
-  argv.splice(firstPositional, 0, 'check');
-}
+const argv = preprocessArgv(process.argv);
 
 async function main(): Promise<void> {
   const flagDisabled = argv.includes('--no-telemetry');
@@ -446,7 +461,8 @@ async function main(): Promise<void> {
     });
     console.error(chalk.red('Fatal:'), (e as Error).message);
     await flushAndShutdown();
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   await flushAndShutdown();

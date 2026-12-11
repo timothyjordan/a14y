@@ -13,8 +13,12 @@ function categorize(pathname: string): string {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/' || path === '') return 'home';
   if (path.startsWith('/spec')) return 'spec';
+  if (/^\/scorecards\/[^/]+\/checks\//.test(path)) return 'check_detail';
   if (path.startsWith('/scorecards') || path.startsWith('/scorecard')) return 'scorecard';
-  if (path.startsWith('/check/') || path.startsWith('/checks')) return 'check_detail';
+  if (path.startsWith('/leaderboard')) return 'leaderboard';
+  if (path.startsWith('/research')) return 'research';
+  if (path.startsWith('/badge')) return 'badge';
+  if (path.startsWith('/chrome-extension')) return 'chrome_extension';
   if (path.startsWith('/glossary')) return 'glossary';
   if (path.startsWith('/privacy')) return 'privacy';
   return 'other';

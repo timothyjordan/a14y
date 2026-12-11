@@ -101,6 +101,7 @@ export interface OffscreenRunConfig {
   url: string;
   mode: RunMode;
   scorecardVersion: string;
+  runId?: string;
   maxPages?: number;
   concurrency?: number;
   pageCheckConcurrency?: number;
@@ -113,6 +114,8 @@ export type OffscreenReadyResponse =
 
 export interface OffscreenProgressMessage {
   type: 'offscreen-progress';
+  /** Per-run id used to ignore stale progress messages from prior runs. */
+  runId?: string;
   /** Phase string the popup will display verbatim. */
   phase: string;
   /** Pages discovered so far (0 in single-page mode). */
@@ -123,11 +126,13 @@ export interface OffscreenProgressMessage {
 
 export interface OffscreenDoneMessage {
   type: 'offscreen-done';
+  runId?: string;
   result: SiteRun;
 }
 
 export interface OffscreenErrorMessage {
   type: 'offscreen-error';
+  runId?: string;
   error: string;
 }
 

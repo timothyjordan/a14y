@@ -30,9 +30,11 @@ and is not retained anywhere on your machine.
 
 The CLI sends an event for each of:
 
-- `cli_command_invoked`: the command name (`check` / `scorecards`), output format, mode, scorecard version, and `run_id`.
+- `cli_command_invoked`: the command name (`check` / `scorecards` / `skill`), output format, mode, scorecard version, and `run_id`.
 - `cli_run_completed`: bucketed score (e.g. `76-100`), bucketed page count, bucketed run duration, bucketed counts of failed, warned, and errored checks, and `run_id`. No URL.
 - `cli_error`: the error class name (no message, no stack trace), the phase it happened in, and `run_id`.
+- `cli_skill_applied`: when installing or updating the a14y agent skill, the action (`install` / `update`), install method (`copy` / `link`), target outcome counts (created, updated, unchanged, skipped, errors), the installed skill version, and `run_id`. No file paths or project names.
+- `cli_skill_removed`: when uninstalling the a14y agent skill, target outcome counts (removed, skipped, errors) and `run_id`. No file paths or project names.
 - `scorecard_check_result`: one event per scorecard check that ran. Carries the stable check id (e.g. `html.canonical-link`), the resulting status (`pass` / `fail` / `warn` / `error` / `na`), the scorecard version, the surface (`cli`), and `run_id`. For checks that run on every crawled page, also includes aggregate `failed_pages` and `total_pages` counts. No URL, no per-page outcomes.
 
 ### From the Chrome extension

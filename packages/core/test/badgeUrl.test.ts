@@ -87,4 +87,49 @@ describe('parseBadgeParams', () => {
     const built = buildBadgeUrl(baseRun).replace('m=site', 'm=other');
     expect(parseBadgeParams(new URL(built).search)?.mode).toBeUndefined();
   });
+
+  it('preserves valid semver-ish versions and ISO dates', () => {
+    const parsed = parseBadgeParams('?s=91&a=35&t=38&v=0.3.0-draft&d=2026-06-15');
+    expect(parsed?.scorecardVersion).toBe('0.3.0-draft');
+    expect(parsed?.date).toBe('2026-06-15');
+
+    const minorOnly = parseBadgeParams('?s=91&a=35&t=38&v=0.2&d=2026-01-02');
+    expect(minorOnly?.scorecardVersion).toBe('0.2');
+    expect(minorOnly?.date).toBe('2026-01-02');
+  });
+
+  it('rejects XSS payloads and malformed values in v and d', () => {
+    const xssParams = new URLSearchParams({
+      s: '91',
+      a: '35',
+      t: '38',
+      v: '<img src=x onerror=1>',
+      d: '<svg onload=1>',
+    });
+    const parsed = parseBadgeParams(xssParams);
+    expect(parsed?.scorecardVersion).toBe('');
+    expect(parsed?.date).toBe('');
+
+    const suffixInjection = new URLSearchParams({
+      s: '91',
+      a: '35',
+      t: '38',
+      v: '0.2.0<script>alert(1)</script>',
+      d: '2026-06-15"><img src=x onerror=1>',
+    });
+    const parsedSuffix = parseBadgeParams(suffixInjection);
+    expect(parsedSuffix?.scorecardVersion).toBe('');
+    expect(parsedSuffix?.date).toBe('');
+
+    const overlongVersion = new URLSearchParams({
+      s: '91',
+      a: '35',
+      t: '38',
+      v: `0.3.0-${'a'.repeat(40)}`,
+      d: 'not-a-date',
+    });
+    const parsedOverlong = parseBadgeParams(overlongVersion);
+    expect(parsedOverlong?.scorecardVersion).toBe('');
+    expect(parsedOverlong?.date).toBe('');
+  });
 });

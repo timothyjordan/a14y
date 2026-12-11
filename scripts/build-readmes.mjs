@@ -23,6 +23,7 @@ const REPO_ROOT = resolve(__dirname, '..');
 const DOCS_DIR = join(REPO_ROOT, 'docs');
 const CLI_ENTRY = join(REPO_ROOT, 'packages/apps/cli/dist/index.js');
 const CORE_ENTRY = join(REPO_ROOT, 'packages/core/dist/cjs/index.js');
+const TELEMETRY_ENTRY = join(REPO_ROOT, 'packages/telemetry/dist/cjs/index.js');
 
 const BANNER =
   '<!-- THIS FILE IS GENERATED. Edit docs/templates/ or docs/fragments/ and run `npm run docs`. -->\n\n';
@@ -37,6 +38,17 @@ function ensureCoreBuilt() {
   });
   if (result.status !== 0) {
     throw new Error('Failed to build @a14y/core before generating READMEs.');
+  }
+}
+
+function ensureTelemetryBuilt() {
+  if (existsSync(TELEMETRY_ENTRY)) return;
+  const result = spawnSync('npm', ['--workspace', '@a14y/telemetry', 'run', 'build'], {
+    cwd: REPO_ROOT,
+    stdio: 'inherit',
+  });
+  if (result.status !== 0) {
+    throw new Error('Failed to build @a14y/telemetry before generating READMEs.');
   }
 }
 
@@ -140,6 +152,7 @@ const TARGETS = [
 
 function main() {
   ensureCoreBuilt();
+  ensureTelemetryBuilt();
   ensureCliBuilt();
   const results = TARGETS.map((t) => {
     const rendered = render(join(DOCS_DIR, 'templates', t.template), t.vars || {});
