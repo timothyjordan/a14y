@@ -7,12 +7,13 @@ const BLOCKED_HOSTNAMES = new Set(['localhost', '0.0.0.0', '::', '[::]']);
 /**
  * Validate a user-supplied target URL before the proxy will fetch it.
  *
- * Guards against the obvious SSRF vectors: non-http(s) schemes, non-default
- * ports (port scanning), and literal addresses inside loopback / private /
- * link-local ranges or cloud-metadata hosts. This checks the literal host in
- * the URL; it does not resolve DNS, so a public name that resolves to a
- * private IP (DNS rebinding) is out of scope here; the deploy runs with no
- * VPC connector, so the proxy has no route to private networks anyway.
+ * Guards against SSRF vectors: non-http(s) schemes, non-default ports (port
+ * scanning), internal/localhost hostnames (including trailing-dot and
+ * subdomain variants), and literal IPv4/IPv6 addresses inside loopback /
+ * private / link-local / multicast / embedded-IPv4 ranges or cloud-metadata
+ * hosts. For non-literal hostnames, `handleProxy` additionally checks resolved
+ * DNS addresses via `isPrivateOrLoopbackIp` when `deps.lookupHost` is wired
+ * (always enabled in `server.ts`).
  */
 export function validateTargetUrl(raw: string | null): ValidationResult {
   if (!raw) return { ok: false, reason: 'missing url parameter' };
@@ -33,9 +34,12 @@ export function validateTargetUrl(raw: string | null): ValidationResult {
     return { ok: false, reason: 'non-default port not allowed' };
   }
 
-  const host = stripBrackets(url.hostname.toLowerCase());
+  const host = normalizeHostname(url.hostname);
   if (
+    !host ||
     BLOCKED_HOSTNAMES.has(host) ||
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
     host.endsWith('.local') ||
     host.endsWith('.internal')
   ) {
@@ -48,29 +52,41 @@ export function validateTargetUrl(raw: string | null): ValidationResult {
   return { ok: true, url };
 }
 
+/** Lowercase, strip IPv6 brackets and trailing DNS root dots. */
+export function normalizeHostname(raw: string): string {
+  return stripBrackets(raw.toLowerCase()).replace(/\.+$/, '');
+}
+
+/** True when `host` is a literal IPv4 or IPv6 address (with or without brackets). */
+export function isIpLiteral(host: string): boolean {
+  const clean = stripZone(stripBrackets(host.toLowerCase()));
+  return parseIpv4(clean) !== null || parseIpv6(clean) !== null;
+}
+
+/**
+ * True when `ip` is a literal IPv4 or IPv6 address in a loopback, unspecified,
+ * private, link-local, CGNAT, multicast, discard, or embedded-private-IPv4
+ * range (including IPv4-mapped `::ffff:0:0/96`, IPv4-compatible `::/96`,
+ * IPv4-translated `::ffff:0:0:0/96`, and NAT64 `64:ff9b::/96`).
+ */
+export function isPrivateOrLoopbackIp(ip: string): boolean {
+  const clean = stripZone(stripBrackets(ip.trim().toLowerCase()));
+  const v4 = parseIpv4(clean);
+  if (v4) return isPrivateIpv4(v4);
+
+  const v6 = parseIpv6(clean);
+  if (v6) return isPrivateIpv6(v6);
+
+  return false;
+}
+
 function stripBrackets(host: string): string {
   return host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
 }
 
-function isPrivateOrLoopbackIp(host: string): boolean {
-  const v4 = parseIpv4(host);
-  if (v4) return isPrivateIpv4(v4);
-
-  if (host.includes(':')) {
-    // IPv6 literal.
-    if (host === '::1') return true; // loopback
-    // IPv4-mapped (::ffff:a.b.c.d): check the embedded v4.
-    const mapped = host.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) {
-      const inner = parseIpv4(mapped[1]);
-      if (inner) return isPrivateIpv4(inner);
-    }
-    const head = host.slice(0, 4);
-    if (head.startsWith('fc') || head.startsWith('fd')) return true; // ULA fc00::/7
-    if (head >= 'fe80' && head <= 'febf') return true; // link-local fe80::/10
-  }
-
-  return false;
+function stripZone(host: string): string {
+  const idx = host.indexOf('%');
+  return idx === -1 ? host : host.slice(0, idx);
 }
 
 function parseIpv4(host: string): [number, number, number, number] | null {
@@ -81,6 +97,43 @@ function parseIpv4(host: string): [number, number, number, number] | null {
   return octets;
 }
 
+function parseIpv6(raw: string): Uint16Array | null {
+  if (!raw.includes(':')) return null;
+
+  let addr = raw;
+  // Convert trailing embedded dotted-quad IPv4 (e.g. ::ffff:127.0.0.1) to two hex hextets.
+  if (addr.includes('.')) {
+    const lastColon = addr.lastIndexOf(':');
+    const v4 = parseIpv4(addr.slice(lastColon + 1));
+    if (!v4) return null;
+    const hi = ((v4[0] << 8) | v4[1]).toString(16);
+    const lo = ((v4[2] << 8) | v4[3]).toString(16);
+    addr = `${addr.slice(0, lastColon + 1)}${hi}:${lo}`;
+  }
+
+  const halves = addr.split('::');
+  if (halves.length > 2) return null;
+
+  let parts: string[];
+  if (halves.length === 2) {
+    const left = halves[0] ? halves[0].split(':') : [];
+    const right = halves[1] ? halves[1].split(':') : [];
+    const missing = 8 - (left.length + right.length);
+    if (missing < 1) return null;
+    parts = [...left, ...new Array<string>(missing).fill('0'), ...right];
+  } else {
+    parts = addr.split(':');
+    if (parts.length !== 8) return null;
+  }
+
+  const groups = new Uint16Array(8);
+  for (let i = 0; i < 8; i++) {
+    if (!/^[0-9a-f]{1,4}$/.test(parts[i])) return null;
+    groups[i] = parseInt(parts[i], 16);
+  }
+  return groups;
+}
+
 function isPrivateIpv4([a, b]: [number, number, number, number]): boolean {
   if (a === 0) return true; // 0.0.0.0/8 ("this network")
   if (a === 10) return true; // 10.0.0.0/8
@@ -89,5 +142,63 @@ function isPrivateIpv4([a, b]: [number, number, number, number]): boolean {
   if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
   if (a === 192 && b === 168) return true; // 192.168.0.0/16
   if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
+  if (a >= 224) return true; // multicast (224.0.0.0/4) + reserved/broadcast (240.0.0.0/4)
+  return false;
+}
+
+function embeddedIpv4(g: Uint16Array): [number, number, number, number] {
+  return [(g[6] >> 8) & 0xff, g[6] & 0xff, (g[7] >> 8) & 0xff, g[7] & 0xff];
+}
+
+function isPrivateIpv6(g: Uint16Array): boolean {
+  const firstFiveZero = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0;
+
+  // Unspecified (::) and loopback (::1)
+  if (firstFiveZero && g[5] === 0 && g[6] === 0 && (g[7] === 0 || g[7] === 1)) {
+    return true;
+  }
+
+  // IPv4-mapped (::ffff:0:0/96)
+  if (firstFiveZero && g[5] === 0xffff) {
+    return isPrivateIpv4(embeddedIpv4(g));
+  }
+
+  // IPv4-compatible (::/96)
+  if (firstFiveZero && g[5] === 0) {
+    return isPrivateIpv4(embeddedIpv4(g));
+  }
+
+  // IPv4-translated (::ffff:0:0:0/96, RFC 2765)
+  if (g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0xffff && g[5] === 0) {
+    return isPrivateIpv4(embeddedIpv4(g));
+  }
+
+  // NAT64 well-known prefix (64:ff9b::/96, RFC 6052)
+  if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0) {
+    return isPrivateIpv4(embeddedIpv4(g));
+  }
+
+  // NAT64 local-use prefix (64:ff9b:1::/48, RFC 8215)
+  if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0x0001) {
+    return true;
+  }
+
+  // Discard-only prefix (100::/64, RFC 6666)
+  if (g[0] === 0x0100 && g[1] === 0 && g[2] === 0 && g[3] === 0) {
+    return true;
+  }
+
+  // Unique local addresses (fc00::/7)
+  if ((g[0] & 0xfe00) === 0xfc00) return true;
+
+  // Link-local unicast (fe80::/10)
+  if ((g[0] & 0xffc0) === 0xfe80) return true;
+
+  // Deprecated site-local (fec0::/10)
+  if ((g[0] & 0xffc0) === 0xfec0) return true;
+
+  // Multicast (ff00::/8)
+  if ((g[0] & 0xff00) === 0xff00) return true;
+
   return false;
 }

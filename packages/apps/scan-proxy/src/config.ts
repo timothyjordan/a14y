@@ -45,7 +45,7 @@ export const UPSTREAM_TIMEOUT_MS = 30_000;
 export const PROXY_USER_AGENT = 'a14y/0.4 (+https://github.com/timothyjordan/a14y)';
 
 /** Headers the browser is allowed to read off the proxied response. */
-export const EXPOSED_HEADERS = 'x-a14y-status, content-type, location';
+export const EXPOSED_HEADERS = 'x-a14y-status, content-type, location, x-robots-tag, link';
 
 /** Token-bucket rate limit applied per client IP.
  *
