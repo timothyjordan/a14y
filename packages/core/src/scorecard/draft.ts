@@ -47,6 +47,15 @@ export const SCORECARD_DRAFT: ScorecardManifest = {
     'sitemap-md.exists': '1.1.0',
     'agents-md.exists': '1.1.0',
     'llms-txt.exists': '1.1.0',
+    // Bumped to 1.1.0: companion checks for the three discovery files return
+    // N/A on soft-200 HTML responses to stay consistent with the 1.1.0 *.exists
+    // checks and avoid scoring SPA shells or styled 404s. Spec PR: pinned with
+    // 1.1.0 stub handlers matching 1.0.0; HTML N/A guards ship in the impl PR.
+    'llms-txt.content-type': '1.1.0',
+    'llms-txt.non-empty': '1.1.0',
+    'llms-txt.md-extensions': '1.1.0',
+    'sitemap-md.has-structure': '1.1.0',
+    'agents-md.has-min-sections': '1.1.0',
     'markdown.navigation-stripped': '1.0.0',
     'markdown.size-reduction': '1.0.0',
     'markdown.valid-markdown': '1.0.0',

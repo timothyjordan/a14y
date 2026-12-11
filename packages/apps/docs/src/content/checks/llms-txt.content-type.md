@@ -18,6 +18,8 @@ references:
 
 After locating the llms.txt file, the check reads its `Content-Type` response header. It passes if the value contains `text/plain` (case-insensitive). It returns a warning otherwise. If no llms.txt is published it returns N/A so it doesn't double-count against the score.
 
+In scorecard `v0.3.0-draft` (implementation `1.1.0`), soft-200 HTML responses, such as SPA fallback shells or HTML error pages served with status 200, return N/A rather than warning on the HTML `Content-Type`. This keeps companion checks consistent with `llms-txt.exists` `1.1.0` and avoids double-counting missing files.
+
 ## How to implement it
 
 Configure your web server or static host to serve `.txt` files with `Content-Type: text/plain; charset=utf-8`. Most static hosts (Vercel, Netlify, GitHub Pages, S3) do this by default for `.txt` files; check your custom redirects or rewrites if you've put llms.txt behind one.
