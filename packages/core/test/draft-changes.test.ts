@@ -14,7 +14,7 @@ describe('loadDraftChanges', () => {
     expect(methodology[0].pr).toBe(53);
   });
 
-  it('surfaces the nine check-level "added" entries pinned in the draft (PR #34 markdown trio + PR #64 Google-AIO trio + discovery.in-page-link + PR #146 bot-policy pair)', () => {
+  it('surfaces the fourteen check-level "added" entries pinned in the draft (PR #34 + PR #64 + in-page-link + PR #146 bot-policy + PR #145 well-known)', () => {
     const { changes } = loadDraftChanges();
     const checkIds = changes
       .filter((c): c is Extract<DraftChange, { kind: 'added' }> => c.kind === 'added')
@@ -30,6 +30,11 @@ describe('loadDraftChanges', () => {
       'markdown.navigation-stripped',
       'markdown.size-reduction',
       'markdown.valid-markdown',
+      'well-known.agent-card',
+      'well-known.agent-skills',
+      'well-known.api-catalog',
+      'well-known.mcp',
+      'well-known.oauth-protected-resource',
     ]);
   });
 
