@@ -2,6 +2,10 @@ import { crawlSite, type DiscoveredPage, type DiscoverySource } from '../crawler
 import { ConcurrentQueue } from '../crawler/queue';
 import { collectSeeds } from '../crawler/sources';
 import { DISCOVERY_INDEXED_KEY } from '../checks/page/discovery';
+import {
+  ENTRY_CONTENT_USAGE_KEY,
+  type EntryContentUsageRecord,
+} from '../checks/site/botPolicy';
 import { CANONICAL_INDEX_KEY } from '../checks/site/duplicateContent';
 import { AGENT_LINKS_INDEX_KEY, pageLinksToAgentFile } from '../checks/site/inPageLink';
 import { createHttpClient } from '../fetch/httpClient';
@@ -219,6 +223,15 @@ export async function validateMulti(opts: MultiRunOptions): Promise<SiteRun[]> {
   // after-pages `discovery.in-page-link` check. Recorded for HTML pages only
   // (non-HTML responses aren't in-page link sources).
   const agentLinkIndex = new Map<string, boolean>();
+  // Observed `Content-Usage` HTTP response header on the audited entry URL
+  // (preferred) or site root, published to `shared` after the page queue
+  // drains so `bot-policy.content-signals` adds zero extra network requests.
+  const normalizedEntryUrl = parsedInput.toString();
+  const normalizedRootUrl = baseUrl;
+  let entryContentUsage: EntryContentUsageRecord | undefined;
+  let rootContentUsage: EntryContentUsageRecord | undefined;
+  let entryContentUsageExact = false;
+  let rootContentUsageExact = false;
   // Reference count of active `handlePage` executions per `finalUrl` so
   // concurrent redirects to the same final URL do not evict each other's
   // per-page cache entries mid-check.
@@ -290,6 +303,31 @@ export async function validateMulti(opts: MultiRunOptions): Promise<SiteRun[]> {
           agentLinkIndex.set(input.page.originalUrl, pageLinksToAgentFile(input.page));
         } else {
           canonicalIndex.set(input.page.originalUrl, input.page.originalUrl);
+        }
+
+        const origNorm = normalizeHttpUrl(input.page.originalUrl);
+        const finalNorm = normalizeHttpUrl(input.page.url);
+        if (
+          origNorm === normalizedEntryUrl ||
+          (!entryContentUsageExact && finalNorm === normalizedEntryUrl)
+        ) {
+          entryContentUsage = {
+            reachable: true,
+            headerValue: input.page.headers.get('content-usage'),
+            url: input.page.url,
+          };
+          if (origNorm === normalizedEntryUrl) entryContentUsageExact = true;
+        }
+        if (
+          origNorm === normalizedRootUrl ||
+          (!rootContentUsageExact && finalNorm === normalizedRootUrl)
+        ) {
+          rootContentUsage = {
+            reachable: true,
+            headerValue: input.page.headers.get('content-usage'),
+            url: input.page.url,
+          };
+          if (origNorm === normalizedRootUrl) rootContentUsageExact = true;
         }
       } finally {
         // Release the FetchedPage so cheerio + the body string can be
@@ -366,10 +404,19 @@ export async function validateMulti(opts: MultiRunOptions): Promise<SiteRun[]> {
     await pageCheckQueue.onIdle();
   }
 
-  // Page fan-out is done. Publish the canonical index so after-pages
-  // site checks (e.g. discovery.no-duplicate-content) can read it.
+  // Page fan-out is done. Publish the canonical index and entry/root
+  // Content-Usage header so after-pages site checks can read them.
   shared.set(CANONICAL_INDEX_KEY, canonicalIndex);
   shared.set(AGENT_LINKS_INDEX_KEY, agentLinkIndex);
+  const chosenContentUsage =
+    entryContentUsage?.headerValue != null
+      ? entryContentUsage
+      : rootContentUsage?.headerValue != null
+        ? rootContentUsage
+        : (entryContentUsage ?? rootContentUsage);
+  if (chosenContentUsage) {
+    shared.set(ENTRY_CONTENT_USAGE_KEY, chosenContentUsage);
+  }
 
   // Run after-pages site checks now that everything they need is in
   // `shared`. Then merge their outcomes with the before-pages set so
@@ -443,6 +490,14 @@ function buildCheckUnion(checks: ResolvedCheck[]): Map<string, UnionEntry> {
 
 function unionKey(id: string, implementationVersion: string): string {
   return `${id}@${implementationVersion}`;
+}
+
+function normalizeHttpUrl(url: string): string {
+  try {
+    return new URL(url).toString();
+  } catch {
+    return url;
+  }
 }
 
 /**

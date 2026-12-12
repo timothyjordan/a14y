@@ -133,4 +133,45 @@ describe('CLI/extension parity contract', () => {
     const pagePass = run.pages[0].checks.filter((c) => c.status === 'pass').length;
     expect(sitePass + pagePass).toBe(run.summary.passed);
   });
+
+  it('produces byte-identical SiteRuns on 0.3.0-draft including bot-policy checks', async () => {
+    const draftRoutes = {
+      ...routes,
+      'https://example.com/': {
+        ...routes['https://example.com/'],
+        headers: {
+          ...routes['https://example.com/'].headers,
+          'content-usage': 'train-ai=n, search=y',
+        },
+      },
+      'https://example.com/robots.txt': {
+        body:
+          'User-agent: *\nContent-Signal: search=yes, ai-train=no\nAllow: /\n\n' +
+          'User-agent: GPTBot\nDisallow: /\n',
+        headers: { 'content-type': 'text/plain' },
+      },
+    };
+    const a = await validate({
+      url: 'https://example.com/',
+      mode: 'site',
+      scorecardVersion: '0.3.0-draft',
+      http: fakeHttpClient(draftRoutes),
+      politeDelayMs: 0,
+    });
+    const b = await validate({
+      url: 'https://example.com/',
+      mode: 'site',
+      scorecardVersion: '0.3.0-draft',
+      http: fakeHttpClient(draftRoutes),
+      politeDelayMs: 0,
+    });
+
+    const sortPages = (run: import('../src/runner/runSite').SiteRun) => ({
+      ...strip(run),
+      pages: [...run.pages].sort((p, q) => p.finalUrl.localeCompare(q.finalUrl)),
+    });
+    expect(sortPages(a)).toEqual(sortPages(b));
+    expect(a.siteChecks.find((c) => c.id === 'bot-policy.content-signals')?.status).toBe('pass');
+    expect(a.siteChecks.find((c) => c.id === 'bot-policy.granular-ai-bot-rules')?.status).toBe('pass');
+  });
 });

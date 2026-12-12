@@ -313,4 +313,41 @@ describe('validateMulti — divergent impl versions', () => {
     expect(draft.get('agents-md.exists')?.status).toBe('fail');
     expect(draft.get('agents-md.has-min-sections')?.status).toBe('na');
   });
+
+  it('0.3.0-draft evaluates bot-policy checks while 0.2.0 omits them and stays frozen', async () => {
+    const routes: Record<string, FakeRoute> = {
+      ...buildRoutes(),
+      'https://example.com/': {
+        body: fullHtml,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'content-usage': 'train-ai=n, ai-use=y, search=y',
+        },
+      },
+      'https://example.com/robots.txt': {
+        body:
+          'User-agent: *\nContent-Signal: search=yes, ai-train=no\nAllow: /\n\n' +
+          'User-agent: OAI-SearchBot\nAllow: /\n\n' +
+          'User-agent: GPTBot\nDisallow: /\n',
+        headers: { 'content-type': 'text/plain' },
+      },
+    };
+    const runs = await validateMulti({
+      url: `${BASE}/`,
+      mode: 'page',
+      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_DRAFT.version],
+      http: fakeHttpClient(routes),
+    });
+
+    const v02 = new Map(runs[0].siteChecks.map((c) => [c.id, c] as const));
+    const draft = new Map(runs[1].siteChecks.map((c) => [c.id, c] as const));
+
+    expect(v02.has('bot-policy.content-signals')).toBe(false);
+    expect(v02.has('bot-policy.granular-ai-bot-rules')).toBe(false);
+    expect(v02.get('robots-txt.exists')?.status).toBe('pass');
+    expect(v02.get('robots-txt.allows-ai-bots')?.status).toBe('fail');
+
+    expect(draft.get('bot-policy.content-signals')?.status).toBe('pass');
+    expect(draft.get('bot-policy.granular-ai-bot-rules')?.status).toBe('pass');
+  });
 });
