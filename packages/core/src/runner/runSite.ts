@@ -8,6 +8,12 @@ import {
 } from '../checks/site/botPolicy';
 import { CANONICAL_INDEX_KEY } from '../checks/site/duplicateContent';
 import { AGENT_LINKS_INDEX_KEY, pageLinksToAgentFile } from '../checks/site/inPageLink';
+import {
+  CAPABILITY_SIGNALS_KEY,
+  createCapabilitySignalsAccumulator,
+  finalizeCapabilitySignals,
+  recordPageCapabilitySignals,
+} from '../checks/site/_capabilitySignals';
 import { createHttpClient } from '../fetch/httpClient';
 import type { HttpClient } from '../fetch/types';
 import { getScorecard, LATEST_SCORECARD } from '../scorecard';
@@ -232,6 +238,10 @@ export async function validateMulti(opts: MultiRunOptions): Promise<SiteRun[]> {
   let rootContentUsage: EntryContentUsageRecord | undefined;
   let entryContentUsageExact = false;
   let rootContentUsageExact = false;
+  // Per-page capability discovery signals (Link headers, HTML <link> tags,
+  // HTTP 401 Bearer challenges, and strict HTTP-API signals) consumed by the
+  // after-pages `well-known.*` capability checks in both page and site modes.
+  const capabilitySignals = createCapabilitySignalsAccumulator();
   // Reference count of active `handlePage` executions per `finalUrl` so
   // concurrent redirects to the same final URL do not evict each other's
   // per-page cache entries mid-check.
@@ -304,7 +314,6 @@ export async function validateMulti(opts: MultiRunOptions): Promise<SiteRun[]> {
         } else {
           canonicalIndex.set(input.page.originalUrl, input.page.originalUrl);
         }
-
         const origNorm = normalizeHttpUrl(input.page.originalUrl);
         const finalNorm = normalizeHttpUrl(input.page.url);
         if (
@@ -329,6 +338,7 @@ export async function validateMulti(opts: MultiRunOptions): Promise<SiteRun[]> {
           };
           if (origNorm === normalizedRootUrl) rootContentUsageExact = true;
         }
+        recordPageCapabilitySignals(input.page, capabilitySignals);
       } finally {
         // Release the FetchedPage so cheerio + the body string can be
         // garbage-collected before the next page's checks claim a slot.
@@ -417,6 +427,7 @@ export async function validateMulti(opts: MultiRunOptions): Promise<SiteRun[]> {
   if (chosenContentUsage) {
     shared.set(ENTRY_CONTENT_USAGE_KEY, chosenContentUsage);
   }
+  shared.set(CAPABILITY_SIGNALS_KEY, finalizeCapabilitySignals(capabilitySignals));
 
   // Run after-pages site checks now that everything they need is in
   // `shared`. Then merge their outcomes with the before-pages set so

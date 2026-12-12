@@ -61,6 +61,12 @@ export interface HttpFetchOptions {
    * and truncating. Defaults to the client-level `maxBodyBytes` (10 MB).
    */
   maxBodyBytes?: number;
+  /**
+   * Optional per-hop URL validator invoked before following each 3xx redirect
+   * target. Returning false aborts the redirect chain before any network
+   * request is sent to the disallowed target.
+   */
+  validateRedirectUrl?: (targetUrl: string) => boolean;
 }
 
 export interface HttpResponse {

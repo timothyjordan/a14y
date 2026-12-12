@@ -15,14 +15,12 @@ references:
     url: https://www.rfc-editor.org/rfc/rfc9264
 ---
 
-> **Status: spec.** This check is pinned in the `0.3.0-draft` scorecard with a placeholder that returns N/A while the detector is implemented. The contract below is what it will assert once detection ships; it does not yet affect your score.
-
 ## How the check decides
 
 The check runs once per site after pages have been fetched and inspects these discovery sources in order:
 
 1. `/.well-known/api-catalog` (following 3xx redirects as permitted by RFC 9727 Section 3.1).
-2. HTTP `Link` headers and HTML `<link>` elements collected from crawled pages with `rel="api-catalog"` (RFC 9727 Section 4).
+2. HTTP `Link` headers and HTML `<link>` elements collected from crawled pages with `rel="api-catalog"` (RFC 9727 Section 4; at most 3 unique advertised link targets are inspected, and any additional targets omitted by the cap are listed in `details.omittedLinkTargets`).
 
 When a non-HTML 2xx response is found, it must parse as a JSON object containing a non-empty `linkset` array of plain objects (RFC 9264 / RFC 9727). Soft-200 HTML shells and styled HTML 404 responses are treated as absent.
 

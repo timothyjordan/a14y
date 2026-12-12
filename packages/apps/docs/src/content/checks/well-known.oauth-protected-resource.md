@@ -15,15 +15,13 @@ references:
     url: https://www.rfc-editor.org/rfc/rfc8414
 ---
 
-> **Status: spec.** This check is pinned in the `0.3.0-draft` scorecard with a placeholder that returns N/A while the detector is implemented. The contract below is what it will assert once detection ships; it does not yet affect your score.
-
 ## How the check decides
 
 The check runs once per site after pages have been fetched and inspects these discovery sources in order:
 
 1. `/.well-known/oauth-protected-resource` (RFC 9728 OAuth 2.0 Protected Resource Metadata).
 2. `/.well-known/oauth-authorization-server` (RFC 8414 OAuth 2.0 Authorization Server Metadata).
-3. Any `resource_metadata="<url>"` URI advertised in an HTTP `401` `WWW-Authenticate: Bearer` header observed during the crawl (RFC 9728 Section 5.1).
+3. Any `resource_metadata="<url>"` URI advertised in an HTTP `401` `WWW-Authenticate: Bearer` header observed during the crawl (RFC 9728 Section 5.1; at most 3 unique advertised URIs are inspected, and any additional URIs omitted by the cap are listed in `details.omittedLinkTargets`).
 
 Every non-HTML 2xx response (soft-200 HTML shells and styled HTML 404 pages are treated as absent) must parse as a JSON object and satisfy its standard's required fields:
 

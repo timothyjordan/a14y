@@ -350,4 +350,60 @@ describe('validateMulti — divergent impl versions', () => {
     expect(draft.get('bot-policy.content-signals')?.status).toBe('pass');
     expect(draft.get('bot-policy.granular-ai-bot-rules')?.status).toBe('pass');
   });
+
+  it('0.3.0-draft evaluates well-known capability checks while frozen 0.2.0 omits them completely', async () => {
+    const routes = buildRoutes();
+    routes['https://example.com/.well-known/agent-skills/index.json'] = {
+      body: JSON.stringify({
+        version: '1.0',
+        skills: [
+          {
+            name: 'docs-helper',
+            description: 'Helps agents navigate Example Docs.',
+            url: 'https://example.com/SKILL.md',
+          },
+        ],
+      }),
+      headers: { 'content-type': 'application/json' },
+    };
+    routes['https://example.com/.well-known/mcp/server-card.json'] = {
+      body: JSON.stringify({
+        name: 'example-mcp',
+        version: '1.0.0',
+        capabilities: { tools: {} },
+      }),
+      headers: { 'content-type': 'application/json' },
+    };
+    routes['https://example.com/.well-known/agent-card.json'] = {
+      body: JSON.stringify({
+        name: 'Example Agent',
+        description: 'Handles support tasks.',
+        version: '1.0.0',
+        url: 'https://example.com/a2a',
+        skills: [],
+      }),
+      headers: { 'content-type': 'application/json' },
+    };
+
+    const runs = await validateMulti({
+      url: BASE,
+      mode: 'page',
+      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_DRAFT.version],
+      http: fakeHttpClient(routes),
+    });
+
+    const v02Ids = new Set(runs[0].siteChecks.map((c) => c.id));
+    expect(v02Ids.has('well-known.agent-skills')).toBe(false);
+    expect(v02Ids.has('well-known.mcp')).toBe(false);
+    expect(v02Ids.has('well-known.api-catalog')).toBe(false);
+    expect(v02Ids.has('well-known.oauth-protected-resource')).toBe(false);
+    expect(v02Ids.has('well-known.agent-card')).toBe(false);
+
+    const draft = new Map(runs[1].siteChecks.map((c) => [c.id, c] as const));
+    expect(draft.get('well-known.agent-skills')?.status).toBe('pass');
+    expect(draft.get('well-known.mcp')?.status).toBe('pass');
+    expect(draft.get('well-known.api-catalog')?.status).toBe('na');
+    expect(draft.get('well-known.oauth-protected-resource')?.status).toBe('na');
+    expect(draft.get('well-known.agent-card')?.status).toBe('pass');
+  });
 });

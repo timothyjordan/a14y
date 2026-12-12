@@ -853,6 +853,21 @@ describe('site loader in-flight promise memoization', () => {
 
     await expect(run(agentsMdExists, badCtx)).rejects.toThrow();
     expect(badCtx.shared.has('site:agents-md')).toBe(false);
+
+    await expect(run(wellKnownAgentSkills, badCtx)).rejects.toThrow();
+    expect(badCtx.shared.has('site:well-known:agent-skills')).toBe(false);
+
+    await expect(run(wellKnownMcp, badCtx)).rejects.toThrow();
+    expect(badCtx.shared.has('site:well-known:mcp')).toBe(false);
+
+    await expect(run(wellKnownApiCatalog, badCtx)).rejects.toThrow();
+    expect(badCtx.shared.has('site:well-known:api-catalog')).toBe(false);
+
+    await expect(run(wellKnownOauthProtectedResource, badCtx)).rejects.toThrow();
+    expect(badCtx.shared.has('site:well-known:oauth-protected-resource')).toBe(false);
+
+    await expect(run(wellKnownAgentCard, badCtx)).rejects.toThrow();
+    expect(badCtx.shared.has('site:well-known:agent-card')).toBe(false);
   });
 });
 
@@ -876,25 +891,42 @@ describe('site/botPolicy (registration metadata)', () => {
   });
 });
 
-describe('site/wellKnownCapabilities (spec placeholders)', () => {
+describe('site/wellKnownCapabilities (registration & default tier behavior)', () => {
   const specs: Array<{
     spec: SiteCheckSpec;
     id: string;
     phase: 'before-pages' | 'after-pages';
+    emptyStatus: 'fail' | 'na';
   }> = [
-    { spec: wellKnownAgentSkills, id: 'well-known.agent-skills', phase: 'after-pages' },
-    { spec: wellKnownMcp, id: 'well-known.mcp', phase: 'after-pages' },
-    { spec: wellKnownApiCatalog, id: 'well-known.api-catalog', phase: 'after-pages' },
+    {
+      spec: wellKnownAgentSkills,
+      id: 'well-known.agent-skills',
+      phase: 'after-pages',
+      emptyStatus: 'fail',
+    },
+    { spec: wellKnownMcp, id: 'well-known.mcp', phase: 'after-pages', emptyStatus: 'na' },
+    {
+      spec: wellKnownApiCatalog,
+      id: 'well-known.api-catalog',
+      phase: 'after-pages',
+      emptyStatus: 'na',
+    },
     {
       spec: wellKnownOauthProtectedResource,
       id: 'well-known.oauth-protected-resource',
       phase: 'after-pages',
+      emptyStatus: 'na',
     },
-    { spec: wellKnownAgentCard, id: 'well-known.agent-card', phase: 'before-pages' },
+    {
+      spec: wellKnownAgentCard,
+      id: 'well-known.agent-card',
+      phase: 'before-pages',
+      emptyStatus: 'na',
+    },
   ];
 
-  for (const { spec, id, phase } of specs) {
-    it(`${id}: is registered under Capabilities with phase ${phase} and returns na`, async () => {
+  for (const { spec, id, phase, emptyStatus } of specs) {
+    it(`${id}: is registered under Capabilities with phase ${phase} and returns ${emptyStatus} on an empty site`, async () => {
       expect(spec.id).toBe(id);
       expect(spec.scope).toBe('site');
       expect(spec.group).toBe('Capabilities');
@@ -903,7 +935,7 @@ describe('site/wellKnownCapabilities (spec placeholders)', () => {
 
       const ctx = makeSiteCtx(BASE, {});
       const result = await run(spec, ctx);
-      expect(result.status).toBe('na');
+      expect(result.status).toBe(emptyStatus);
     });
   }
 });

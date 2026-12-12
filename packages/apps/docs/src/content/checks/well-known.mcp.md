@@ -15,8 +15,6 @@ references:
     url: https://www.rfc-editor.org/rfc/rfc8615
 ---
 
-> **Status: spec.** This check is pinned in the `0.3.0-draft` scorecard with a placeholder that returns N/A while the detector is implemented. The contract below is what it will assert once detection ships; it does not yet affect your score.
-
 ## How the check decides
 
 The check runs once per site after pages have been fetched and inspects these discovery sources in order:
@@ -24,7 +22,7 @@ The check runs once per site after pages have been fetched and inspects these di
 1. `/.well-known/mcp/server-card.json` (canonical MCP Server Card path)
 2. `/.well-known/mcp.json` (widely deployed variant)
 3. `/.well-known/mcp` (bare well-known endpoint)
-4. HTTP `Link` headers and HTML `<link>` elements collected from crawled pages whose `rel` attribute contains `mcp-server-card` or `mcp`.
+4. HTTP `Link` headers and HTML `<link>` elements collected from crawled pages whose `rel` attribute contains `mcp-server-card` or `mcp` (at most 3 unique advertised link targets are inspected; any additional targets omitted by the cap are listed in `details.omittedLinkTargets`).
 
 When a candidate returns a non-HTML HTTP 2xx response (soft-200 HTML shells and styled HTML 404 pages are treated as absent), the body must parse as a JSON object that identifies an MCP server: a non-empty string `name` (either top-level `name` or nested `serverInfo.name`) and at least one capability or endpoint field (`remotes` as a non-empty array, `transport` or `transports`, a `capabilities` object, a `tools` array, a `version` string, or a `$schema` referencing `modelcontextprotocol`).
 

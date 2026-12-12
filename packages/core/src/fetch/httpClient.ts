@@ -146,8 +146,12 @@ export function createHttpClient(opts: CreateHttpClientOptions = {}): HttpClient
             // maxHops so neither an oversized redirect payload nor a thrown
             // error can leak the underlying connection/stream.
             await cancelBody(response);
+            const nextUrl = new URL(location, currentUrl).toString();
+            if (options.validateRedirectUrl && !options.validateRedirectUrl(nextUrl)) {
+              throw new Error(`Redirect target blocked by URL validator: ${nextUrl}`);
+            }
             redirectChain.push(currentUrl);
-            currentUrl = new URL(location, currentUrl).toString();
+            currentUrl = nextUrl;
             hops++;
             if (hops > maxHops) {
               throw new Error(
