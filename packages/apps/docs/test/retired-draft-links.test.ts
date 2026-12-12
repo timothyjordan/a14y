@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import nodePath from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { SCORECARDS } from '@a14y/core';
+import { markdownMirrorsIntegration } from '../src/integrations/markdown-mirrors';
 import {
   checkDocsUrl,
   resolveCheckDocsHref,
@@ -87,6 +92,35 @@ describe('listRetiredDraftRedirects', () => {
     for (const [from, to] of Object.entries(redirects)) {
       expect(routes.has(to), `redirect target ${to} must be a real route`).toBe(true);
       expect(routes.has(from), `redirect source ${from} must stay out of sitemap`).toBe(false);
+    }
+  });
+
+  it('emits markdown pointer mirrors for every retired draft route', async () => {
+    const tmpDist = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'a14y-retired-draft-md-'));
+    try {
+      const integration = markdownMirrorsIntegration();
+      const doneHook = integration.hooks['astro:build:done'];
+      expect(doneHook).toBeDefined();
+      await doneHook!({
+        dir: pathToFileURL(tmpDist),
+        pages: [],
+      } as unknown as Parameters<NonNullable<typeof doneHook>>[0]);
+
+      const overviewMd = await fs.readFile(
+        nodePath.join(tmpDist, 'scorecards/0.3.0-draft.md'),
+        'utf8',
+      );
+      expect(overviewMd).toContain('/scorecards/0.3.0.md');
+      expect(overviewMd).toContain('## Sitemap');
+
+      const checkMd = await fs.readFile(
+        nodePath.join(tmpDist, 'scorecards/0.3.0-draft/checks/llms-txt.exists.md'),
+        'utf8',
+      );
+      expect(checkMd).toContain('/scorecards/0.3.0/checks/llms-txt.exists.md');
+      expect(checkMd).toContain('## Sitemap');
+    } finally {
+      await fs.rm(tmpDist, { recursive: true, force: true });
     }
   });
 });

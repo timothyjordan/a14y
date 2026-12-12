@@ -20,7 +20,8 @@ describe('/badge/how-to-embed/ guide page (TJ-642 activation)', () => {
     expect(page).toMatch(/From the CLI/i);
     // "From the … Chrome extension" with the markup-wrapped link in between.
     expect(page).toMatch(/From the[\s\S]*Chrome extension/i);
-    expect(page).toMatch(/npx a14y check yoursite\.com --scorecard 0\.3\.0/);
+    expect(page).toMatch(/npx a14y check yoursite\.com --scorecard 0\.3\.0<\/code>/);
+    expect(page).not.toContain('0.3.0-draft');
   });
 
   it('links back to /badge/ and /leaderboard/ so readers can act on the guidance', () => {
