@@ -28,6 +28,10 @@ import {
   CANONICAL_INDEX_KEY,
 } from '../src/checks/site/duplicateContent';
 import { discoveryInPageLink, AGENT_LINKS_INDEX_KEY } from '../src/checks/site/inPageLink';
+import {
+  botPolicyContentSignals,
+  botPolicyGranularAiBotRules,
+} from '../src/checks/site/botPolicy';
 import { DISCOVERY_INDEXED_KEY } from '../src/checks/page/discovery';
 
 const BASE = 'https://example.com';
@@ -841,5 +845,27 @@ describe('site loader in-flight promise memoization', () => {
 
     await expect(run(agentsMdExists, badCtx)).rejects.toThrow();
     expect(badCtx.shared.has('site:agents-md')).toBe(false);
+  });
+});
+
+describe('site/botPolicy (spec placeholders)', () => {
+  it('registers bot-policy.content-signals in Discoverability with after-pages phase and na stub', async () => {
+    expect(botPolicyContentSignals.scope).toBe('site');
+    expect(botPolicyContentSignals.group).toBe('Discoverability');
+    expect(botPolicyContentSignals.implementations['1.0.0'].phase).toBe('after-pages');
+    const ctx = makeSiteCtx(BASE, {});
+    const r = await run(botPolicyContentSignals, ctx);
+    expect(r.status).toBe('na');
+    expect(r.message).toContain('spec placeholder');
+  });
+
+  it('registers bot-policy.granular-ai-bot-rules in Discoverability with default phase and na stub', async () => {
+    expect(botPolicyGranularAiBotRules.scope).toBe('site');
+    expect(botPolicyGranularAiBotRules.group).toBe('Discoverability');
+    expect(botPolicyGranularAiBotRules.implementations['1.0.0'].phase).toBeUndefined();
+    const ctx = makeSiteCtx(BASE, {});
+    const r = await run(botPolicyGranularAiBotRules, ctx);
+    expect(r.status).toBe('na');
+    expect(r.message).toContain('spec placeholder');
   });
 });
