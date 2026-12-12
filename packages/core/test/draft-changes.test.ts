@@ -14,13 +14,15 @@ describe('loadDraftChanges', () => {
     expect(methodology[0].pr).toBe(53);
   });
 
-  it('surfaces the seven check-level "added" entries pinned in the draft (PR #34 markdown trio + PR #64 Google-AIO trio + discovery.in-page-link)', () => {
+  it('surfaces the nine check-level "added" entries pinned in the draft (PR #34 markdown trio + PR #64 Google-AIO trio + discovery.in-page-link + PR #146 bot-policy pair)', () => {
     const { changes } = loadDraftChanges();
     const checkIds = changes
       .filter((c): c is Extract<DraftChange, { kind: 'added' }> => c.kind === 'added')
       .map((c) => c.checkId)
       .sort();
     expect(checkIds).toEqual([
+      'bot-policy.content-signals',
+      'bot-policy.granular-ai-bot-rules',
       'discovery.in-page-link',
       'discovery.no-duplicate-content',
       'html.ssr-content',
