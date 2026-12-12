@@ -174,4 +174,27 @@ describe('CLI/extension parity contract', () => {
     expect(a.siteChecks.find((c) => c.id === 'bot-policy.content-signals')?.status).toBe('pass');
     expect(a.siteChecks.find((c) => c.id === 'bot-policy.granular-ai-bot-rules')?.status).toBe('pass');
   });
+
+  it('produces byte-identical SiteRuns for 0.3.0-draft including well-known capability checks', async () => {
+    const a = await validate({
+      url: 'https://example.com/',
+      mode: 'site',
+      scorecardVersion: '0.3.0-draft',
+      http: fakeHttpClient(routes),
+      politeDelayMs: 0,
+    });
+    const b = await validate({
+      url: 'https://example.com/',
+      mode: 'site',
+      scorecardVersion: '0.3.0-draft',
+      http: fakeHttpClient(routes),
+      politeDelayMs: 0,
+    });
+
+    const sortPages = (run: import('../src/runner/runSite').SiteRun) => ({
+      ...strip(run),
+      pages: [...run.pages].sort((p, q) => p.finalUrl.localeCompare(q.finalUrl)),
+    });
+    expect(sortPages(a)).toEqual(sortPages(b));
+  });
 });

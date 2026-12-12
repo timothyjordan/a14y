@@ -15,8 +15,6 @@ references:
     url: https://www.rfc-editor.org/rfc/rfc9264
 ---
 
-> **Status: spec.** This check is pinned in the `0.3.0-draft` scorecard with a placeholder that returns N/A while the detector is implemented. The contract below is what it will assert once detection ships; it does not yet affect your score.
-
 ## How the check decides
 
 The check runs once per site after pages have been fetched and inspects these discovery sources in order:
