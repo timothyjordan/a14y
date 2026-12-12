@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.37](https://github.com/timothyjordan/a14y/compare/agentreadability-v0.4.36...agentreadability-v0.4.37) (2026-12-12)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * a14y bumped from 0.4.36 to 0.4.37
+
 ## [0.4.36](https://github.com/timothyjordan/a14y/compare/agentreadability-v0.4.35...agentreadability-v0.4.36) (2026-06-23)
 
 

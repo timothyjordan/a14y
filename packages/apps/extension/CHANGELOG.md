@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.36](https://github.com/timothyjordan/a14y/compare/extension-v0.5.35...extension-v0.5.36) (2026-12-12)
+
+
+### Bug Fixes
+
+* **extension:** wire crawl settings, fix run-state race and quota handling, update privacy copy ([#134](https://github.com/timothyjordan/a14y/issues/134)) ([4217082](https://github.com/timothyjordan/a14y/commit/421708223a67886650b7ffb54423de9ad708986a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @a14y/core bumped from 0.3.36 to 0.3.37
+    * @a14y/telemetry bumped from 0.1.33 to 0.1.34
+
 ## [0.5.35](https://github.com/timothyjordan/a14y/compare/extension-v0.5.34...extension-v0.5.35) (2026-06-23)
 
 

@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.37](https://github.com/timothyjordan/a14y/compare/core-v0.3.36...core-v0.3.37) (2026-12-12)
+
+
+### Features
+
+* **core:** cut scorecard 0.3.0 (TJ-2240) ([#153](https://github.com/timothyjordan/a14y/issues/153)) ([858a561](https://github.com/timothyjordan/a14y/commit/858a5612c64b86213b45b17c4e6c65c6d1bba039))
+* **core:** implement bot-policy content-signals and granular AI bot rules (TJ-2238) ([#151](https://github.com/timothyjordan/a14y/issues/151)) ([7bbb36d](https://github.com/timothyjordan/a14y/commit/7bbb36dc7b4dc34da36093974d29719eb92e49a1))
+* **core:** implement well-known capability discoverability checks (TJ-2239) ([#152](https://github.com/timothyjordan/a14y/issues/152)) ([2976756](https://github.com/timothyjordan/a14y/commit/2976756144ad4e3fe1a58209697d842797ff2c6a))
+* **core:** return N/A on soft-200 HTML in 1.1.0 discovery companion checks ([#144](https://github.com/timothyjordan/a14y/issues/144)) ([9472a36](https://github.com/timothyjordan/a14y/commit/9472a367f2a09c4264b5daf8553b4b4a6f8f8070))
+
+
+### Bug Fixes
+
+* **core,docs:** sanitize and escape badge version and date params ([#127](https://github.com/timothyjordan/a14y/issues/127)) ([f5f4277](https://github.com/timothyjordan/a14y/commit/f5f4277f9acf7be6e770e306251e460566f02d5c))
+* **core,telemetry:** emit valid native Node ESM builds and smoke tests ([#135](https://github.com/timothyjordan/a14y/issues/135)) ([7e96b11](https://github.com/timothyjordan/a14y/commit/7e96b1177cd8638eb0eb50adf679b8266ed1810b))
+* **core:** apply a redirected robots.txt to the scanned host ([#125](https://github.com/timothyjordan/a14y/issues/125)) ([6b02564](https://github.com/timothyjordan/a14y/commit/6b025641df9a85b4d7a9e6dbb22daf861623d447))
+* **core:** fix browser check crash, ReDoS, loader cache stampedes, and agent prompt ([#131](https://github.com/timothyjordan/a14y/issues/131)) ([f189785](https://github.com/timothyjordan/a14y/commit/f189785474eb198188c33438756816058dd2aa75))
+* **core:** harden crawler origin checks, queue pacing, memory bounds, and error handling ([#130](https://github.com/timothyjordan/a14y/issues/130)) ([a6bca87](https://github.com/timothyjordan/a14y/commit/a6bca8739a9aef7fd80e0404ca4061c42b446c75))
+* **docs,core:** generate research mirrors, fix latest-version sort, paginate releases, harden preview ([#137](https://github.com/timothyjordan/a14y/issues/137)) ([180c40a](https://github.com/timothyjordan/a14y/commit/180c40a0d7c7dc5fd02065f1504325ac01800e7c))
+
 ## [0.3.36](https://github.com/timothyjordan/a14y/compare/core-v0.3.35...core-v0.3.36) (2026-06-23)
 
 
