@@ -7,16 +7,19 @@ const SHARED_KEY = 'site:robots-txt';
 
 const AI_BOTS = ['GPTBot', 'ClaudeBot', 'CCBot', 'Google-Extended'];
 
-interface RobotsTxtResource {
+export interface RobotsTxtResource {
   found: boolean;
+  /** True when at least one /robots.txt candidate produced an HTTP response (including non-2xx). */
+  reachable?: boolean;
   url?: string;
   body?: string;
+  contentType?: string;
   parser?: ReturnType<typeof robotsParser>;
   /**
    * The same rules, bound to the URL we requested rather than the one the
    * file was finally served from. robots-parser refuses to answer for URLs
-   * on any host but the one it was built for -- isAllowed() returns
-   * undefined, and isDisallowed() turns that into true -- so `parser` gets
+   * on any host but the one it was built for: isAllowed() returns
+   * undefined, and isDisallowed() turns that into true, so `parser` gets
    * every scanned-host URL wrong when /robots.txt redirects to another
    * host. Per RFC 9309 a redirected robots.txt governs the host it was
    * requested for, so this is the parser 1.1.0+ checks should consult.
@@ -25,7 +28,7 @@ interface RobotsTxtResource {
   requestedHostParser?: ReturnType<typeof robotsParser>;
 }
 
-async function loadRobotsTxt(ctx: SiteCheckContext): Promise<RobotsTxtResource> {
+export async function loadRobotsTxt(ctx: SiteCheckContext): Promise<RobotsTxtResource> {
   const cached = ctx.shared.get(SHARED_KEY) as
     | RobotsTxtResource
     | Promise<RobotsTxtResource>
@@ -33,16 +36,19 @@ async function loadRobotsTxt(ctx: SiteCheckContext): Promise<RobotsTxtResource> 
   if (cached) return cached;
 
   const promise: Promise<RobotsTxtResource> = (async () => {
-    let result: RobotsTxtResource = { found: false };
+    let result: RobotsTxtResource = { found: false, reachable: false };
     for (const url of wellKnownCandidates(ctx, ['/robots.txt'])) {
       try {
         const resp = await ctx.http.fetch(url);
+        result.reachable = true;
         if (resp.status >= 200 && resp.status < 300) {
           const parser = robotsParser(resp.url, resp.body);
           result = {
             found: true,
+            reachable: true,
             url: resp.url,
             body: resp.body,
+            contentType: resp.headers.get('content-type') ?? undefined,
             parser,
             requestedHostParser: resp.url === url ? parser : robotsParser(url, resp.body),
           };

@@ -856,25 +856,23 @@ describe('site loader in-flight promise memoization', () => {
   });
 });
 
-describe('site/botPolicy (spec placeholders)', () => {
-  it('registers bot-policy.content-signals in Discoverability with after-pages phase and na stub', async () => {
+describe('site/botPolicy (registration metadata)', () => {
+  it('registers bot-policy.content-signals in Discoverability with after-pages phase', async () => {
     expect(botPolicyContentSignals.scope).toBe('site');
     expect(botPolicyContentSignals.group).toBe('Discoverability');
     expect(botPolicyContentSignals.implementations['1.0.0'].phase).toBe('after-pages');
     const ctx = makeSiteCtx(BASE, {});
     const r = await run(botPolicyContentSignals, ctx);
-    expect(r.status).toBe('na');
-    expect(r.message).toContain('spec placeholder');
+    expect(r.status).toBe('fail');
   });
 
-  it('registers bot-policy.granular-ai-bot-rules in Discoverability with default phase and na stub', async () => {
+  it('registers bot-policy.granular-ai-bot-rules in Discoverability with default phase', async () => {
     expect(botPolicyGranularAiBotRules.scope).toBe('site');
     expect(botPolicyGranularAiBotRules.group).toBe('Discoverability');
     expect(botPolicyGranularAiBotRules.implementations['1.0.0'].phase).toBeUndefined();
     const ctx = makeSiteCtx(BASE, {});
     const r = await run(botPolicyGranularAiBotRules, ctx);
     expect(r.status).toBe('na');
-    expect(r.message).toContain('spec placeholder');
   });
 });
 
