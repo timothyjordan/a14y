@@ -16,7 +16,7 @@ references:
 
 The check parses every markdown link `[label](url)` out of the llms.txt body and inspects each URL's path. It strips any query string or fragment, then asserts the path ends in `.md` or `.mdx`. Passes if every link does. Fails (with a list of offenders) if any don't. Warns if llms.txt has no links to evaluate. Returns N/A if no llms.txt was found at all.
 
-In scorecard `v0.3.0-draft` (implementation `1.1.0`), soft-200 HTML responses, such as SPA fallback shells or HTML error pages served with status 200, return N/A rather than evaluating the HTML payload. This keeps companion checks consistent with `llms-txt.exists` `1.1.0` and avoids double-counting missing files.
+In scorecard `v0.3.0` (implementation `1.1.0`), soft-200 HTML responses, such as SPA fallback shells or HTML error pages served with status 200, return N/A rather than evaluating the HTML payload. This keeps companion checks consistent with `llms-txt.exists` `1.1.0` and avoids double-counting missing files.
 
 ## How to implement it
 

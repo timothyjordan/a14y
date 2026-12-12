@@ -16,7 +16,7 @@ references:
 
 After locating llms.txt, the check trims whitespace from the body and asserts the result is non-empty. Returns N/A if no llms.txt was found at all.
 
-In scorecard `v0.3.0-draft` (implementation `1.1.0`), soft-200 HTML responses, such as SPA fallback shells or HTML error pages served with status 200, return N/A rather than passing on the HTML payload. This keeps companion checks consistent with `llms-txt.exists` `1.1.0` and prevents soft-200 HTML from inflating scores.
+In scorecard `v0.3.0` (implementation `1.1.0`), soft-200 HTML responses, such as SPA fallback shells or HTML error pages served with status 200, return N/A rather than passing on the HTML payload. This keeps companion checks consistent with `llms-txt.exists` `1.1.0` and prevents soft-200 HTML from inflating scores.
 
 ## How to implement it
 

@@ -11,7 +11,7 @@ import type { HttpClient, HttpFetchOptions, HttpResponse } from '../src/fetch/ty
 import { makeFetchedPage } from '../src/fetch/httpClient';
 import { validate, validateMulti } from '../src/runner/runSite';
 import { SCORECARD_0_2_0 } from '../src/scorecard/v0_2';
-import { SCORECARD_DRAFT } from '../src/scorecard/draft';
+import { SCORECARD_0_3_0 } from '../src/scorecard/v0_3';
 import type { SiteCheckContext, SiteCheckSpec } from '../src/scorecard/types';
 import { fakeHttpClient, makeSiteCtx, type FakeRoute } from './_helpers';
 
@@ -844,7 +844,7 @@ describe('runner integration: bot-policy checks across modes and scorecards', ()
     const run = await validate({
       url: 'https://example.com/',
       mode: 'page',
-      scorecardVersion: SCORECARD_DRAFT.version,
+      scorecardVersion: SCORECARD_0_3_0.version,
       http,
     });
 
@@ -890,7 +890,7 @@ describe('runner integration: bot-policy checks across modes and scorecards', ()
     const run = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: SCORECARD_DRAFT.version,
+      scorecardVersion: SCORECARD_0_3_0.version,
       http,
       politeDelayMs: 0,
     });
@@ -937,7 +937,7 @@ describe('runner integration: bot-policy checks across modes and scorecards', ()
     const run = await validate({
       url: 'https://example.com/docs',
       mode: 'site',
-      scorecardVersion: SCORECARD_DRAFT.version,
+      scorecardVersion: SCORECARD_0_3_0.version,
       http,
       politeDelayMs: 0,
     });
@@ -962,7 +962,7 @@ describe('runner integration: bot-policy checks across modes and scorecards', ()
     ).toEqual([]);
   });
 
-  it('produces deterministic results on 0.3.0-draft and leaves frozen 0.2.0 unaffected', async () => {
+  it('produces deterministic results on 0.3.0 and leaves frozen 0.2.0 unaffected', async () => {
     const routes: Record<string, FakeRoute> = {
       'https://example.com/': {
         body: sampleHtml,
@@ -987,13 +987,13 @@ describe('runner integration: bot-policy checks across modes and scorecards', ()
     const [run02A, runDraftA] = await validateMulti({
       url: 'https://example.com/',
       mode: 'page',
-      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_DRAFT.version],
+      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_0_3_0.version],
       http: fakeHttpClient(routes),
     });
     const [run02B, runDraftB] = await validateMulti({
       url: 'https://example.com/',
       mode: 'page',
-      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_DRAFT.version],
+      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_0_3_0.version],
       http: fakeHttpClient(routes),
     });
 
@@ -1001,7 +1001,7 @@ describe('runner integration: bot-policy checks across modes and scorecards', ()
     expect(run02A.siteChecks.some((c) => c.id.startsWith('bot-policy.'))).toBe(false);
     expect(run02A.summary).toEqual(run02B.summary);
 
-    // 0.3.0-draft evaluates both checks deterministically.
+    // 0.3.0 evaluates both checks deterministically.
     const draftA = new Map(runDraftA.siteChecks.map((c) => [c.id, c]));
     const draftB = new Map(runDraftB.siteChecks.map((c) => [c.id, c]));
     expect(draftA.get('bot-policy.content-signals')?.status).toBe('pass');

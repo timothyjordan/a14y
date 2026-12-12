@@ -125,6 +125,7 @@ describe('CLI/extension parity contract', () => {
     const run = await validate({
       url: 'https://example.com/',
       mode: 'page',
+      scorecardVersion: '0.2.0',
       http: fakeHttpClient(routes),
     });
     expect(run.scorecardVersion).toBe('0.2.0');
@@ -134,7 +135,7 @@ describe('CLI/extension parity contract', () => {
     expect(sitePass + pagePass).toBe(run.summary.passed);
   });
 
-  it('produces byte-identical SiteRuns on 0.3.0-draft including bot-policy checks', async () => {
+  it('produces byte-identical SiteRuns on 0.3.0 including bot-policy checks', async () => {
     const draftRoutes = {
       ...routes,
       'https://example.com/': {
@@ -154,14 +155,14 @@ describe('CLI/extension parity contract', () => {
     const a = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(draftRoutes),
       politeDelayMs: 0,
     });
     const b = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(draftRoutes),
       politeDelayMs: 0,
     });
@@ -175,18 +176,18 @@ describe('CLI/extension parity contract', () => {
     expect(a.siteChecks.find((c) => c.id === 'bot-policy.granular-ai-bot-rules')?.status).toBe('pass');
   });
 
-  it('produces byte-identical SiteRuns for 0.3.0-draft including well-known capability checks', async () => {
+  it('produces byte-identical SiteRuns for 0.3.0 including well-known capability checks', async () => {
     const a = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(routes),
       politeDelayMs: 0,
     });
     const b = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(routes),
       politeDelayMs: 0,
     });

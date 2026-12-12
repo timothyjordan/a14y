@@ -3,6 +3,7 @@ import { fakeHttpClient, type FakeRoute } from './_helpers';
 import { validateMulti } from '../src/runner/runSite';
 import { SCORECARDS } from '../src/scorecard';
 import { SCORECARD_0_2_0 } from '../src/scorecard/v0_2';
+import { SCORECARD_0_3_0 } from '../src/scorecard/v0_3';
 import { SCORECARD_DRAFT } from '../src/scorecard/draft';
 import { registerCheck } from '../src/scorecard/registry';
 import type {
@@ -262,7 +263,7 @@ describe('validateMulti — divergent impl versions', () => {
     expect(inV110?.message).toBe('v1.1.0 fired');
   });
 
-  it('0.3.0-draft fails *.exists and marks all 5 companion checks na on soft-200 SPA shells while 0.2.0 stays frozen', async () => {
+  it('0.3.0 fails *.exists and marks all 5 companion checks na on soft-200 SPA shells while 0.2.0 stays frozen', async () => {
     const spaShell =
       '<!doctype html><html><head><title>App</title></head><body><div id="root"></div></body></html>';
     const routes: Record<string, FakeRoute> = {
@@ -286,12 +287,12 @@ describe('validateMulti — divergent impl versions', () => {
     const runs = await validateMulti({
       url: BASE,
       mode: 'page',
-      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_DRAFT.version],
+      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_0_3_0.version],
       http: fakeHttpClient(routes),
     });
 
     const v02 = new Map(runs[0].siteChecks.map((c) => [c.id, c] as const));
-    const draft = new Map(runs[1].siteChecks.map((c) => [c.id, c] as const));
+    const v03 = new Map(runs[1].siteChecks.map((c) => [c.id, c] as const));
 
     // Frozen v0.2.0 keeps 1.0.0 behavior.
     expect(v02.get('llms-txt.exists')?.status).toBe('pass');
@@ -303,18 +304,18 @@ describe('validateMulti — divergent impl versions', () => {
     expect(v02.get('agents-md.exists')?.status).toBe('pass');
     expect(v02.get('agents-md.has-min-sections')?.status).toBe('fail');
 
-    // Draft 0.3.0-draft fails all three *.exists checks and returns na on all five companions.
-    expect(draft.get('llms-txt.exists')?.status).toBe('fail');
-    expect(draft.get('llms-txt.non-empty')?.status).toBe('na');
-    expect(draft.get('llms-txt.content-type')?.status).toBe('na');
-    expect(draft.get('llms-txt.md-extensions')?.status).toBe('na');
-    expect(draft.get('sitemap-md.exists')?.status).toBe('fail');
-    expect(draft.get('sitemap-md.has-structure')?.status).toBe('na');
-    expect(draft.get('agents-md.exists')?.status).toBe('fail');
-    expect(draft.get('agents-md.has-min-sections')?.status).toBe('na');
+    // v0.3.0 fails all three *.exists checks and returns na on all five companions.
+    expect(v03.get('llms-txt.exists')?.status).toBe('fail');
+    expect(v03.get('llms-txt.non-empty')?.status).toBe('na');
+    expect(v03.get('llms-txt.content-type')?.status).toBe('na');
+    expect(v03.get('llms-txt.md-extensions')?.status).toBe('na');
+    expect(v03.get('sitemap-md.exists')?.status).toBe('fail');
+    expect(v03.get('sitemap-md.has-structure')?.status).toBe('na');
+    expect(v03.get('agents-md.exists')?.status).toBe('fail');
+    expect(v03.get('agents-md.has-min-sections')?.status).toBe('na');
   });
 
-  it('0.3.0-draft evaluates bot-policy checks while 0.2.0 omits them and stays frozen', async () => {
+  it('0.3.0 evaluates bot-policy checks while 0.2.0 omits them and stays frozen', async () => {
     const routes: Record<string, FakeRoute> = {
       ...buildRoutes(),
       'https://example.com/': {
@@ -335,23 +336,23 @@ describe('validateMulti — divergent impl versions', () => {
     const runs = await validateMulti({
       url: `${BASE}/`,
       mode: 'page',
-      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_DRAFT.version],
+      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_0_3_0.version],
       http: fakeHttpClient(routes),
     });
 
     const v02 = new Map(runs[0].siteChecks.map((c) => [c.id, c] as const));
-    const draft = new Map(runs[1].siteChecks.map((c) => [c.id, c] as const));
+    const v03 = new Map(runs[1].siteChecks.map((c) => [c.id, c] as const));
 
     expect(v02.has('bot-policy.content-signals')).toBe(false);
     expect(v02.has('bot-policy.granular-ai-bot-rules')).toBe(false);
     expect(v02.get('robots-txt.exists')?.status).toBe('pass');
     expect(v02.get('robots-txt.allows-ai-bots')?.status).toBe('fail');
 
-    expect(draft.get('bot-policy.content-signals')?.status).toBe('pass');
-    expect(draft.get('bot-policy.granular-ai-bot-rules')?.status).toBe('pass');
+    expect(v03.get('bot-policy.content-signals')?.status).toBe('pass');
+    expect(v03.get('bot-policy.granular-ai-bot-rules')?.status).toBe('pass');
   });
 
-  it('0.3.0-draft evaluates well-known capability checks while frozen 0.2.0 omits them completely', async () => {
+  it('0.3.0 evaluates well-known capability checks while frozen 0.2.0 omits them completely', async () => {
     const routes = buildRoutes();
     routes['https://example.com/.well-known/agent-skills/index.json'] = {
       body: JSON.stringify({
@@ -388,7 +389,7 @@ describe('validateMulti — divergent impl versions', () => {
     const runs = await validateMulti({
       url: BASE,
       mode: 'page',
-      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_DRAFT.version],
+      scorecardVersions: [SCORECARD_0_2_0.version, SCORECARD_0_3_0.version],
       http: fakeHttpClient(routes),
     });
 
@@ -399,11 +400,11 @@ describe('validateMulti — divergent impl versions', () => {
     expect(v02Ids.has('well-known.oauth-protected-resource')).toBe(false);
     expect(v02Ids.has('well-known.agent-card')).toBe(false);
 
-    const draft = new Map(runs[1].siteChecks.map((c) => [c.id, c] as const));
-    expect(draft.get('well-known.agent-skills')?.status).toBe('pass');
-    expect(draft.get('well-known.mcp')?.status).toBe('pass');
-    expect(draft.get('well-known.api-catalog')?.status).toBe('na');
-    expect(draft.get('well-known.oauth-protected-resource')?.status).toBe('na');
-    expect(draft.get('well-known.agent-card')?.status).toBe('pass');
+    const v03 = new Map(runs[1].siteChecks.map((c) => [c.id, c] as const));
+    expect(v03.get('well-known.agent-skills')?.status).toBe('pass');
+    expect(v03.get('well-known.mcp')?.status).toBe('pass');
+    expect(v03.get('well-known.api-catalog')?.status).toBe('na');
+    expect(v03.get('well-known.oauth-protected-resource')?.status).toBe('na');
+    expect(v03.get('well-known.agent-card')?.status).toBe('pass');
   });
 });

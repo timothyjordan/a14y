@@ -25,7 +25,7 @@ of older scorecards. A consumer pinned to `v0.2.0` keeps getting the
 v0.2.0 algorithm forever, even after later scorecards adopt newer ones.
 
 Each scorecard pins exactly one algorithm. v0.2.0 ships
-[`flat-pool-v1`](/scorecards/scoring/flat-pool-v1/); the v0.3.0 draft
+[`flat-pool-v1`](/scorecards/scoring/flat-pool-v1/); v0.3.0
 introduces [`per-check-mean-v1`](/scorecards/scoring/per-check-mean-v1/)
 to fix a page-count weighting issue in flat-pool. See
 [every shipped algorithm](/scorecards/scoring/) for the formulas and

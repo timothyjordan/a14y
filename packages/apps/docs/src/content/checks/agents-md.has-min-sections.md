@@ -16,7 +16,7 @@ references:
 
 After locating the skill file, the check extracts every heading line and tests them against three regex families: installation (`install|getting started|quickstart`), configuration (`configuration|config|settings|options`), and usage (`usage|examples?|how to|reference|api`). Passes if at least 2 of the 3 families are present. Fails otherwise. Returns N/A if no skill file exists at all.
 
-In scorecard `v0.3.0-draft` (implementation `1.1.0`), soft-200 HTML responses, such as SPA fallback shells or HTML error pages served with status 200, return N/A rather than failing on the HTML payload. This keeps companion checks consistent with `agents-md.exists` `1.1.0` and avoids double-counting missing files.
+In scorecard `v0.3.0` (implementation `1.1.0`), soft-200 HTML responses, such as SPA fallback shells or HTML error pages served with status 200, return N/A rather than failing on the HTML payload. This keeps companion checks consistent with `agents-md.exists` `1.1.0` and avoids double-counting missing files.
 
 ## How to implement it
 

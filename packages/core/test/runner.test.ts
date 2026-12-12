@@ -229,14 +229,26 @@ describe('validate (single page mode)', () => {
   it('runs the full scorecard against a single URL and produces a score', async () => {
     const http = fakeHttpClient(buildRoutes());
     const run = await validate({ url: 'https://example.com/', mode: 'page', http });
-    expect(run.scorecardVersion).toBe('0.2.0');
-    expect(run.scoringMethodology).toBe('flat-pool-v1');
+    expect(run.scorecardVersion).toBe('0.3.0');
+    expect(run.scoringMethodology).toBe('per-check-mean-v1');
     expect(run.mode).toBe('page');
-    expect(run.siteChecks).toHaveLength(14);
+    expect(run.siteChecks).toHaveLength(23);
     expect(run.pages).toHaveLength(1);
-    expect(run.pages[0].checks).toHaveLength(24);
+    expect(run.pages[0].checks).toHaveLength(29);
     // Most things should pass on this happy-path fixture.
     expect(run.summary.score).toBeGreaterThanOrEqual(70);
+
+    // Frozen v0.2.0 remains selectable and keeps its 14 site + 24 page checks.
+    const v02Run = await validate({
+      url: 'https://example.com/',
+      mode: 'page',
+      scorecardVersion: '0.2.0',
+      http: fakeHttpClient(buildRoutes()),
+    });
+    expect(v02Run.scorecardVersion).toBe('0.2.0');
+    expect(v02Run.scoringMethodology).toBe('flat-pool-v1');
+    expect(v02Run.siteChecks).toHaveLength(14);
+    expect(v02Run.pages[0].checks).toHaveLength(24);
   });
 
   it('populates docsUrl on every CheckResult with the active scorecard version (TJ-129)', async () => {
@@ -345,7 +357,7 @@ describe('validate (single page mode)', () => {
     await validate({
       url: 'https://example.com/',
       mode: 'page',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: countingHttp,
     });
 
@@ -382,7 +394,7 @@ describe('validate (site mode)', () => {
     expect(urls).toContain('https://example.com/about');
     expect(run.pages.length).toBeGreaterThanOrEqual(2);
     // Aggregate covers site checks + every page's page checks.
-    const expectedTotal = run.siteChecks.length + run.pages.length * 24;
+    const expectedTotal = run.siteChecks.length + run.pages.length * 29;
     expect(run.summary.total).toBe(expectedTotal);
   });
 
@@ -443,7 +455,7 @@ describe('validate (site mode)', () => {
     // Every PageReport carries a finalUrl + a checks array but does NOT
     // hold a FetchedPage reference. The page sources from the run.
     for (const p of run.pages) {
-      expect(p.checks).toHaveLength(24);
+      expect(p.checks).toHaveLength(29);
       expect((p as unknown as { page?: unknown }).page).toBeUndefined();
     }
   });

@@ -94,7 +94,8 @@ describe('markdown-mirrors helpers', () => {
 
     it('maps /scorecards/<version>/changes/ to "scorecards-version-changes"', () => {
       expect(resolvePagesSlug('scorecards/draft/changes')).toBe('scorecards-version-changes');
-      expect(resolvePagesSlug('scorecards/0.3.0-draft/changes')).toBe('scorecards-version-changes');
+      expect(resolvePagesSlug('scorecards/0.3.0/changes')).toBe('scorecards-version-changes');
+      expect(resolvePagesSlug('scorecards/0.4.0-draft/changes')).toBe('scorecards-version-changes');
     });
 
     it('returns null for check-detail and unknown paths', () => {
@@ -202,57 +203,70 @@ describe('markdown-mirrors helpers', () => {
   });
 
   describe('renderScorecardDiffSection', () => {
-    it('emits a "## Changes vs v<latest>" heading even when the diff is empty', () => {
+    it('emits a "## Changes vs v<latest>" heading and empty state when the draft matches latest', () => {
       const out = renderScorecardDiffSection(getDraftScorecardVersion());
       const latest = getLatestScorecardVersion();
-      expect(out).toMatch(new RegExp(`^## Changes vs v${latest.replace('.', '\\.')}`, 'm'));
+      expect(out).toMatch(new RegExp(`^## Changes vs v${latest.replace(/\./g, '\\.')}`, 'm'));
+      expect(out).toContain('No changes yet');
     });
 
-    it('renders an Added subheading with each new check id when the draft has diverged', () => {
-      // The draft has diverged from the latest published scorecard: TJ-456
-      // landed three new markdown.* checks (spec PR). If a future PR removes
-      // or bumps them, update this assertion to match.
-      const out = renderScorecardDiffSection(getDraftScorecardVersion());
-      expect(out).not.toContain('No changes yet');
-      expect(out).toMatch(/^### Added/m);
-      expect(out).toContain('markdown.navigation-stripped');
-      expect(out).toContain('markdown.size-reduction');
-      expect(out).toContain('markdown.valid-markdown');
-    });
-
-    it('renders a Methodology subheading linking both scoring pages', () => {
-      // The draft pins per-check-mean-v1 vs v0.2.0's flat-pool-v1 (PR #53).
-      // The change must surface as its own subsection so an agent reading the
-      // .md mirror sees the same algorithm-change context the HTML page shows.
-      const out = renderScorecardDiffSection(getDraftScorecardVersion());
-      expect(out).toMatch(/^### Methodology/m);
-      expect(out).toContain('/scorecards/scoring/flat-pool-v1/');
-      expect(out).toContain('/scorecards/scoring/per-check-mean-v1/');
+    it('renders Added and Methodology subheadings when the draft diverges from latest', () => {
+      const draftVersion = getDraftScorecardVersion();
+      const original = SCORECARDS[draftVersion];
+      SCORECARDS[draftVersion] = {
+        ...original,
+        scoringMethodology: 'flat-pool-v1',
+        checks: {
+          ...original.checks,
+          'llms-txt.exists': '1.0.0',
+        },
+      };
+      try {
+        // Using a valid registry pin verifies both methodology and check-level sections render.
+        const out = renderScorecardDiffSection(draftVersion);
+        expect(out).not.toContain('No changes yet');
+        expect(out).toMatch(/^### Methodology/m);
+        expect(out).toContain('/scorecards/scoring/per-check-mean-v1/');
+        expect(out).toContain('/scorecards/scoring/flat-pool-v1/');
+        expect(out).toMatch(/^### Bumped/m);
+        expect(out).toContain('llms-txt.exists');
+      } finally {
+        SCORECARDS[draftVersion] = original;
+      }
     });
   });
 
   describe('renderDraftChangesPage', () => {
-    it('mentions the latest published version and links back to its scorecard page', () => {
+    it('mentions the latest published version and renders the empty state when reseeded', () => {
       const out = renderDraftChangesPage(getDraftScorecardVersion());
       const latest = getLatestScorecardVersion();
       expect(out).toContain(`v${latest}`);
       expect(out).toContain(`/scorecards/${latest}/`);
+      expect(out).toContain('No contributions yet');
     });
 
-    it('lists the diverged check ids under a Changes heading', () => {
-      const out = renderDraftChangesPage(getDraftScorecardVersion());
-      expect(out).not.toContain('No contributions yet');
-      expect(out).toMatch(/^## Changes/m);
-      expect(out).toContain('markdown.navigation-stripped');
-      expect(out).toContain('markdown.size-reduction');
-      expect(out).toContain('markdown.valid-markdown');
-    });
-
-    it('emits a Methodology bullet linking both scoring pages', () => {
-      const out = renderDraftChangesPage(getDraftScorecardVersion());
-      expect(out).toContain('**Methodology**');
-      expect(out).toContain('/scorecards/scoring/flat-pool-v1/');
-      expect(out).toContain('/scorecards/scoring/per-check-mean-v1/');
+    it('lists diverged checks and methodology changes under a Changes heading', () => {
+      const draftVersion = getDraftScorecardVersion();
+      const original = SCORECARDS[draftVersion];
+      SCORECARDS[draftVersion] = {
+        ...original,
+        scoringMethodology: 'flat-pool-v1',
+        checks: {
+          ...original.checks,
+          'llms-txt.exists': '1.0.0',
+        },
+      };
+      try {
+        const out = renderDraftChangesPage(draftVersion);
+        expect(out).not.toContain('No contributions yet');
+        expect(out).toMatch(/^## Changes/m);
+        expect(out).toContain('**Methodology**');
+        expect(out).toContain('/scorecards/scoring/per-check-mean-v1/');
+        expect(out).toContain('/scorecards/scoring/flat-pool-v1/');
+        expect(out).toContain('llms-txt.exists');
+      } finally {
+        SCORECARDS[draftVersion] = original;
+      }
     });
   });
 
@@ -261,17 +275,23 @@ describe('markdown-mirrors helpers', () => {
     // to 404 because the page only existed for the draft. The mirror needs
     // to emit a static pointer body so direct-link + dropdown switches both
     // resolve to real markdown.
-    it('frames a first-release version as "no predecessor to diff against"', () => {
-      // v0.2.0 is currently the first (and only) published release. The
-      // copy must reflect that, not a generic "scorecard is frozen" body.
-      const out = renderFrozenChangesPage(getLatestScorecardVersion());
-      expect(out).toContain(`v${getLatestScorecardVersion()}`);
+    it('frames v0.2.0 (first release) as "no predecessor to diff against"', () => {
+      const out = renderFrozenChangesPage('0.2.0');
+      expect(out).toContain('v0.2.0');
       expect(out).toContain('first scorecard release');
       expect(out).toContain('/scorecards/draft/changes/');
       expect(out).not.toContain('**Added**');
       expect(out).not.toContain('**Bumped**');
-      // No "successor to" framing when this version IS the first.
       expect(out).not.toContain('successor to');
+    });
+
+    it('frames v0.3.0 as the successor to v0.2.0 and links to release notes', () => {
+      const out = renderFrozenChangesPage('0.3.0');
+      expect(out).toContain('v0.3.0');
+      expect(out).toContain('successor to [v0.2.0](/scorecards/0.2.0/)');
+      expect(out).toContain('/release-notes/');
+      expect(out).toContain('/scorecards/draft/changes/');
+      expect(out).not.toContain('first scorecard release');
     });
   });
 

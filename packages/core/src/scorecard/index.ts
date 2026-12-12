@@ -8,6 +8,7 @@ import type {
 } from './types';
 import { getCheck } from './registry';
 import { SCORECARD_0_2_0 } from './v0_2';
+import { SCORECARD_0_3_0 } from './v0_3';
 import { SCORECARD_DRAFT } from './draft';
 // Side-effect import: every check file registers itself with the registry
 // as it loads. Must come after the `./registry` import so registerCheck
@@ -21,14 +22,15 @@ import './_imports';
  */
 export const SCORECARDS: Record<string, ScorecardManifest> = {
   '0.2.0': SCORECARD_0_2_0,
+  '0.3.0': SCORECARD_0_3_0,
   [SCORECARD_DRAFT.version]: SCORECARD_DRAFT,
 };
 
 /** Latest published (frozen) scorecard. Does not include the draft. */
-export const LATEST_SCORECARD = '0.2.0';
+export const LATEST_SCORECARD = '0.3.0';
 
 /**
- * Version identifier of the current draft scorecard (e.g. `0.3.0-draft`).
+ * Version identifier of the current draft scorecard (e.g. `0.4.0-draft`).
  * Resolves to the same manifest as the literal `'draft'` alias accepted
  * by `getScorecard()`.
  */
