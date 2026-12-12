@@ -76,8 +76,14 @@ const CANONICAL_AI_BOT_BY_LOWER = new Map<string, string>(
 );
 
 export type DirectiveParseResult =
-  | { ok: true; signals: Record<string, string> }
+  | { ok: true; signals: Record<string, string>; path?: string }
   | { ok: false; error: string };
+
+export interface ContentSignalDeclaration {
+  source: ContentSignalSource;
+  path?: string;
+  signals: Record<string, string>;
+}
 
 export interface BotRuleSummary {
   allow: string[];
@@ -556,6 +562,7 @@ export function parseContentUsageValue(
   }
 
   let dictSource = trimmed;
+  let path: string | undefined;
   if (opts.allowPathPattern && trimmed.startsWith('/')) {
     let wsIdx = -1;
     for (let i = 0; i < trimmed.length; i++) {
@@ -571,6 +578,7 @@ export function parseContentUsageValue(
         error: 'missing preference dictionary after path pattern in Content-Usage',
       };
     }
+    path = trimmed.slice(0, wsIdx);
     dictSource = trimmed.slice(wsIdx).trim();
     if (dictSource.length === 0) {
       return {
@@ -618,7 +626,7 @@ export function parseContentUsageValue(
     };
   }
 
-  return { ok: true, signals };
+  return path !== undefined ? { ok: true, signals, path } : { ok: true, signals };
 }
 
 /**
@@ -764,6 +772,77 @@ async function loadEntryContentUsage(ctx: SiteCheckContext): Promise<EntryConten
   return fallbackReachable ?? { reachable: false, headerValue: null };
 }
 
+/**
+ * Build a flat `signals` summary without silently overwriting colliding keys
+ * across path-scoped directives or distinct surfaces (e.g. `search` declared in
+ * both Content-Signal and Content-Usage). Non-colliding keys stay bare; colliding
+ * keys are qualified with their path and/or source.
+ */
+function buildSummarySignals(declarations: ContentSignalDeclaration[]): Record<string, string> {
+  const keySources = new Map<string, Set<ContentSignalSource>>();
+  const keyCounts = new Map<string, number>();
+
+  for (const decl of declarations) {
+    for (const key of Object.keys(decl.signals)) {
+      keyCounts.set(key, (keyCounts.get(key) ?? 0) + 1);
+      let srcs = keySources.get(key);
+      if (!srcs) {
+        srcs = new Set();
+        keySources.set(key, srcs);
+      }
+      srcs.add(decl.source);
+    }
+  }
+
+  const out: Record<string, string> = {};
+  for (const decl of declarations) {
+    for (const [key, value] of Object.entries(decl.signals)) {
+      const count = keyCounts.get(key) ?? 0;
+      let targetKey: string;
+      if (count <= 1) {
+        targetKey = key;
+      } else {
+        const multipleSources = (keySources.get(key)?.size ?? 0) > 1;
+        if (!multipleSources && decl.path) {
+          targetKey = `${decl.path} ${key}`;
+        } else {
+          targetKey = decl.path ? `${decl.source}:${decl.path}:${key}` : `${decl.source}:${key}`;
+        }
+        if (Object.prototype.hasOwnProperty.call(out, targetKey)) {
+          let suffix = 2;
+          while (Object.prototype.hasOwnProperty.call(out, `${targetKey}#${suffix}`)) {
+            suffix++;
+          }
+          targetKey = `${targetKey}#${suffix}`;
+        }
+      }
+      out[targetKey] = value;
+    }
+  }
+  return out;
+}
+
+function formatPassMessage(declarations: ContentSignalDeclaration[]): string {
+  const bySource = new Map<ContentSignalSource, string[]>();
+  for (const decl of declarations) {
+    const pairs = Object.entries(decl.signals)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(', ');
+    const rendered = decl.path ? `${decl.path} ${pairs}` : pairs;
+    const list = bySource.get(decl.source);
+    if (list) {
+      list.push(rendered);
+    } else {
+      bySource.set(decl.source, [rendered]);
+    }
+  }
+  const parts: string[] = [];
+  for (const [source, entries] of bySource) {
+    parts.push(`${SOURCE_LABELS[source]} (${entries.join('; ')})`);
+  }
+  return `Declared via ${parts.join(', ')}`;
+}
+
 export const botPolicyContentSignals: SiteCheckSpec = {
   id: 'bot-policy.content-signals',
   scope: 'site',
@@ -793,7 +872,7 @@ export const botPolicyContentSignals: SiteCheckSpec = {
         }
 
         const sources = new Set<ContentSignalSource>();
-        const signals: Record<string, string> = {};
+        const declarations: ContentSignalDeclaration[] = [];
         const malformed: string[] = [];
 
         if (robots.found && !looksLikeHtml(robots.body ?? '', robots.contentType)) {
@@ -807,7 +886,10 @@ export const botPolicyContentSignals: SiteCheckSpec = {
               const parsed = parseContentSignalValue(rawValue);
               if (parsed.ok) {
                 sources.add('robots-txt:content-signal');
-                Object.assign(signals, parsed.signals);
+                declarations.push({
+                  source: 'robots-txt:content-signal',
+                  signals: parsed.signals,
+                });
               } else {
                 malformed.push(`Malformed Content-Signal in robots.txt: ${parsed.error}`);
               }
@@ -815,7 +897,18 @@ export const botPolicyContentSignals: SiteCheckSpec = {
               const parsed = parseContentUsageValue(rawValue, { allowPathPattern: true });
               if (parsed.ok) {
                 sources.add('robots-txt:content-usage');
-                Object.assign(signals, parsed.signals);
+                declarations.push(
+                  parsed.path !== undefined
+                    ? {
+                        source: 'robots-txt:content-usage',
+                        path: parsed.path,
+                        signals: parsed.signals,
+                      }
+                    : {
+                        source: 'robots-txt:content-usage',
+                        signals: parsed.signals,
+                      },
+                );
               } else {
                 malformed.push(`Malformed Content-Usage in robots.txt: ${parsed.error}`);
               }
@@ -827,13 +920,17 @@ export const botPolicyContentSignals: SiteCheckSpec = {
           const parsed = parseContentUsageValue(entry.headerValue, { allowPathPattern: false });
           if (parsed.ok) {
             sources.add('http:content-usage');
-            Object.assign(signals, parsed.signals);
+            declarations.push({
+              source: 'http:content-usage',
+              signals: parsed.signals,
+            });
           } else {
             malformed.push(`Malformed Content-Usage HTTP header: ${parsed.error}`);
           }
         }
 
         const sourceList = [...sources];
+        const signals = buildSummarySignals(declarations);
 
         if (malformed.length > 0) {
           const message =
@@ -846,22 +943,20 @@ export const botPolicyContentSignals: SiteCheckSpec = {
             details: {
               sources: sourceList,
               signals,
+              declarations,
               malformed,
             },
           };
         }
 
-        if (sourceList.length > 0) {
-          const via = sourceList.map((s) => SOURCE_LABELS[s]).join(', ');
-          const summary = Object.entries(signals)
-            .map(([k, v]) => `${k}=${v}`)
-            .join(', ');
+        if (declarations.length > 0) {
           return {
             status: 'pass',
-            message: `Declared via ${via} (${summary})`,
+            message: formatPassMessage(declarations),
             details: {
               sources: sourceList,
               signals,
+              declarations,
             },
           };
         }
@@ -873,6 +968,7 @@ export const botPolicyContentSignals: SiteCheckSpec = {
           details: {
             sources: [],
             signals: {},
+            declarations: [],
           },
         };
       },

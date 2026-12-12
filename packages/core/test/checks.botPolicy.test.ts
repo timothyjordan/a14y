@@ -69,10 +69,18 @@ describe('bot-policy.content-signals', () => {
 
       const res = await runCheck(botPolicyContentSignals, ctx);
       expect(res.status).toBe('pass');
-      expect(res.message).toContain('robots.txt Content-Signal');
+      expect(res.message).toBe(
+        'Declared via robots.txt Content-Signal (search=yes, ai-input=yes, ai-train=no)',
+      );
       expect(res.details).toEqual({
         sources: ['robots-txt:content-signal'],
         signals: { search: 'yes', 'ai-input': 'yes', 'ai-train': 'no' },
+        declarations: [
+          {
+            source: 'robots-txt:content-signal',
+            signals: { search: 'yes', 'ai-input': 'yes', 'ai-train': 'no' },
+          },
+        ],
       });
     });
 
@@ -89,6 +97,12 @@ describe('bot-policy.content-signals', () => {
       expect(res.details).toEqual({
         sources: ['robots-txt:content-signal'],
         signals: { 'ai-train': 'yes', 'ai-input': 'yes', search: 'yes' },
+        declarations: [
+          {
+            source: 'robots-txt:content-signal',
+            signals: { 'ai-train': 'yes', 'ai-input': 'yes', search: 'yes' },
+          },
+        ],
       });
     });
 
@@ -107,6 +121,12 @@ describe('bot-policy.content-signals', () => {
       expect(res.details).toEqual({
         sources: ['robots-txt:content-signal'],
         signals: { search: 'yes', 'ai-input': 'no' },
+        declarations: [
+          {
+            source: 'robots-txt:content-signal',
+            signals: { search: 'yes', 'ai-input': 'no' },
+          },
+        ],
       });
     });
 
@@ -152,10 +172,19 @@ describe('bot-policy.content-signals', () => {
 
       const res = await runCheck(botPolicyContentSignals, ctx);
       expect(res.status).toBe('pass');
-      expect(res.message).toContain('robots.txt Content-Usage');
+      expect(res.message).toBe(
+        'Declared via robots.txt Content-Usage (/ train-ai=n, ai-use=y, search=y)',
+      );
       expect(res.details).toEqual({
         sources: ['robots-txt:content-usage'],
         signals: { 'train-ai': 'n', 'ai-use': 'y', search: 'y' },
+        declarations: [
+          {
+            source: 'robots-txt:content-usage',
+            path: '/',
+            signals: { 'train-ai': 'n', 'ai-use': 'y', search: 'y' },
+          },
+        ],
       });
     });
 
@@ -172,6 +201,13 @@ describe('bot-policy.content-signals', () => {
       expect(res.details).toEqual({
         sources: ['robots-txt:content-usage'],
         signals: { 'train-ai': 'y' },
+        declarations: [
+          {
+            source: 'robots-txt:content-usage',
+            path: '/docs/',
+            signals: { 'train-ai': 'y' },
+          },
+        ],
       });
     });
 
@@ -188,6 +224,46 @@ describe('bot-policy.content-signals', () => {
       expect(res.details).toEqual({
         sources: ['robots-txt:content-usage'],
         signals: { 'train-ai': 'n', search: 'y' },
+        declarations: [
+          {
+            source: 'robots-txt:content-usage',
+            signals: { 'train-ai': 'n', search: 'y' },
+          },
+        ],
+      });
+    });
+
+    it('preserves multiple path-scoped Content-Usage declarations without collapsing them', async () => {
+      const ctx = makeSiteCtx(BASE, {
+        'https://example.com/robots.txt': {
+          body:
+            'User-agent: *\n' +
+            'Content-Usage: / train-ai=y\n' +
+            'Content-Usage: /private/ train-ai=n\n',
+        },
+        'https://example.com/': { body: HTML_SHELL },
+      });
+
+      const res = await runCheck(botPolicyContentSignals, ctx);
+      expect(res.status).toBe('pass');
+      expect(res.message).toBe(
+        'Declared via robots.txt Content-Usage (/ train-ai=y; /private/ train-ai=n)',
+      );
+      expect(res.details).toEqual({
+        sources: ['robots-txt:content-usage'],
+        signals: { '/ train-ai': 'y', '/private/ train-ai': 'n' },
+        declarations: [
+          {
+            source: 'robots-txt:content-usage',
+            path: '/',
+            signals: { 'train-ai': 'y' },
+          },
+          {
+            source: 'robots-txt:content-usage',
+            path: '/private/',
+            signals: { 'train-ai': 'n' },
+          },
+        ],
       });
     });
 
@@ -206,6 +282,13 @@ describe('bot-policy.content-signals', () => {
       expect(res.details).toEqual({
         sources: ['robots-txt:content-usage'],
         signals: { 'train-ai': 'n' },
+        declarations: [
+          {
+            source: 'robots-txt:content-usage',
+            path: '/',
+            signals: { 'train-ai': 'n' },
+          },
+        ],
       });
     });
 
@@ -259,10 +342,16 @@ describe('bot-policy.content-signals', () => {
 
       const res = await runCheck(botPolicyContentSignals, ctx);
       expect(res.status).toBe('pass');
-      expect(res.message).toContain('HTTP Content-Usage');
+      expect(res.message).toBe('Declared via HTTP Content-Usage (train-ai=n, ai-use=y, search=y)');
       expect(res.details).toEqual({
         sources: ['http:content-usage'],
         signals: { 'train-ai': 'n', 'ai-use': 'y', search: 'y' },
+        declarations: [
+          {
+            source: 'http:content-usage',
+            signals: { 'train-ai': 'n', 'ai-use': 'y', search: 'y' },
+          },
+        ],
       });
     });
 
@@ -388,6 +477,58 @@ describe('bot-policy.content-signals', () => {
       expect(res.details).toEqual({
         sources: ['robots-txt:content-signal', 'robots-txt:content-usage', 'http:content-usage'],
         signals: { search: 'yes', 'ai-train': 'no', 'ai-use': 'y', 'train-ai': 'n' },
+        declarations: [
+          {
+            source: 'robots-txt:content-signal',
+            signals: { search: 'yes', 'ai-train': 'no' },
+          },
+          {
+            source: 'robots-txt:content-usage',
+            path: '/',
+            signals: { 'ai-use': 'y' },
+          },
+          {
+            source: 'http:content-usage',
+            signals: { 'train-ai': 'n' },
+          },
+        ],
+      });
+    });
+
+    it('preserves shared keys (such as search) across Content-Signal and Content-Usage without silent overwrite', async () => {
+      const ctx = makeSiteCtx(BASE, {
+        'https://example.com/robots.txt': {
+          body: 'User-agent: *\nContent-Signal: search=yes, ai-train=no\n',
+        },
+        'https://example.com/': {
+          body: HTML_SHELL,
+          headers: { 'content-usage': 'search=y, train-ai=n' },
+        },
+      });
+
+      const res = await runCheck(botPolicyContentSignals, ctx);
+      expect(res.status).toBe('pass');
+      expect(res.message).toBe(
+        'Declared via robots.txt Content-Signal (search=yes, ai-train=no), HTTP Content-Usage (search=y, train-ai=n)',
+      );
+      expect(res.details).toEqual({
+        sources: ['robots-txt:content-signal', 'http:content-usage'],
+        signals: {
+          'robots-txt:content-signal:search': 'yes',
+          'ai-train': 'no',
+          'http:content-usage:search': 'y',
+          'train-ai': 'n',
+        },
+        declarations: [
+          {
+            source: 'robots-txt:content-signal',
+            signals: { search: 'yes', 'ai-train': 'no' },
+          },
+          {
+            source: 'http:content-usage',
+            signals: { search: 'y', 'train-ai': 'n' },
+          },
+        ],
       });
     });
 
@@ -407,6 +548,12 @@ describe('bot-policy.content-signals', () => {
       expect(res.details).toEqual({
         sources: ['robots-txt:content-signal'],
         signals: { 'ai-train': 'no' },
+        declarations: [
+          {
+            source: 'robots-txt:content-signal',
+            signals: { 'ai-train': 'no' },
+          },
+        ],
         malformed: [
           'Malformed Content-Usage HTTP header: invalid value "false" for train-ai (expected y or n)',
         ],
@@ -441,6 +588,12 @@ describe('bot-policy.content-signals', () => {
       expect(res.details).toEqual({
         sources: ['http:content-usage'],
         signals: { 'train-ai': 'n' },
+        declarations: [
+          {
+            source: 'http:content-usage',
+            signals: { 'train-ai': 'n' },
+          },
+        ],
       });
     });
 
@@ -700,6 +853,12 @@ describe('runner integration: bot-policy checks across modes and scorecards', ()
     expect(byId.get('bot-policy.content-signals')?.details).toEqual({
       sources: ['http:content-usage'],
       signals: { 'train-ai': 'n', search: 'y' },
+      declarations: [
+        {
+          source: 'http:content-usage',
+          signals: { 'train-ai': 'n', search: 'y' },
+        },
+      ],
     });
     expect(byId.get('bot-policy.granular-ai-bot-rules')?.status).toBe('pass');
 
@@ -741,6 +900,16 @@ describe('runner integration: bot-policy checks across modes and scorecards', ()
     expect(byId.get('bot-policy.content-signals')?.details).toEqual({
       sources: ['robots-txt:content-signal', 'http:content-usage'],
       signals: { search: 'yes', 'ai-train': 'no', 'train-ai': 'n', 'ai-use': 'y' },
+      declarations: [
+        {
+          source: 'robots-txt:content-signal',
+          signals: { search: 'yes', 'ai-train': 'no' },
+        },
+        {
+          source: 'http:content-usage',
+          signals: { 'train-ai': 'n', 'ai-use': 'y' },
+        },
+      ],
     });
     expect(byId.get('bot-policy.granular-ai-bot-rules')?.status).toBe('fail');
     expect(fetchCalls.filter((c) => c.method === 'HEAD')).toEqual([]);
@@ -778,6 +947,12 @@ describe('runner integration: bot-policy checks across modes and scorecards', ()
     expect(contentSignals?.details).toEqual({
       sources: ['http:content-usage'],
       signals: { 'train-ai': 'n' },
+      declarations: [
+        {
+          source: 'http:content-usage',
+          signals: { 'train-ai': 'n' },
+        },
+      ],
     });
     expect(fetchCalls.filter((c) => c.method === 'HEAD')).toEqual([]);
     expect(
