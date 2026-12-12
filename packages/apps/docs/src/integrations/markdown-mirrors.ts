@@ -17,6 +17,7 @@ import {
   renderPageMarkdown,
   extractMetadataFromHtml,
 } from '../lib/html-to-markdown';
+import { listRetiredDraftRedirects } from '../lib/site-routes';
 
 /**
  * Pages whose canonical source is the `.astro` file (too much
@@ -337,6 +338,36 @@ export function markdownMirrorsIntegration(): AstroIntegration {
           await fs.writeFile(
             mirrorAbs,
             `${frontmatter}\n${body.replace(/\n+$/, '')}\n${sitemapFooter}`,
+            'utf8',
+          );
+        }
+
+        // Emit markdown pointer stubs for retired `-draft` scorecard URLs
+        // (for example `/scorecards/0.3.0-draft.md` and
+        // `/scorecards/0.3.0-draft/checks/<id>.md`) so agents with cached
+        // links from an earlier `llms.txt` get a valid markdown pointer to
+        // the frozen release mirror instead of a 404.
+        for (const [fromPath, toPath] of Object.entries(listRetiredDraftRedirects())) {
+          const fromClean = fromPath.replace(/^\//, '').replace(/\/$/, '');
+          const toClean = toPath.replace(/^\//, '').replace(/\/$/, '');
+          const mirrorAbs = path.join(distDir, `${fromClean}.md`);
+          const targetMd = `/${toClean}.md`;
+          const frontmatter = formatFrontmatter({
+            title: `Moved to ${toPath}`,
+            description: `Retired draft scorecard mirror moved to ${targetMd}.`,
+            doc_version: docVersion,
+            last_updated: lastUpdated,
+          });
+          const body =
+            `# Moved to ${toPath}\n\n` +
+            `This retired draft scorecard page has shipped as a frozen release. ` +
+            `Read the canonical markdown mirror at [${targetMd}](${targetMd}) ` +
+            `(HTML: [${toPath}](${toPath})).`;
+          const sitemapFooter = `\n## Sitemap\n\nFull docs site index: [${sitemapHref}](${sitemapHref}).\n`;
+          await fs.mkdir(path.dirname(mirrorAbs), { recursive: true });
+          await fs.writeFile(
+            mirrorAbs,
+            `${frontmatter}\n${body}\n${sitemapFooter}`,
             'utf8',
           );
         }

@@ -117,7 +117,7 @@ Options:
                                 "draft" for the in-progress scorecard. Repeat
                                 the flag to score the same scan against
                                 multiple scorecards in one invocation. Defaults
-                                to "0.2.0".
+                                to "0.3.0".
   --max-pages <n>               maximum pages to crawl in site mode (default:
                                 500)
   --concurrency <n>             parallel fetches during crawling (default: 8)

@@ -1,12 +1,13 @@
 ---
 id: per-check-mean-v1
 title: "per-check-mean-v1 · scoring methodology"
-description: "Per-check-identity mean, introduced in v0.3.0-draft to fix flat-pool's page-count dependence."
+description: "Per-check-identity mean, introduced in v0.3.0 to fix flat-pool's page-count dependence."
 appliesTo:
-  - "0.3.0-draft"
+  - "0.3.0"
+  - "0.4.0-draft"
 ---
 
-Introduced in the v0.3.0-draft to fix the page-count dependence in
+Introduced in v0.3.0 to fix the page-count dependence in
 [`flat-pool-v1`](/scorecards/scoring/flat-pool-v1/):
 
 ```

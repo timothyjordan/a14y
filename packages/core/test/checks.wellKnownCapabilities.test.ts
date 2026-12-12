@@ -899,7 +899,7 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     const siteRun = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(routes),
       politeDelayMs: 0,
     });
@@ -927,7 +927,7 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     const restRun = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(restRoutes),
       politeDelayMs: 0,
     });
@@ -942,7 +942,7 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     const openApiRun = await validate({
       url: 'https://example.com/',
       mode: 'page',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(openApiRoutes),
     });
     expect(openApiRun.siteChecks.find((c) => c.id === 'well-known.api-catalog')?.status).toBe(
@@ -981,7 +981,7 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     const pageRun = await validate({
       url: 'https://example.com/',
       mode: 'page',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(routes),
     });
     const byId = new Map(pageRun.siteChecks.map((c) => [c.id, c]));
@@ -1006,7 +1006,7 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     const failRun = await validate({
       url: 'https://example.com/protected',
       mode: 'page',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(failingRoutes),
     });
     expect(
@@ -1041,7 +1041,7 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     const passRun = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(passingRoutes),
       politeDelayMs: 0,
     });
@@ -1076,7 +1076,7 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     const runA = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(buildDelayedRoutes(false)),
       concurrency: 6,
       pageCheckConcurrency: 4,
@@ -1085,7 +1085,7 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     const runB = await validate({
       url: 'https://example.com/',
       mode: 'site',
-      scorecardVersion: '0.3.0-draft',
+      scorecardVersion: '0.3.0',
       http: fakeHttpClient(buildDelayedRoutes(true)),
       concurrency: 6,
       pageCheckConcurrency: 4,

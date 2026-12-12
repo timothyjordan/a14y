@@ -3,6 +3,22 @@ title: Release notes · a14y
 description: A reverse-chronological log of what's shipped on a14y.dev, the CLI, the Chrome extension, the scorecard, and the agent skill.
 ---
 
+## 2026-12-11: Scorecard v0.3.0
+
+- Cut and froze **Scorecard v0.3.0** (52 checks: 23 site-level, 29 page-level), replacing `v0.2.0` (38 checks) as the default scorecard across the CLI, Chrome extension, and docs site. `v0.2.0` remains frozen and selectable via `--scorecard 0.2.0`.
+- **Per-check-identity scoring (`per-check-mean-v1`):** Each distinct check ID contributes one observation regardless of crawl page count, fixing the page-count dilution in `flat-pool-v1` ([scoring methodology](/scorecards/scoring/per-check-mean-v1/)).
+- **Markdown mirror quality (3 new checks):** Added `markdown.navigation-stripped`, `markdown.size-reduction`, and `markdown.valid-markdown` to verify that `.md` mirrors serve clean, valid, leaner markdown rather than raw HTML or navigation chrome.
+- **Agent crawlability and rendering (3 new checks):** Added `html.ssr-content`, `discovery.no-duplicate-content`, and `http.no-interstitial` to catch JS-only shells, duplicate canonicals, and blocking consent or bot walls that non-interactive agents cannot bypass.
+- **In-page agent discovery (1 new check):** Added `discovery.in-page-link` to verify that sites surface their agent files (`llms.txt`, `AGENTS.md`, `sitemap.md`) via visible in-page links.
+- **Bot access control and AI content signals (2 new checks):** Added policy-neutral checks `bot-policy.content-signals` (Cloudflare `Content-Signal` and IETF AIPREF `Content-Usage` declarations) and `bot-policy.granular-ai-bot-rules` (explicit `robots.txt` rules for named AI crawlers).
+- **Well-known capability discovery (5 new checks):** Added `well-known.agent-skills`, `well-known.mcp`, `well-known.api-catalog`, `well-known.oauth-protected-resource`, and `well-known.agent-card` to evaluate static `/.well-known/` manifests and RFC 8288 `Link` headers using tiered applicability.
+- **Tightened existing checks (12 bumped to `1.1.0`):**
+  - Soft-200 HTML rejection on `llms-txt.exists`, `sitemap-md.exists`, and `agents-md.exists`, plus consistent `na` handling across their 5 companion checks (`llms-txt.content-type`, `llms-txt.non-empty`, `llms-txt.md-extensions`, `sitemap-md.has-structure`, `agents-md.has-min-sections`) so SPA shells and styled HTML 404s no longer inflate scores.
+  - RFC 9309 redirect-aware `robots.txt` evaluation on `robots-txt.allows-ai-bots` and `robots-txt.allows-llms-txt` when `/robots.txt` redirects across hosts (such as apex to `www`).
+  - Strict spec-compliant date parsing on `html.json-ld.date-modified` and `sitemap-xml.has-lastmod`.
+- Reseeded `0.4.0-draft` from `v0.3.0` for upcoming scorecard contributions.
+
+
 ## 2026-05-16 — First case study at `/research/`: an increased a14y score halved an agent's token use
 
 - New `/research/` hub on a14y.dev publishes empirical case studies on what a14y actually buys an AI agent. First case study: same Astro docs, same eval task, same agent. Raising the site's a14y score from **37 to 89** cut Claude's token use by **49%**, tool calls by **52%**, and wall-clock by **30%**. Answer quality was statistically indistinguishable (judge 84 ± 3 vs 83 ± 5; both pass 3/3). The first measured answer to "does shipping for agents actually save them work?"

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SCORECARDS } from '@a14y/core';
 import {
   diffCheckMaps,
   diffScorecards,
@@ -92,32 +93,8 @@ describe('diffScorecards', () => {
     );
   });
 
-  it('reports today\'s draft-vs-latest with the new checks added and the modified-date checks bumped', () => {
-    // The draft has diverged from the latest published scorecard:
-    //   - TJ-456 landed three new markdown.* checks (additions).
-    //   - A14Y-101 landed three agent-specific checks from Google's AI
-    //     optimization guide (html.ssr-content, discovery.no-duplicate-content,
-    //     http.no-interstitial) as additions.
-    //   - TJ-676 landed discovery.in-page-link (agent files linked in-page)
-    //     as a spec-PR addition.
-    //   - TJ-2236 landed bot-policy.content-signals and
-    //     bot-policy.granular-ai-bot-rules as spec-PR additions.
-    //   - TJ-2237 landed five well-known.* capability discoverability checks
-    //     as spec-PR additions.
-    //   - The modified-date pair was bumped 1.0.0 → 1.1.0 to require
-    //     the value to parse as the spec-defined date format.
-    //   - The discovery-file existence trio (agents-md / llms-txt /
-    //     sitemap-md .exists) was bumped 1.0.0 → 1.1.0 to reject soft-200
-    //     responses, after the 50k bulk survey exposed 1.0.0 false positives.
-    //   - The five discovery companion checks (llms-txt.content-type,
-    //     llms-txt.non-empty, llms-txt.md-extensions, sitemap-md.has-structure,
-    //     agents-md.has-min-sections) were bumped 1.0.0 → 1.1.0 to return N/A
-    //     on soft-200 HTML responses consistently with the *.exists trio.
-    //   - robots-txt.allows-ai-bots / .allows-llms-txt were bumped
-    //     1.0.0 → 1.1.0 to apply robots.txt to the scanned host when
-    //     /robots.txt redirects to another host.
-    // If a future PR removes / further bumps these, update this assertion.
-    const diff = getDraftDiff();
+  it('reports the full v0.2.0 to v0.3.0 diff (14 added checks and 12 bumped to 1.1.0)', () => {
+    const diff = diffScorecards('0.2.0', '0.3.0');
     expect(diff.added.map((a) => a.id).sort()).toEqual([
       'bot-policy.content-signals',
       'bot-policy.granular-ai-bot-rules',
@@ -154,71 +131,71 @@ describe('diffScorecards', () => {
       { id: 'sitemap-xml.has-lastmod', fromImpl: '1.0.0', toImpl: '1.1.0' },
     ]);
   });
+
+  it('reports an empty draft-vs-latest diff immediately after cutting v0.3.0', () => {
+    const diff = getDraftDiff();
+    expect(diff.fromVersion).toBe('0.3.0');
+    expect(diff.toVersion).toBe('0.4.0-draft');
+    expect(diff.added).toEqual([]);
+    expect(diff.removed).toEqual([]);
+    expect(diff.bumped).toEqual([]);
+  });
 });
 
 describe('getDraftDiffEntries', () => {
-  it('returns one entry per check that has diverged from the latest published', () => {
-    const checkIds = getDraftDiffEntries()
-      .filter((e) => e.kind !== 'methodology-bumped')
-      .map((e) => (e.kind === 'methodology-bumped' ? '' : e.id))
-      .sort();
-    expect(checkIds).toEqual([
-      'agents-md.exists',
-      'agents-md.has-min-sections',
-      'bot-policy.content-signals',
-      'bot-policy.granular-ai-bot-rules',
-      'discovery.in-page-link',
-      'discovery.no-duplicate-content',
-      'html.json-ld.date-modified',
-      'html.ssr-content',
-      'http.no-interstitial',
-      'llms-txt.content-type',
-      'llms-txt.exists',
-      'llms-txt.md-extensions',
-      'llms-txt.non-empty',
-      'markdown.navigation-stripped',
-      'markdown.size-reduction',
-      'markdown.valid-markdown',
-      'robots-txt.allows-ai-bots',
-      'robots-txt.allows-llms-txt',
-      'sitemap-md.exists',
-      'sitemap-md.has-structure',
-      'sitemap-xml.has-lastmod',
-      'well-known.agent-card',
-      'well-known.agent-skills',
-      'well-known.api-catalog',
-      'well-known.mcp',
-      'well-known.oauth-protected-resource',
-    ]);
+  it('returns an empty list when 0.4.0-draft matches latest v0.3.0', () => {
+    expect(getDraftDiffEntries()).toEqual([]);
   });
 
-  it('includes a methodology-bumped entry for the v0.2.0 → v0.3.0-draft change', () => {
-    const entries = getDraftDiffEntries();
-    const methodology = entries.find((e) => e.kind === 'methodology-bumped');
-    expect(methodology, 'expected a methodology-bumped entry').toBeDefined();
-    if (methodology?.kind !== 'methodology-bumped') return; // narrows for TS
-    expect(methodology.fromMethodology).toBe('flat-pool-v1');
-    expect(methodology.toMethodology).toBe('per-check-mean-v1');
-    // PR #53 is the seed; if a later PR changes the methodology again, this
-    // attribution will move to that PR — update the assertion at that point.
-    expect(methodology.attribution).not.toBeNull();
-    expect(methodology.attribution?.pr).toBe(53);
-  });
-
-  it('places the methodology entry first when it exists', () => {
+  it('places the methodology entry first when the draft diverges in both methodology and checks', () => {
     // Methodology bumps are scorecard-wide and should read above the per-check
-    // changes in every consumer that doesn't re-sort.
-    const entries = getDraftDiffEntries();
-    expect(entries[0]?.kind).toBe('methodology-bumped');
+    // changes in every consumer that does not re-sort.
+    const draftVersion = getDraftScorecardVersion();
+    const original = SCORECARDS[draftVersion];
+    SCORECARDS[draftVersion] = {
+      ...original,
+      scoringMethodology: 'flat-pool-v1',
+      checks: {
+        ...original.checks,
+        'llms-txt.exists': '1.0.0',
+      },
+    };
+    try {
+      const entries = getDraftDiffEntries();
+      expect(entries[0]?.kind).toBe('methodology-bumped');
+      if (entries[0]?.kind === 'methodology-bumped') {
+        expect(entries[0].fromMethodology).toBe('per-check-mean-v1');
+        expect(entries[0].toMethodology).toBe('flat-pool-v1');
+      }
+      expect(
+        entries.some((e) => e.kind === 'bumped' && e.id === 'llms-txt.exists'),
+      ).toBe(true);
+    } finally {
+      SCORECARDS[draftVersion] = original;
+    }
   });
 });
 
 describe('getDraftMethodologyDiff', () => {
-  it('returns the current v0.2.0 → v0.3.0-draft methodology bump', () => {
-    const diff = getDraftMethodologyDiff();
-    expect(diff).not.toBeNull();
-    expect(diff?.fromMethodology).toBe('flat-pool-v1');
-    expect(diff?.toMethodology).toBe('per-check-mean-v1');
+  it('returns null when 0.4.0-draft inherits v0.3.0 methodology unchanged', () => {
+    expect(getDraftMethodologyDiff()).toBeNull();
+  });
+
+  it('returns the methodology diff when draft pins a different methodology', () => {
+    const draftVersion = getDraftScorecardVersion();
+    const original = SCORECARDS[draftVersion];
+    SCORECARDS[draftVersion] = {
+      ...original,
+      scoringMethodology: 'flat-pool-v1',
+    };
+    try {
+      expect(getDraftMethodologyDiff()).toEqual({
+        fromMethodology: 'per-check-mean-v1',
+        toMethodology: 'flat-pool-v1',
+      });
+    } finally {
+      SCORECARDS[draftVersion] = original;
+    }
   });
 });
 

@@ -132,6 +132,37 @@ export function listResearchRedirects(): Record<string, string> {
 }
 
 /**
+ * Redirect map for retired `-draft` scorecard URLs whose stable release has
+ * shipped (for example `/scorecards/0.3.0-draft/...` -> `/scorecards/0.3.0/...`).
+ *
+ * Once a draft is cut, its `-draft` manifest leaves `SCORECARDS` and
+ * `draft.ts` advances to the next minor version. Previously shared links to
+ * `/scorecards/<v>-draft/`, `/scorecards/<v>-draft/changes/`, and
+ * `/scorecards/<v>-draft/checks/<id>/` would otherwise 404. Wiring these
+ * into `astro.config.ts` `redirects` emits static redirect stubs without
+ * adding them to `sitemap.xml`, `sitemap.md`, or `llms.txt`.
+ */
+export function listRetiredDraftRedirects(): Record<string, string> {
+  const all = listAllScorecards();
+  const activeVersions = new Set(all.map((c) => c.version));
+  const published = all.filter((c) => !c.version.endsWith('-draft'));
+  const redirects: Record<string, string> = {};
+  // Skip index 0 (initial release v0.2.0, which shipped before the draft workflow).
+  for (let i = 1; i < published.length; i++) {
+    const card = published[i]!;
+    const retiredDraft = `${card.version}-draft`;
+    if (activeVersions.has(retiredDraft)) continue;
+    redirects[`/scorecards/${retiredDraft}/`] = `/scorecards/${card.version}/`;
+    redirects[`/scorecards/${retiredDraft}/changes/`] = `/scorecards/${card.version}/changes/`;
+    for (const id of Object.keys(card.checks)) {
+      redirects[`/scorecards/${retiredDraft}/checks/${id}/`] =
+        `/scorecards/${card.version}/checks/${id}/`;
+    }
+  }
+  return redirects;
+}
+
+/**
  * Routes the site builds on purpose but deliberately keeps out of the
  * discovery files. `/scorecards/draft/` is a friendly alias that
  * renders byte-identical content to `/scorecards/<n>-draft/`, so
