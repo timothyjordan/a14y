@@ -619,6 +619,19 @@ describe('bot-policy.granular-ai-bot-rules', () => {
     expect((res.details as { matchedBots: string[] }).matchedBots).toEqual(['GPTBot']);
   });
 
+  it('closes the group on empty Allow/Content-Signal/Content-Usage/Crawl-delay without leaking subsequent group rules', async () => {
+    for (const emptyDirective of ['Allow:', 'Content-Signal:', 'Content-Usage:', 'Crawl-delay:']) {
+      const ctx = makeSiteCtx(BASE, {
+        'https://example.com/robots.txt': {
+          body: `User-agent: GPTBot\n${emptyDirective}\n\nUser-agent: *\nDisallow: /\n`,
+        },
+      });
+      const res = await runCheck(botPolicyGranularAiBotRules, ctx);
+      expect(res.status, `empty ${emptyDirective} must not inherit wildcard rules`).toBe('fail');
+      expect(res.details).toEqual({ matchedBots: [], rulesByBot: {} });
+    }
+  });
+
   it('returns na when /robots.txt is missing, unreachable, or soft-200 HTML', async () => {
     const missingCtx = makeSiteCtx(BASE, {});
     expect((await runCheck(botPolicyGranularAiBotRules, missingCtx)).status).toBe('na');

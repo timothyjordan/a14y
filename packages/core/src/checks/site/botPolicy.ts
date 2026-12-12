@@ -631,7 +631,8 @@ export function parseGranularAiBotRules(body: string): GranularAiBotRulesResult 
   const rulesByBot: Record<string, BotRuleSummary> = {};
 
   let currentAgents: string[] = [];
-  let groupHasRule = false;
+  let groupSeenRuleField = false;
+  let groupHasQualifyingRule = false;
   let allow: string[] = [];
   let disallow: string[] = [];
   let contentSignals: string[] = [];
@@ -639,7 +640,7 @@ export function parseGranularAiBotRules(body: string): GranularAiBotRulesResult 
   let crawlDelay: string[] = [];
 
   const flushGroup = (): void => {
-    if (groupHasRule && currentAgents.length > 0) {
+    if (groupHasQualifyingRule && currentAgents.length > 0) {
       const seenInGroup = new Set<string>();
       for (const agent of currentAgents) {
         const canonical = CANONICAL_AI_BOT_BY_LOWER.get(agent.toLowerCase());
@@ -665,7 +666,8 @@ export function parseGranularAiBotRules(body: string): GranularAiBotRulesResult 
       }
     }
     currentAgents = [];
-    groupHasRule = false;
+    groupSeenRuleField = false;
+    groupHasQualifyingRule = false;
     allow = [];
     disallow = [];
     contentSignals = [];
@@ -680,7 +682,7 @@ export function parseGranularAiBotRules(body: string): GranularAiBotRulesResult 
     const value = line.slice(colonIdx + 1).trim();
 
     if (field === 'user-agent') {
-      if (groupHasRule) flushGroup();
+      if (groupSeenRuleField) flushGroup();
       if (value.length > 0) currentAgents.push(value);
       continue;
     }
@@ -689,26 +691,31 @@ export function parseGranularAiBotRules(body: string): GranularAiBotRulesResult 
 
     if (field === 'disallow') {
       // An empty `Disallow:` line is a valid RFC 9309 allow-all directive.
-      groupHasRule = true;
+      groupSeenRuleField = true;
+      groupHasQualifyingRule = true;
       disallow.push(value);
     } else if (field === 'allow') {
+      groupSeenRuleField = true;
       if (value.length > 0) {
-        groupHasRule = true;
+        groupHasQualifyingRule = true;
         allow.push(value);
       }
     } else if (field === 'content-signal') {
+      groupSeenRuleField = true;
       if (value.length > 0) {
-        groupHasRule = true;
+        groupHasQualifyingRule = true;
         contentSignals.push(value);
       }
     } else if (field === 'content-usage') {
+      groupSeenRuleField = true;
       if (value.length > 0) {
-        groupHasRule = true;
+        groupHasQualifyingRule = true;
         contentUsage.push(value);
       }
     } else if (field === 'crawl-delay') {
+      groupSeenRuleField = true;
       if (value.length > 0) {
-        groupHasRule = true;
+        groupHasQualifyingRule = true;
         crawlDelay.push(value);
       }
     }
