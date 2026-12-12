@@ -21,7 +21,7 @@
 // discovery-files integration, and Vite resolves astro.config.ts before
 // Astro's tsconfig path aliases are in play, so `~/…` fails there.
 import researchData from '../data/research.json';
-import { BADGE_BASE_URL } from '@a14y/core';
+import { BADGE_BASE_URL, SCORECARDS } from '@a14y/core';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -382,13 +382,53 @@ export function leaderboardEntryBadgeUrl(
 }
 
 /**
- * Build the docs URL for a scorecard check, e.g. "html.glossary-link" →
+ * Map a scorecard version string to the version whose docs pages exist on
+ * this site. When a `-draft` scorecard is cut into a frozen release (for
+ * example `0.3.0-draft` -> `0.3.0`), historical leaderboard runs captured
+ * under the draft still carry `0.3.0-draft` while the docs build only emits
+ * pages for currently registered scorecards. Mapping retired drafts to their
+ * frozen release keeps all leaderboard check links resolving to real pages.
+ */
+export function resolveDocsScorecardVersion(scorecardVersion: string): string {
+  if (scorecardVersion in SCORECARDS) return scorecardVersion;
+  if (scorecardVersion.endsWith('-draft')) {
+    const released = scorecardVersion.slice(0, -'-draft'.length);
+    if (released in SCORECARDS) return released;
+  }
+  return scorecardVersion;
+}
+
+/**
+ * Build the docs URL for a scorecard check, e.g. "html.glossary-link" ->
  * "/scorecards/0.2.0/checks/html.glossary-link/". Honors the site's
- * BASE_URL so it works correctly when deployed under a non-root path.
+ * BASE_URL so it works correctly when deployed under a non-root path, and
+ * maps retired `-draft` versions to their frozen release so historical
+ * leaderboard entries never link to 404s.
  */
 export function checkDocsUrl(scorecardVersion: string, checkId: string): string {
   const base = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
-  return `${base}/scorecards/${scorecardVersion}/checks/${checkId}/`;
+  const resolved = resolveDocsScorecardVersion(scorecardVersion);
+  return `${base}/scorecards/${resolved}/checks/${checkId}/`;
+}
+
+/**
+ * Resolve the href for a check result card. Prefers `docsUrl` when present
+ * on the check result, rewriting any retired `-draft` scorecard segment to
+ * its frozen release, and falls back to `checkDocsUrl`.
+ */
+export function resolveCheckDocsHref(
+  scorecardVersion: string,
+  checkId: string,
+  docsUrl?: string,
+): string {
+  if (docsUrl && docsUrl.length > 0) {
+    return docsUrl.replace(
+      /(\/scorecards\/)([^/]+-draft)(\/)/,
+      (_match, prefix: string, version: string, suffix: string) =>
+        `${prefix}${resolveDocsScorecardVersion(version)}${suffix}`,
+    );
+  }
+  return checkDocsUrl(scorecardVersion, checkId);
 }
 
 /** Share of catalog sites where every site-level llms.txt check passed. */

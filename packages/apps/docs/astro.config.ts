@@ -3,7 +3,7 @@ import { assertCoverageIntegration } from './src/lib/assert-coverage';
 import { markdownMirrorsIntegration } from './src/integrations/markdown-mirrors';
 import { discoveryFilesIntegration } from './src/integrations/discovery-files';
 import { remarkPageSubstitutions } from './src/integrations/page-substitutions-remark';
-import { listResearchRedirects } from './src/lib/site-routes';
+import { listResearchRedirects, listRetiredDraftRedirects } from './src/lib/site-routes';
 
 // Astro config for the a14y documentation site.
 //
@@ -31,7 +31,9 @@ export default defineConfig({
   // these into meta-refresh + rel=canonical + noindex stubs, so search
   // engines consolidate onto the leaderboard page. The baseline benchmark
   // variant needs none of this.
-  redirects: isBaseline ? {} : listResearchRedirects(),
+  redirects: isBaseline
+    ? {}
+    : { ...listResearchRedirects(), ...listRetiredDraftRedirects() },
   build: {
     // Astro inlines small stylesheets into <head> by default. Our
     // global.css is ~3.5 KB which is "small" but it bloats the

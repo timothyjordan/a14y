@@ -1,6 +1,6 @@
 ---
 import type { CheckResult } from '@a14y/core';
-import { checkDocsUrl } from '~/lib/research-data';
+import { resolveCheckDocsHref } from '~/lib/research-data';
 
 interface Props {
   check: CheckResult;
@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { check, scorecardVersion } = Astro.props;
-const href = check.docsUrl?.length ? check.docsUrl : checkDocsUrl(scorecardVersion, check.id);
+const href = resolveCheckDocsHref(scorecardVersion, check.id, check.docsUrl);
 ---
 
 <li class={`check-card status-${check.status}`}>
