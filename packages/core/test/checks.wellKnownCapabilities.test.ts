@@ -1230,4 +1230,62 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     expect(res.status).toBe('fail');
     expect(res.message).not.toContain('example-docs-mcp');
   });
+
+  it('caps advertised link fetches at 3 unique targets and surfaces omitted targets in details', async () => {
+    const fetched: string[] = [];
+    const base = makeSiteCtx(BASE, {
+      'https://example.com/skill-4.md': {
+        body: VALID_SKILL_MD,
+        headers: { 'content-type': 'text/markdown' },
+      },
+    });
+    const ctx = withSignals(
+      {
+        ...base,
+        http: {
+          async fetch(url, opts) {
+            fetched.push(url);
+            return base.http.fetch(url, opts);
+          },
+          fetchPage: base.http.fetchPage,
+        },
+      },
+      {
+        links: [
+          {
+            href: 'https://example.com/skill-1.md',
+            rels: ['skill'],
+            source: 'html-link',
+            pageUrl: 'https://example.com/',
+          },
+          {
+            href: 'https://example.com/skill-2.md',
+            rels: ['skill'],
+            source: 'html-link',
+            pageUrl: 'https://example.com/',
+          },
+          {
+            href: 'https://example.com/skill-3.md',
+            rels: ['skill'],
+            source: 'html-link',
+            pageUrl: 'https://example.com/',
+          },
+          {
+            href: 'https://example.com/skill-4.md',
+            rels: ['skill'],
+            source: 'html-link',
+            pageUrl: 'https://example.com/',
+          },
+        ],
+      },
+    );
+    const res = await run(wellKnownAgentSkills, ctx);
+    expect(res.status).toBe('fail');
+    expect(fetched).toContain('https://example.com/skill-1.md');
+    expect(fetched).toContain('https://example.com/skill-2.md');
+    expect(fetched).toContain('https://example.com/skill-3.md');
+    expect(fetched).not.toContain('https://example.com/skill-4.md');
+    expect(res.details?.omittedLinkTargets).toEqual(['https://example.com/skill-4.md']);
+    expect(res.message).toMatch(/1 additional link target\(s\) omitted by the 3-target cap/);
+  });
 });

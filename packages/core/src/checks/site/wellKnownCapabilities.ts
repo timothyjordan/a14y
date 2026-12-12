@@ -140,12 +140,19 @@ interface MergedCandidateLink {
   source: 'link-header' | 'html-link';
 }
 
+interface SelectedCandidateLinks {
+  selected: MergedCandidateLink[];
+  omitted: string[];
+}
+
 function selectCandidateLinks(
   signals: CapabilitySignals | undefined,
   predicate: (rel: string) => boolean,
-): MergedCandidateLink[] {
-  if (!signals) return [];
+): SelectedCandidateLinks {
+  if (!signals) return { selected: [], omitted: [] };
   const byHref = new Map<string, MergedCandidateLink>();
+  const omitted: string[] = [];
+  const seenOmitted = new Set<string>();
   for (const link of signals.links) {
     if (!link.rels.some(predicate)) continue;
     const existing = byHref.get(link.href);
@@ -153,17 +160,19 @@ function selectCandidateLinks(
       const merged = new Set([...existing.rels, ...link.rels]);
       existing.rels = [...merged].sort();
       if (!existing.type && link.type) existing.type = link.type;
-    } else {
-      if (byHref.size >= MAX_LINK_TARGETS) continue;
+    } else if (byHref.size < MAX_LINK_TARGETS) {
       byHref.set(link.href, {
         href: link.href,
         rels: [...link.rels],
         type: link.type,
         source: link.source,
       });
+    } else if (!seenOmitted.has(link.href)) {
+      seenOmitted.add(link.href);
+      omitted.push(link.href);
     }
   }
-  return [...byHref.values()];
+  return { selected: [...byHref.values()], omitted };
 }
 
 function looksLikeJsonResponse(url: string, resp: HttpResponse, linkType?: string): boolean {
@@ -290,7 +299,7 @@ async function runAgentSkills(ctx: SiteCheckContext): Promise<CheckOutcome> {
       break;
     }
 
-    const linkCandidates = selectCandidateLinks(
+    const { selected: linkCandidates, omitted: omittedLinkTargets } = selectCandidateLinks(
       getSignals(ctx),
       (rel) => rel === 'agent-skills' || rel === 'skill' || isAgentSkillsExtensionRel(rel),
     );
@@ -372,15 +381,23 @@ async function runAgentSkills(ctx: SiteCheckContext): Promise<CheckOutcome> {
           via: first.via,
           ...(first.skillCount !== undefined ? { skillCount: first.skillCount } : {}),
           ...(uniqueBroken.length > 0 ? { brokenSources: uniqueBroken } : {}),
+          ...(omittedLinkTargets.length > 0 ? { omittedLinkTargets } : {}),
         },
       };
     }
 
     if (uniqueBroken.length > 0) {
+      const capNote =
+        omittedLinkTargets.length > 0
+          ? `; ${omittedLinkTargets.length} additional link target(s) omitted by the ${MAX_LINK_TARGETS}-target cap`
+          : '';
       return {
         status: 'fail',
-        message: `No valid agent skills manifest found (${uniqueBroken[0].url}: ${uniqueBroken[0].reason})`,
-        details: { brokenSources: uniqueBroken },
+        message: `No valid agent skills manifest found (${uniqueBroken[0].url}: ${uniqueBroken[0].reason}${capNote})`,
+        details: {
+          brokenSources: uniqueBroken,
+          ...(omittedLinkTargets.length > 0 ? { omittedLinkTargets } : {}),
+        },
       };
     }
 
@@ -493,7 +510,7 @@ async function runMcp(ctx: SiteCheckContext): Promise<CheckOutcome> {
       }
     }
 
-    const linkCandidates = selectCandidateLinks(
+    const { selected: linkCandidates, omitted: omittedLinkTargets } = selectCandidateLinks(
       getSignals(ctx),
       (rel) => rel === 'mcp-server-card' || rel === 'mcp',
     );
@@ -551,15 +568,23 @@ async function runMcp(ctx: SiteCheckContext): Promise<CheckOutcome> {
           serverName: first.serverName,
           via: first.via,
           ...(uniqueBroken.length > 0 ? { brokenSources: uniqueBroken } : {}),
+          ...(omittedLinkTargets.length > 0 ? { omittedLinkTargets } : {}),
         },
       };
     }
 
     if (uniqueBroken.length > 0) {
+      const capNote =
+        omittedLinkTargets.length > 0
+          ? `; ${omittedLinkTargets.length} additional link target(s) omitted by the ${MAX_LINK_TARGETS}-target cap`
+          : '';
       return {
         status: 'fail',
-        message: `Invalid MCP Server Card (${uniqueBroken[0].url}: ${uniqueBroken[0].reason})`,
-        details: { brokenSources: uniqueBroken },
+        message: `Invalid MCP Server Card (${uniqueBroken[0].url}: ${uniqueBroken[0].reason}${capNote})`,
+        details: {
+          brokenSources: uniqueBroken,
+          ...(omittedLinkTargets.length > 0 ? { omittedLinkTargets } : {}),
+        },
       };
     }
 
@@ -662,7 +687,7 @@ async function runApiCatalog(ctx: SiteCheckContext): Promise<CheckOutcome> {
       }
     }
 
-    const linkCandidates = selectCandidateLinks(
+    const { selected: linkCandidates, omitted: omittedLinkTargets } = selectCandidateLinks(
       getSignals(ctx),
       (rel) => rel === 'api-catalog',
     );
@@ -728,6 +753,7 @@ async function runApiCatalog(ctx: SiteCheckContext): Promise<CheckOutcome> {
           linksetCount: first.entryCount,
           via: first.via,
           ...(uniqueBroken.length > 0 ? { brokenSources: uniqueBroken } : {}),
+          ...(omittedLinkTargets.length > 0 ? { omittedLinkTargets } : {}),
         },
       };
     }
@@ -743,17 +769,23 @@ async function runApiCatalog(ctx: SiteCheckContext): Promise<CheckOutcome> {
           linksetCount: first.entryCount,
           via: first.via,
           ...(uniqueBroken.length > 0 ? { brokenSources: uniqueBroken } : {}),
+          ...(omittedLinkTargets.length > 0 ? { omittedLinkTargets } : {}),
         },
       };
     }
 
     if (uniqueBroken.length > 0) {
+      const capNote =
+        omittedLinkTargets.length > 0
+          ? `; ${omittedLinkTargets.length} additional link target(s) omitted by the ${MAX_LINK_TARGETS}-target cap`
+          : '';
       return {
         status: 'fail',
-        message: `Invalid API catalog (${uniqueBroken[0].url}: ${uniqueBroken[0].reason})`,
+        message: `Invalid API catalog (${uniqueBroken[0].url}: ${uniqueBroken[0].reason}${capNote})`,
         details: {
           brokenSources: uniqueBroken,
           ...(apiSignals.length > 0 ? { apiSignals } : {}),
+          ...(omittedLinkTargets.length > 0 ? { omittedLinkTargets } : {}),
         },
       };
     }
@@ -909,6 +941,7 @@ async function runOauthProtectedResource(ctx: SiteCheckContext): Promise<CheckOu
       // 3. resource_metadata URIs from observed HTTP 401 WWW-Authenticate headers
       const challenges = getSignals(ctx)?.oauthChallenges ?? [];
       const advertisedUrls: string[] = [];
+      const omittedLinkTargets: string[] = [];
       const seenAdvertised = new Set<string>();
       for (const challenge of challenges) {
         for (const bad of challenge.invalidResourceMetadata ?? []) {
@@ -918,9 +951,13 @@ async function runOauthProtectedResource(ctx: SiteCheckContext): Promise<CheckOu
           });
         }
         for (const href of challenge.resourceMetadataUrls) {
-          if (seenAdvertised.has(href) || advertisedUrls.length >= MAX_LINK_TARGETS) continue;
+          if (seenAdvertised.has(href)) continue;
           seenAdvertised.add(href);
-          advertisedUrls.push(href);
+          if (advertisedUrls.length < MAX_LINK_TARGETS) {
+            advertisedUrls.push(href);
+          } else {
+            omittedLinkTargets.push(href);
+          }
         }
       }
 
@@ -990,19 +1027,25 @@ async function runOauthProtectedResource(ctx: SiteCheckContext): Promise<CheckOu
               ? { diagnostics: first.diagnostics }
               : {}),
             ...(uniqueBroken.length > 0 ? { brokenSources: uniqueBroken } : {}),
+            ...(omittedLinkTargets.length > 0 ? { omittedLinkTargets } : {}),
           },
         };
       }
 
       if (uniqueBroken.length > 0) {
+        const capNote =
+          omittedLinkTargets.length > 0
+            ? `; ${omittedLinkTargets.length} additional resource_metadata target(s) omitted by the ${MAX_LINK_TARGETS}-target cap`
+            : '';
         return {
           status: 'fail',
-          message: `Invalid OAuth discovery metadata (${uniqueBroken[0].url}: ${uniqueBroken[0].reason})`,
+          message: `Invalid OAuth discovery metadata (${uniqueBroken[0].url}: ${uniqueBroken[0].reason}${capNote})`,
           details: {
             brokenSources: uniqueBroken,
             ...(challenges.length > 0
               ? { oauthChallenges: challenges.map((c) => c.pageUrl) }
               : {}),
+            ...(omittedLinkTargets.length > 0 ? { omittedLinkTargets } : {}),
           },
         };
       }

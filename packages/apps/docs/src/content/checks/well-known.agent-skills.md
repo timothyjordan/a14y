@@ -21,7 +21,7 @@ references:
 The check runs once per site after pages have been fetched and checks two discovery sources in order:
 
 1. `/.well-known/agent-skills/index.json` (checked under the site prefix first for subpath-hosted sites, then at the origin root).
-2. HTTP `Link` headers and HTML `<link>` elements collected from crawled pages whose `rel` attribute contains `agent-skills`, `skill`, or an `agentskills.io` extension relation URI.
+2. HTTP `Link` headers and HTML `<link>` elements collected from crawled pages whose `rel` attribute contains `agent-skills`, `skill`, or an `agentskills.io` extension relation URI (at most 3 unique advertised link targets are inspected; any additional targets omitted by the cap are listed in `details.omittedLinkTargets`).
 
 Every candidate URL must return HTTP 2xx and a non-HTML response (a soft-200 SPA shell or styled HTML 404 is rejected). JSON index targets (`index.json`, `rel="agent-skills"`, or JSON responses) must parse as a JSON object with a non-empty `skills` array where each entry has non-empty string `name`, `description`, and `url` fields. Both Cloudflare Agent Skills Discovery RFC v0.2.0+ manifests (`$schema`, `type`, `digest`) and v1.0 manifests are accepted. Direct markdown targets linked via `rel="skill"` must return non-HTML text with at least 50 trimmed characters.
 

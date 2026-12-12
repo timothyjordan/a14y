@@ -20,7 +20,7 @@ references:
 The check runs once per site after pages have been fetched and inspects these discovery sources in order:
 
 1. `/.well-known/api-catalog` (following 3xx redirects as permitted by RFC 9727 Section 3.1).
-2. HTTP `Link` headers and HTML `<link>` elements collected from crawled pages with `rel="api-catalog"` (RFC 9727 Section 4).
+2. HTTP `Link` headers and HTML `<link>` elements collected from crawled pages with `rel="api-catalog"` (RFC 9727 Section 4; at most 3 unique advertised link targets are inspected, and any additional targets omitted by the cap are listed in `details.omittedLinkTargets`).
 
 When a non-HTML 2xx response is found, it must parse as a JSON object containing a non-empty `linkset` array of plain objects (RFC 9264 / RFC 9727). Soft-200 HTML shells and styled HTML 404 responses are treated as absent.
 

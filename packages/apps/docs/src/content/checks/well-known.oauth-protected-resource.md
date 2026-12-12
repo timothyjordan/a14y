@@ -21,7 +21,7 @@ The check runs once per site after pages have been fetched and inspects these di
 
 1. `/.well-known/oauth-protected-resource` (RFC 9728 OAuth 2.0 Protected Resource Metadata).
 2. `/.well-known/oauth-authorization-server` (RFC 8414 OAuth 2.0 Authorization Server Metadata).
-3. Any `resource_metadata="<url>"` URI advertised in an HTTP `401` `WWW-Authenticate: Bearer` header observed during the crawl (RFC 9728 Section 5.1).
+3. Any `resource_metadata="<url>"` URI advertised in an HTTP `401` `WWW-Authenticate: Bearer` header observed during the crawl (RFC 9728 Section 5.1; at most 3 unique advertised URIs are inspected, and any additional URIs omitted by the cap are listed in `details.omittedLinkTargets`).
 
 Every non-HTML 2xx response (soft-200 HTML shells and styled HTML 404 pages are treated as absent) must parse as a JSON object and satisfy its standard's required fields:
 
