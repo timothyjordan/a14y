@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.37](https://github.com/timothyjordan/a14y/compare/a14y-v0.4.36...a14y-v0.4.37) (2026-12-12)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @a14y/core bumped from 0.3.36 to 0.3.37
+    * @a14y/telemetry bumped from 0.1.33 to 0.1.34
+
 ## [0.4.36](https://github.com/timothyjordan/a14y/compare/a14y-v0.4.35...a14y-v0.4.36) (2026-06-23)
 
 

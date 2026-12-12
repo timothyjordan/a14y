@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.34](https://github.com/timothyjordan/a14y/compare/telemetry-v0.1.33...telemetry-v0.1.34) (2026-12-12)
+
+
+### Bug Fixes
+
+* **core,telemetry:** emit valid native Node ESM builds and smoke tests ([#135](https://github.com/timothyjordan/a14y/issues/135)) ([7e96b11](https://github.com/timothyjordan/a14y/commit/7e96b1177cd8638eb0eb50adf679b8266ed1810b))
+* **telemetry,cli:** honor opt-outs, drain full batches, fail closed on corrupt config ([#132](https://github.com/timothyjordan/a14y/issues/132)) ([6ff3e8c](https://github.com/timothyjordan/a14y/commit/6ff3e8cece9dcfa59e0b42c1505e700a16f499e1))
+
 ## [0.1.33](https://github.com/timothyjordan/a14y/compare/telemetry-v0.1.32...telemetry-v0.1.33) (2026-06-23)
 
 
