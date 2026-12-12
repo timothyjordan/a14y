@@ -85,12 +85,23 @@ function memoizeInShared<T>(
 
 function createFetchCache(ctx: SiteCheckContext) {
   const cache = new Map<string, Promise<RawFetchEntry>>();
+  const validateRedirectUrl = (targetUrl: string): boolean =>
+    isSafeLinkTarget(targetUrl, ctx.baseUrl);
   return (url: string): Promise<RawFetchEntry> => {
     let entry = cache.get(url);
     if (!entry) {
       entry = ctx.http
-        .fetch(url)
-        .then((resp): RawFetchEntry => ({ resp }))
+        .fetch(url, { validateRedirectUrl })
+        .then((resp): RawFetchEntry => {
+          const finalUrl = resp.url || url;
+          if (
+            !isSafeLinkTarget(finalUrl, ctx.baseUrl) ||
+            resp.redirectChain.some((hop) => !isSafeLinkTarget(hop, ctx.baseUrl))
+          ) {
+            return { error: 'disallowed private or non-http(s) redirect target' };
+          }
+          return { resp };
+        })
         .catch((err): RawFetchEntry => ({
           error: err instanceof Error ? err.message : String(err),
         }));

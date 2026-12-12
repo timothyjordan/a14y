@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { fakeHttpClient, makeSiteCtx, type FakeRoute } from './_helpers';
-import { makeFetchedPage } from '../src/fetch/httpClient';
+import { createHttpClient, makeFetchedPage } from '../src/fetch/httpClient';
 import type { HttpClient, HttpFetchOptions } from '../src/fetch/types';
 import type { SiteCheckContext, SiteCheckSpec } from '../src/scorecard/types';
 import { validate } from '../src/runner/runSite';
 import {
   CAPABILITY_SIGNALS_KEY,
+  createCapabilitySignalsAccumulator,
+  finalizeCapabilitySignals,
   isAgentSkillsExtensionRel,
   isExplicitOpenApiUrl,
   isSafeLinkTarget,
   parseLinkHeader,
   parseWwwAuthenticateHeader,
+  recordPageCapabilitySignals,
   type CapabilitySignals,
 } from '../src/checks/site/_capabilitySignals';
 import {
@@ -1045,5 +1048,186 @@ describe('runner integration: CAPABILITY_SIGNALS_KEY in page and site modes', ()
     expect(
       passRun.siteChecks.find((c) => c.id === 'well-known.oauth-protected-resource')?.status,
     ).toBe('pass');
+  });
+
+  it('produces identical capped apiSignals across crawls with > 50 API pages and varied fetch delays', async () => {
+    const pageCount = 65;
+    const urls = Array.from({ length: pageCount }, (_, i) => {
+      const n = String(i).padStart(3, '0');
+      return `https://example.com/api/v1/resource-${n}`;
+    });
+    const sitemap = `<urlset>${urls.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>`;
+
+    const buildDelayedRoutes = (reverseDelays: boolean): Record<string, FakeRoute> => {
+      const routes: Record<string, FakeRoute> = {
+        'https://example.com/sitemap.xml': { body: sitemap },
+        'https://example.com/': { body: htmlPage('', '<p>Root</p>'), headers: HTML_HEADERS },
+      };
+      for (let i = 0; i < urls.length; i++) {
+        routes[urls[i]] = {
+          body: htmlPage('', `<p>Endpoint ${i}</p>`),
+          headers: HTML_HEADERS,
+          delayMs: reverseDelays ? (urls.length - i) % 7 : i % 7,
+        };
+      }
+      return routes;
+    };
+
+    const runA = await validate({
+      url: 'https://example.com/',
+      mode: 'site',
+      scorecardVersion: '0.3.0-draft',
+      http: fakeHttpClient(buildDelayedRoutes(false)),
+      concurrency: 6,
+      pageCheckConcurrency: 4,
+      politeDelayMs: 0,
+    });
+    const runB = await validate({
+      url: 'https://example.com/',
+      mode: 'site',
+      scorecardVersion: '0.3.0-draft',
+      http: fakeHttpClient(buildDelayedRoutes(true)),
+      concurrency: 6,
+      pageCheckConcurrency: 4,
+      politeDelayMs: 0,
+    });
+
+    const catA = runA.siteChecks.find((c) => c.id === 'well-known.api-catalog');
+    const catB = runB.siteChecks.find((c) => c.id === 'well-known.api-catalog');
+    expect(catA?.status).toBe('fail');
+    expect(catB?.status).toBe('fail');
+    expect(catA?.message).toBe(catB?.message);
+    expect(catA?.details).toEqual(catB?.details);
+    expect((catA?.details?.apiSignals as string[]).length).toBe(50);
+    expect((catA?.details?.apiSignals as string[])[0]).toBe('path:/api/v1/resource-000');
+  });
+
+  it('keeps deterministic top-N capped links and oauth challenges regardless of insertion order', () => {
+    const pages = Array.from({ length: 120 }, (_, i) => {
+      const n = String(i).padStart(3, '0');
+      return makeFetchedPage({
+        url: `https://example.com/p-${n}`,
+        originalUrl: `https://example.com/p-${n}`,
+        status: 401,
+        headers: new Headers({
+          'content-type': 'text/html; charset=utf-8',
+          'www-authenticate': `Bearer resource_metadata="https://example.com/meta-${n}.json"`,
+          link: `<https://example.com/skill-${n}.md>; rel="skill"`,
+        }),
+        body: htmlPage(''),
+        redirectChain: [],
+      });
+    });
+
+    const accForward = createCapabilitySignalsAccumulator();
+    for (const p of pages) recordPageCapabilitySignals(p, accForward);
+    const accReverse = createCapabilitySignalsAccumulator();
+    for (const p of [...pages].reverse()) recordPageCapabilitySignals(p, accReverse);
+
+    const outForward = finalizeCapabilitySignals(accForward);
+    const outReverse = finalizeCapabilitySignals(accReverse);
+    expect(outForward).toEqual(outReverse);
+    expect(outForward.links).toHaveLength(100);
+    expect(outForward.oauthChallenges).toHaveLength(50);
+    expect(outForward.links[0].href).toBe('https://example.com/skill-000.md');
+    expect(outForward.oauthChallenges[0].pageUrl).toBe('https://example.com/p-000');
+  });
+
+  it('blocks cross-origin 302 redirects to private/metadata IPs before fetching the private hop while allowing public cross-origin redirects', async () => {
+    const fetchedUrls: string[] = [];
+    const fetchImpl = async (url: string): Promise<Response> => {
+      fetchedUrls.push(url);
+      if (url === 'https://evil.example/redirect-private') {
+        return new Response(null, {
+          status: 302,
+          headers: { location: 'http://169.254.169.254/latest/meta-data/mcp.json' },
+        });
+      }
+      if (url === 'https://cdn.example.com/redirect-public') {
+        return new Response(null, {
+          status: 302,
+          headers: { location: 'https://assets.example.com/mcp-card.json' },
+        });
+      }
+      if (url === 'https://assets.example.com/mcp-card.json') {
+        return new Response(VALID_MCP_CARD, {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return new Response('', { status: 404 });
+    };
+
+    const blockedCtx = withSignals(
+      {
+        scope: 'site',
+        baseUrl: BASE,
+        shared: new Map(),
+        http: createHttpClient({ fetchImpl }),
+      },
+      {
+        links: [
+          {
+            href: 'https://evil.example/redirect-private',
+            rels: ['mcp-server-card'],
+            source: 'html-link',
+            pageUrl: 'https://example.com/',
+          },
+        ],
+      },
+    );
+    const blockedRes = await run(wellKnownMcp, blockedCtx);
+    expect(blockedRes.status).toBe('fail');
+    expect(fetchedUrls).toContain('https://evil.example/redirect-private');
+    expect(fetchedUrls).not.toContain('http://169.254.169.254/latest/meta-data/mcp.json');
+
+    const publicCtx = withSignals(
+      {
+        scope: 'site',
+        baseUrl: BASE,
+        shared: new Map(),
+        http: createHttpClient({ fetchImpl }),
+      },
+      {
+        links: [
+          {
+            href: 'https://cdn.example.com/redirect-public',
+            rels: ['mcp-server-card'],
+            source: 'html-link',
+            pageUrl: 'https://example.com/',
+          },
+        ],
+      },
+    );
+    const publicRes = await run(wellKnownMcp, publicCtx);
+    expect(publicRes.status).toBe('pass');
+    expect(publicRes.message).toContain('example-docs-mcp');
+  });
+
+  it('rejects disallowed redirect targets even when a custom HttpClient ignores validateRedirectUrl', async () => {
+    const ctx = withSignals(
+      makeSiteCtx(BASE, {
+        'https://evil.example/redirect-private': {
+          redirectTo: 'http://169.254.169.254/latest/meta-data',
+        },
+        'http://169.254.169.254/latest/meta-data': {
+          body: VALID_MCP_CARD,
+          headers: { 'content-type': 'application/json' },
+        },
+      }),
+      {
+        links: [
+          {
+            href: 'https://evil.example/redirect-private',
+            rels: ['mcp-server-card'],
+            source: 'html-link',
+            pageUrl: 'https://example.com/',
+          },
+        ],
+      },
+    );
+    const res = await run(wellKnownMcp, ctx);
+    expect(res.status).toBe('fail');
+    expect(res.message).not.toContain('example-docs-mcp');
   });
 });

@@ -483,27 +483,115 @@ export function createCapabilitySignalsAccumulator(): CapabilitySignalsAccumulat
   };
 }
 
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function compareCapabilityLinks(a: CapabilityLink, b: CapabilityLink): number {
+  if (a.pageUrl !== b.pageUrl) return compareStrings(a.pageUrl, b.pageUrl);
+  if (a.source !== b.source) return compareStrings(a.source, b.source);
+  if (a.href !== b.href) return compareStrings(a.href, b.href);
+  const relA = a.rels.join(' ');
+  const relB = b.rels.join(' ');
+  if (relA !== relB) return compareStrings(relA, relB);
+  return compareStrings(a.type ?? '', b.type ?? '');
+}
+
 function addCapabilityLink(
   acc: CapabilitySignalsAccumulator,
   link: CapabilityLink,
 ): void {
-  const relKey = [...link.rels].sort().join(' ');
-  const key = `${link.source}\0${link.href}\0${relKey}\0${link.type ?? ''}`;
+  const sortedRels = [...new Set(link.rels)].sort(compareStrings);
+  const normalized: CapabilityLink = { ...link, rels: sortedRels };
+  const key = `${normalized.source}\0${normalized.href}\0${sortedRels.join(' ')}\0${normalized.type ?? ''}`;
   const existing = acc.linksByKey.get(key);
   if (existing) {
-    if (link.pageUrl < existing.pageUrl) {
-      existing.pageUrl = link.pageUrl;
+    if (compareStrings(normalized.pageUrl, existing.pageUrl) < 0) {
+      existing.pageUrl = normalized.pageUrl;
     }
     return;
   }
   if (acc.linksByKey.size < MAX_STORED_LINKS) {
-    acc.linksByKey.set(key, link);
+    acc.linksByKey.set(key, normalized);
+    return;
+  }
+  // Keep the MAX_STORED_LINKS lexicographically smallest entries so concurrent
+  // page completion order never changes which links survive the cap.
+  let maxKey: string | undefined;
+  let maxLink: CapabilityLink | undefined;
+  for (const [k, v] of acc.linksByKey) {
+    if (!maxLink || compareCapabilityLinks(v, maxLink) > 0) {
+      maxKey = k;
+      maxLink = v;
+    }
+  }
+  if (maxKey !== undefined && maxLink && compareCapabilityLinks(normalized, maxLink) < 0) {
+    acc.linksByKey.delete(maxKey);
+    acc.linksByKey.set(key, normalized);
   }
 }
 
 function addApiSignal(acc: CapabilitySignalsAccumulator, signal: string): void {
+  if (acc.apiSignals.has(signal)) return;
   if (acc.apiSignals.size < MAX_STORED_API_SIGNALS) {
     acc.apiSignals.add(signal);
+    return;
+  }
+  // Keep the MAX_STORED_API_SIGNALS lexicographically smallest signals so the
+  // capped set is deterministic regardless of concurrent crawl order.
+  let maxSignal: string | undefined;
+  for (const existing of acc.apiSignals) {
+    if (maxSignal === undefined || compareStrings(existing, maxSignal) > 0) {
+      maxSignal = existing;
+    }
+  }
+  if (maxSignal !== undefined && compareStrings(signal, maxSignal) < 0) {
+    acc.apiSignals.delete(maxSignal);
+    acc.apiSignals.add(signal);
+  }
+}
+
+function addOauthChallenge(
+  acc: CapabilitySignalsAccumulator,
+  pageUrl: string,
+  resourceMetadataUrls: string[],
+  invalidResourceMetadata: string[],
+): void {
+  const existing = acc.oauthByPage.get(pageUrl);
+  if (existing) {
+    const urlSet = new Set([...existing.resourceMetadataUrls, ...resourceMetadataUrls]);
+    existing.resourceMetadataUrls = [...urlSet].sort(compareStrings);
+    if (invalidResourceMetadata.length > 0) {
+      const invSet = new Set([
+        ...(existing.invalidResourceMetadata ?? []),
+        ...invalidResourceMetadata,
+      ]);
+      existing.invalidResourceMetadata = [...invSet].sort(compareStrings);
+    }
+    return;
+  }
+
+  const nextEntry: OAuthChallengeSignal = {
+    pageUrl,
+    resourceMetadataUrls: [...resourceMetadataUrls].sort(compareStrings),
+    ...(invalidResourceMetadata.length > 0
+      ? { invalidResourceMetadata: [...invalidResourceMetadata].sort(compareStrings) }
+      : {}),
+  };
+
+  if (acc.oauthByPage.size < MAX_STORED_OAUTH_CHALLENGES) {
+    acc.oauthByPage.set(pageUrl, nextEntry);
+    return;
+  }
+  let maxPage: string | undefined;
+  for (const key of acc.oauthByPage.keys()) {
+    if (maxPage === undefined || compareStrings(key, maxPage) > 0) {
+      maxPage = key;
+    }
+  }
+  if (maxPage !== undefined && compareStrings(pageUrl, maxPage) < 0) {
+    acc.oauthByPage.delete(maxPage);
+    acc.oauthByPage.set(pageUrl, nextEntry);
   }
 }
 
@@ -546,28 +634,12 @@ export function recordPageCapabilitySignals(
         parsed.resourceMetadataUrls.length > 0 ||
         parsed.invalidResourceMetadata.length > 0
       ) {
-        if (acc.oauthByPage.size < MAX_STORED_OAUTH_CHALLENGES || acc.oauthByPage.has(pageUrl)) {
-          const existing = acc.oauthByPage.get(pageUrl);
-          if (existing) {
-            const urlSet = new Set([...existing.resourceMetadataUrls, ...parsed.resourceMetadataUrls]);
-            existing.resourceMetadataUrls = [...urlSet].sort();
-            if (parsed.invalidResourceMetadata.length > 0) {
-              const invSet = new Set([
-                ...(existing.invalidResourceMetadata ?? []),
-                ...parsed.invalidResourceMetadata,
-              ]);
-              existing.invalidResourceMetadata = [...invSet].sort();
-            }
-          } else {
-            acc.oauthByPage.set(pageUrl, {
-              pageUrl,
-              resourceMetadataUrls: [...parsed.resourceMetadataUrls].sort(),
-              ...(parsed.invalidResourceMetadata.length > 0
-                ? { invalidResourceMetadata: [...parsed.invalidResourceMetadata].sort() }
-                : {}),
-            });
-          }
-        }
+        addOauthChallenge(
+          acc,
+          pageUrl,
+          parsed.resourceMetadataUrls,
+          parsed.invalidResourceMetadata,
+        );
       }
     }
   }
@@ -662,14 +734,10 @@ export function recordPageCapabilitySignals(
 export function finalizeCapabilitySignals(
   acc: CapabilitySignalsAccumulator,
 ): CapabilitySignals {
-  const links = [...acc.linksByKey.values()].sort((a, b) => {
-    if (a.pageUrl !== b.pageUrl) return a.pageUrl.localeCompare(b.pageUrl);
-    if (a.source !== b.source) return a.source.localeCompare(b.source);
-    return a.href.localeCompare(b.href);
-  });
+  const links = [...acc.linksByKey.values()].sort(compareCapabilityLinks);
   const oauthChallenges = [...acc.oauthByPage.values()].sort((a, b) =>
-    a.pageUrl.localeCompare(b.pageUrl),
+    compareStrings(a.pageUrl, b.pageUrl),
   );
-  const apiSignals = [...acc.apiSignals].sort();
+  const apiSignals = [...acc.apiSignals].sort(compareStrings);
   return { links, oauthChallenges, apiSignals };
 }

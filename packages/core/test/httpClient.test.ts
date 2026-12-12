@@ -324,4 +324,28 @@ it('honours per-call timeoutMs override', async () => {
     expect(exact.body).toBe('0123456789');
     expect(exact.truncated).toBeUndefined();
   });
+
+  it('aborts redirects before fetching when validateRedirectUrl rejects the next hop', async () => {
+    const { fake, calls } = makeFakeFetch([
+      {
+        url: 'https://example.com/start',
+        response: new Response(null, {
+          status: 302,
+          headers: { location: 'http://169.254.169.254/latest/meta-data' },
+        }),
+      },
+      {
+        url: 'http://169.254.169.254/latest/meta-data',
+        response: new Response('secret', { status: 200 }),
+      },
+    ]);
+    const client = createHttpClient({ fetchImpl: fake });
+
+    await expect(
+      client.fetch('https://example.com/start', {
+        validateRedirectUrl: (u) => !u.includes('169.254.169.254'),
+      }),
+    ).rejects.toThrow(/Redirect target blocked/i);
+    expect(calls.map((c) => c.url)).toEqual(['https://example.com/start']);
+  });
 });
