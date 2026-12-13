@@ -2,30 +2,16 @@
   "url": "https://python.langchain.com/docs",
   "baseUrl": "https://python.langchain.com/",
   "mode": "site",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T07:52:37.291Z",
-  "finishedAt": "2026-10-01T07:52:38.602Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T08:46:19.753Z",
+  "finishedAt": "2026-12-12T08:46:21.739Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
-      "status": "pass",
-      "message": "Found llms.txt at https://docs.langchain.com/oss/python/langchain/overview"
-    },
-    {
-      "id": "llms-txt.content-type",
-      "status": "warn",
-      "message": "Content-Type is \"text/html; charset=utf-8\", expected text/plain"
-    },
-    {
-      "id": "llms-txt.non-empty",
-      "status": "pass"
-    },
-    {
-      "id": "llms-txt.md-extensions",
       "status": "fail",
-      "message": "3/3 links are not .md/.mdx"
+      "message": "https://docs.langchain.com/oss/python/langchain/overview returned an HTML page, not an llms.txt file"
     },
     {
       "id": "robots-txt.exists",
@@ -34,13 +20,12 @@
     },
     {
       "id": "robots-txt.allows-ai-bots",
-      "status": "fail",
-      "message": "Blocks: GPTBot, ClaudeBot, CCBot, Google-Extended"
+      "status": "pass",
+      "message": "Allowed: GPTBot, ClaudeBot, CCBot, Google-Extended"
     },
     {
       "id": "robots-txt.allows-llms-txt",
-      "status": "fail",
-      "message": "robots.txt disallows: https://python.langchain.com/llms.txt, https://python.langchain.com/.well-known/llms.txt"
+      "status": "pass"
     },
     {
       "id": "sitemap-xml.exists",
@@ -54,23 +39,43 @@
     },
     {
       "id": "sitemap-md.exists",
-      "status": "pass",
-      "message": "https://docs.langchain.com/oss/python/langchain/overview"
-    },
-    {
-      "id": "sitemap-md.has-structure",
       "status": "fail",
-      "message": "sitemap.md is missing headings or links"
+      "message": "https://docs.langchain.com/oss/python/langchain/overview returned an HTML page, not a sitemap.md file"
     },
     {
       "id": "agents-md.exists",
-      "status": "pass",
-      "message": "https://docs.langchain.com/oss/python/langchain/overview"
+      "status": "fail",
+      "message": "https://docs.langchain.com/oss/python/langchain/overview returned an HTML page, not an agent skill file"
     },
     {
-      "id": "agents-md.has-min-sections",
+      "id": "discovery.no-duplicate-content",
+      "status": "pass",
+      "message": "1 URLs, no duplicate canonicals"
+    },
+    {
+      "id": "discovery.in-page-link",
+      "status": "pass",
+      "message": "a top-level page links to an agent file"
+    },
+    {
+      "id": "bot-policy.content-signals",
       "status": "fail",
-      "message": "Found only: (none)"
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "pass",
+      "message": "Found valid agent skills index at https://docs.langchain.com/.well-known/agent-skills/index.json (1 skill)"
+    },
+    {
+      "id": "well-known.mcp",
+      "status": "pass",
+      "message": "Found valid MCP Server Card (Docs by LangChain Docs MCP) at https://docs.langchain.com/.well-known/mcp/server-card.json"
+    },
+    {
+      "id": "well-known.api-catalog",
+      "status": "fail",
+      "message": "Invalid API catalog (https://docs.langchain.com/.well-known/api-catalog: HTTP 404)"
     }
   ],
   "pages": [
@@ -128,7 +133,7 @@
         {
           "id": "html.json-ld.date-modified",
           "status": "pass",
-          "message": "2026-09-23T15:32:46.927Z"
+          "message": "2026-12-09T08:10:19.591Z"
         },
         {
           "id": "html.json-ld.breadcrumb",
@@ -143,7 +148,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "78.7%"
+          "message": "54.3%"
         },
         {
           "id": "html.glossary-link",
@@ -189,135 +194,51 @@
           "id": "discovery.indexed",
           "status": "fail",
           "message": "orphaned (not announced by any index)"
+        },
+        {
+          "id": "markdown.navigation-stripped",
+          "status": "pass"
+        },
+        {
+          "id": "markdown.size-reduction",
+          "status": "pass",
+          "message": "97.4% smaller (11423B vs 447612B)"
+        },
+        {
+          "id": "markdown.valid-markdown",
+          "status": "pass",
+          "message": "0.0% HTML markup"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "1046 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 16,
+        "passed": 21,
         "failed": 7,
         "warned": 0,
         "errored": 0,
         "na": 1,
-        "total": 24,
-        "applicable": 23,
-        "score": 70
-      }
-    },
-    {
-      "finalUrl": "https://interrupt.langchain.com/london",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.content-type-html",
-          "status": "pass",
-          "message": "text/html; charset=utf-8"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "html.canonical-link",
-          "status": "fail",
-          "message": "missing"
-        },
-        {
-          "id": "html.meta-description",
-          "status": "pass",
-          "message": "156 chars"
-        },
-        {
-          "id": "html.og-title",
-          "status": "pass"
-        },
-        {
-          "id": "html.og-description",
-          "status": "pass"
-        },
-        {
-          "id": "html.lang-attribute",
-          "status": "pass",
-          "message": "en"
-        },
-        {
-          "id": "html.json-ld",
-          "status": "pass",
-          "message": "1 block(s)"
-        },
-        {
-          "id": "html.json-ld.date-modified",
-          "status": "fail",
-          "message": "no dateModified anywhere in JSON-LD"
-        },
-        {
-          "id": "html.json-ld.breadcrumb",
-          "status": "fail",
-          "message": "no BreadcrumbList node"
-        },
-        {
-          "id": "html.headings",
-          "status": "pass",
-          "message": "4 headings"
-        },
-        {
-          "id": "html.text-ratio",
-          "status": "pass",
-          "message": "23.9%"
-        },
-        {
-          "id": "html.glossary-link",
-          "status": "fail",
-          "message": "no glossary/terminology link"
-        },
-        {
-          "id": "markdown.mirror-suffix",
-          "status": "fail",
-          "message": "no .md/.mdx mirror found"
-        },
-        {
-          "id": "markdown.alternate-link",
-          "status": "fail",
-          "message": "no <link rel=\"alternate\" type=\"text/markdown\">"
-        },
-        {
-          "id": "markdown.content-negotiation",
-          "status": "fail",
-          "message": "text/html; charset=utf-8"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 12,
-        "failed": 7,
-        "warned": 0,
-        "errored": 0,
-        "na": 5,
-        "total": 24,
-        "applicable": 19,
-        "score": 63
+        "total": 29,
+        "applicable": 28,
+        "score": 75
       }
     }
   ],
   "summary": {
-    "passed": 34,
-    "failed": 20,
-    "warned": 1,
+    "passed": 29,
+    "failed": 13,
+    "warned": 0,
     "errored": 0,
-    "na": 7,
-    "total": 62,
-    "applicable": 55,
-    "score": 62
+    "na": 10,
+    "total": 52,
+    "applicable": 42,
+    "score": 69
   }
 }

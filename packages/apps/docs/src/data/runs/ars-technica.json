@@ -2,11 +2,11 @@
   "url": "https://arstechnica.com/",
   "baseUrl": "https://arstechnica.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T09:43:18.919Z",
-  "finishedAt": "2026-10-01T09:43:57.364Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T11:21:12.773Z",
+  "finishedAt": "2026-12-12T11:21:21.084Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -40,7 +40,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "184226 entries with lastmod"
+      "message": "185357 entries with valid lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -51,6 +51,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: Google-Extended, Google-CloudVertexBot, Applebot-Extended, Meta-ExternalAgent, Meta-ExternalFetcher, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, cohere-training-data-crawler, cohere-ai, CCBot, Bytespider, DuckAssistBot, MistralAI-User, anthropic-ai, Amazonbot"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -123,7 +138,7 @@
         {
           "id": "html.text-ratio",
           "status": "fail",
-          "message": "4.6%"
+          "message": "4.9%"
         },
         {
           "id": "html.glossary-link",
@@ -144,28 +159,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "1484 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 11,
+        "passed": 13,
         "failed": 7,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 61
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 65
       }
     }
   ],
   "summary": {
-    "passed": 16,
-    "failed": 11,
+    "passed": 19,
+    "failed": 13,
     "warned": 0,
     "errored": 0,
-    "na": 11,
-    "total": 38,
-    "applicable": 27,
+    "na": 20,
+    "total": 52,
+    "applicable": 32,
     "score": 59
   }
 }

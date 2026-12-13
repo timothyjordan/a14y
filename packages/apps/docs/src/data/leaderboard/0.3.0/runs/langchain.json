@@ -1,0 +1,244 @@
+{
+  "url": "https://python.langchain.com/docs",
+  "baseUrl": "https://python.langchain.com/",
+  "mode": "site",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T08:46:19.753Z",
+  "finishedAt": "2026-12-12T08:46:21.739Z",
+  "siteChecks": [
+    {
+      "id": "llms-txt.exists",
+      "status": "fail",
+      "message": "https://docs.langchain.com/oss/python/langchain/overview returned an HTML page, not an llms.txt file"
+    },
+    {
+      "id": "robots-txt.exists",
+      "status": "pass",
+      "message": "https://docs.langchain.com/oss/python/langchain/overview"
+    },
+    {
+      "id": "robots-txt.allows-ai-bots",
+      "status": "pass",
+      "message": "Allowed: GPTBot, ClaudeBot, CCBot, Google-Extended"
+    },
+    {
+      "id": "robots-txt.allows-llms-txt",
+      "status": "pass"
+    },
+    {
+      "id": "sitemap-xml.exists",
+      "status": "pass",
+      "message": "https://docs.langchain.com/oss/python/langchain/overview"
+    },
+    {
+      "id": "sitemap-xml.valid",
+      "status": "fail",
+      "message": "sitemap.xml did not parse as urlset/sitemapindex"
+    },
+    {
+      "id": "sitemap-md.exists",
+      "status": "fail",
+      "message": "https://docs.langchain.com/oss/python/langchain/overview returned an HTML page, not a sitemap.md file"
+    },
+    {
+      "id": "agents-md.exists",
+      "status": "fail",
+      "message": "https://docs.langchain.com/oss/python/langchain/overview returned an HTML page, not an agent skill file"
+    },
+    {
+      "id": "discovery.no-duplicate-content",
+      "status": "pass",
+      "message": "1 URLs, no duplicate canonicals"
+    },
+    {
+      "id": "discovery.in-page-link",
+      "status": "pass",
+      "message": "a top-level page links to an agent file"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "pass",
+      "message": "Found valid agent skills index at https://docs.langchain.com/.well-known/agent-skills/index.json (1 skill)"
+    },
+    {
+      "id": "well-known.mcp",
+      "status": "pass",
+      "message": "Found valid MCP Server Card (Docs by LangChain Docs MCP) at https://docs.langchain.com/.well-known/mcp/server-card.json"
+    },
+    {
+      "id": "well-known.api-catalog",
+      "status": "fail",
+      "message": "Invalid API catalog (https://docs.langchain.com/.well-known/api-catalog: HTTP 404)"
+    }
+  ],
+  "pages": [
+    {
+      "finalUrl": "https://docs.langchain.com/oss/python/langchain/overview",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "1 hops"
+        },
+        {
+          "id": "http.content-type-html",
+          "status": "pass",
+          "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "html.canonical-link",
+          "status": "pass",
+          "message": "https://docs.langchain.com/oss/python/langchain/overview"
+        },
+        {
+          "id": "html.meta-description",
+          "status": "pass",
+          "message": "167 chars"
+        },
+        {
+          "id": "html.og-title",
+          "status": "pass"
+        },
+        {
+          "id": "html.og-description",
+          "status": "pass"
+        },
+        {
+          "id": "html.lang-attribute",
+          "status": "pass",
+          "message": "en"
+        },
+        {
+          "id": "html.json-ld",
+          "status": "pass",
+          "message": "1 block(s)"
+        },
+        {
+          "id": "html.json-ld.date-modified",
+          "status": "pass",
+          "message": "2026-12-09T08:10:19.591Z"
+        },
+        {
+          "id": "html.json-ld.breadcrumb",
+          "status": "fail",
+          "message": "no BreadcrumbList node"
+        },
+        {
+          "id": "html.headings",
+          "status": "pass",
+          "message": "16 headings"
+        },
+        {
+          "id": "html.text-ratio",
+          "status": "pass",
+          "message": "54.3%"
+        },
+        {
+          "id": "html.glossary-link",
+          "status": "fail",
+          "message": "no glossary/terminology link"
+        },
+        {
+          "id": "markdown.mirror-suffix",
+          "status": "pass",
+          "message": "https://docs.langchain.com/oss/python/langchain/overview.md"
+        },
+        {
+          "id": "markdown.alternate-link",
+          "status": "pass",
+          "message": "/oss/python/langchain/overview.md"
+        },
+        {
+          "id": "markdown.frontmatter",
+          "status": "fail",
+          "message": "missing: title, description, doc_version, last_updated"
+        },
+        {
+          "id": "markdown.canonical-header",
+          "status": "fail",
+          "message": "</llms.txt>; rel=\"llms-txt\", </llms-full.txt>; rel=\"llms-full-txt\", </.well-known/api-catalog>; rel=\"api-catalog\", </.well-known/mcp/server-card.json>; rel=\"mcp-server-card\", </.well-known/agent-card.json>; rel=\"agent-card\", </.well-known/agent-skills/index.json>; rel=\"agent-skills\""
+        },
+        {
+          "id": "markdown.content-negotiation",
+          "status": "pass",
+          "message": "text/markdown; charset=utf-8"
+        },
+        {
+          "id": "markdown.sitemap-section",
+          "status": "fail",
+          "message": "no \"## Sitemap\" heading in mirror"
+        },
+        {
+          "id": "code.language-tags",
+          "status": "fail",
+          "message": "10/10 blocks missing language"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "fail",
+          "message": "orphaned (not announced by any index)"
+        },
+        {
+          "id": "markdown.navigation-stripped",
+          "status": "pass"
+        },
+        {
+          "id": "markdown.size-reduction",
+          "status": "pass",
+          "message": "97.4% smaller (11423B vs 447612B)"
+        },
+        {
+          "id": "markdown.valid-markdown",
+          "status": "pass",
+          "message": "0.0% HTML markup"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "1046 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 21,
+        "failed": 7,
+        "warned": 0,
+        "errored": 0,
+        "na": 1,
+        "total": 29,
+        "applicable": 28,
+        "score": 75
+      }
+    }
+  ],
+  "summary": {
+    "passed": 29,
+    "failed": 13,
+    "warned": 0,
+    "errored": 0,
+    "na": 10,
+    "total": 52,
+    "applicable": 42,
+    "score": 69
+  }
+}

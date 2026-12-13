@@ -5,8 +5,8 @@
   "scorecardVersion": "0.2.0",
   "scorecardReleasedAt": "2026-04-06",
   "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T09:43:58.683Z",
-  "finishedAt": "2026-10-01T09:44:01.087Z",
+  "startedAt": "2026-12-12T11:21:22.497Z",
+  "finishedAt": "2026-12-12T11:21:28.967Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -29,8 +29,18 @@
     },
     {
       "id": "sitemap-xml.exists",
+      "status": "pass",
+      "message": "https://www.theatlantic.com/sitemap.xml"
+    },
+    {
+      "id": "sitemap-xml.valid",
+      "status": "pass",
+      "message": "sitemapindex"
+    },
+    {
+      "id": "sitemap-xml.has-lastmod",
       "status": "fail",
-      "message": "sitemap.xml not reachable"
+      "message": "1569/113391 entries missing <lastmod>"
     },
     {
       "id": "sitemap-md.exists",
@@ -141,13 +151,15 @@
     }
   ],
   "summary": {
-    "passed": 6,
+    "passed": 8,
     "failed": 17,
     "warned": 0,
     "errored": 0,
-    "na": 15,
+    "na": 13,
     "total": 38,
-    "applicable": 23,
-    "score": 26
-  }
+    "applicable": 25,
+    "score": 32
+  },
+  "previousPageOverlap": 1,
+  "previousRunFinishedAt": "2026-10-01T09:44:01.087Z"
 }

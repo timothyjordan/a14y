@@ -2,11 +2,11 @@
   "url": "https://www.capitalone.com/",
   "baseUrl": "https://www.capitalone.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:22:55.474Z",
-  "finishedAt": "2026-10-01T10:23:01.099Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:21:34.723Z",
+  "finishedAt": "2026-12-12T12:21:42.127Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -40,7 +40,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "3545 entries with lastmod"
+      "message": "3333 entries with valid lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -51,6 +51,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -103,7 +118,7 @@
         {
           "id": "html.json-ld",
           "status": "pass",
-          "message": "1 block(s)"
+          "message": "2 block(s)"
         },
         {
           "id": "html.json-ld.date-modified",
@@ -112,8 +127,7 @@
         },
         {
           "id": "html.json-ld.breadcrumb",
-          "status": "fail",
-          "message": "no BreadcrumbList node"
+          "status": "pass"
         },
         {
           "id": "html.headings",
@@ -123,7 +137,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "48.1%"
+          "message": "46.0%"
         },
         {
           "id": "html.glossary-link",
@@ -144,28 +158,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "873 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 11,
-        "failed": 7,
+        "passed": 14,
+        "failed": 6,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 61
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 70
       }
     }
   ],
   "summary": {
-    "passed": 17,
-    "failed": 10,
+    "passed": 20,
+    "failed": 12,
     "warned": 0,
     "errored": 0,
-    "na": 11,
-    "total": 38,
-    "applicable": 27,
+    "na": 20,
+    "total": 52,
+    "applicable": 32,
     "score": 63
   }
 }

@@ -2,30 +2,16 @@
   "url": "https://store.steampowered.com/",
   "baseUrl": "https://store.steampowered.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:39:27.737Z",
-  "finishedAt": "2026-10-01T10:39:29.292Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:41:35.121Z",
+  "finishedAt": "2026-12-12T12:41:37.800Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
-      "status": "pass",
-      "message": "Found llms.txt at https://store.steampowered.com/"
-    },
-    {
-      "id": "llms-txt.content-type",
-      "status": "warn",
-      "message": "Content-Type is \"text/html; charset=utf-8\", expected text/plain"
-    },
-    {
-      "id": "llms-txt.non-empty",
-      "status": "pass"
-    },
-    {
-      "id": "llms-txt.md-extensions",
-      "status": "warn",
-      "message": "llms.txt contains no links to evaluate"
+      "status": "fail",
+      "message": "https://store.steampowered.com/ returned an HTML page, not an llms.txt file"
     },
     {
       "id": "robots-txt.exists",
@@ -53,23 +39,28 @@
     },
     {
       "id": "sitemap-md.exists",
-      "status": "pass",
-      "message": "https://store.steampowered.com/"
-    },
-    {
-      "id": "sitemap-md.has-structure",
       "status": "fail",
-      "message": "sitemap.md is missing headings or links"
+      "message": "https://store.steampowered.com/ returned an HTML page, not a sitemap.md file"
     },
     {
       "id": "agents-md.exists",
-      "status": "pass",
-      "message": "https://store.steampowered.com/"
+      "status": "fail",
+      "message": "https://store.steampowered.com/ returned an HTML page, not an agent skill file"
     },
     {
-      "id": "agents-md.has-min-sections",
+      "id": "bot-policy.content-signals",
       "status": "fail",
-      "message": "Found only: (none)"
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "/.well-known/agent-skills/index.json returned an HTML page, and no valid skill link was found"
     }
   ],
   "pages": [
@@ -132,7 +123,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "68.8%"
+          "message": "65.4%"
         },
         {
           "id": "html.glossary-link",
@@ -168,28 +159,51 @@
           "id": "markdown.sitemap-section",
           "status": "fail",
           "message": "no \"## Sitemap\" heading in mirror"
+        },
+        {
+          "id": "markdown.navigation-stripped",
+          "status": "pass"
+        },
+        {
+          "id": "markdown.size-reduction",
+          "status": "fail",
+          "message": "markdown is larger than HTML (1004484B vs 1004483B)"
+        },
+        {
+          "id": "markdown.valid-markdown",
+          "status": "fail",
+          "message": "looks like HTML (HTML prologue at top of body)"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "3606 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 10,
-        "failed": 9,
+        "passed": 13,
+        "failed": 11,
         "warned": 0,
         "errored": 0,
         "na": 5,
-        "total": 24,
-        "applicable": 19,
-        "score": 53
+        "total": 29,
+        "applicable": 24,
+        "score": 54
       }
     }
   ],
   "summary": {
-    "passed": 18,
-    "failed": 12,
-    "warned": 2,
+    "passed": 17,
+    "failed": 18,
+    "warned": 0,
     "errored": 0,
-    "na": 6,
-    "total": 38,
-    "applicable": 32,
-    "score": 56
+    "na": 17,
+    "total": 52,
+    "applicable": 35,
+    "score": 49
   }
 }

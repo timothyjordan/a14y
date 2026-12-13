@@ -20,8 +20,7 @@ import {
   getCheckSummary,
   listAllScorecards,
 } from '../src/lib/scorecard-data';
-import { getLeaderboard } from '../src/lib/research-data';
-import { listSiteRunSlugs } from '../src/lib/site-run';
+import { computeExpectedLeaderboardState } from './helpers/expected-leaderboard-slugs';
 
 const PAGES_DIR = fileURLToPath(new URL('../src/pages', import.meta.url));
 
@@ -269,9 +268,7 @@ describe('listSiteRoutes research articles (the original regression)', () => {
 });
 
 describe('listSiteRoutes leaderboard slugs', () => {
-  const published = new Set(listSiteRunSlugs());
-  const entries = getLeaderboard();
-  const expectedSlugs = entries.filter((e) => published.has(e.slug)).map((e) => e.slug);
+  const { publishedRuns: published, entries, expectedSlugs } = computeExpectedLeaderboardState();
 
   it('has published leaderboard runs to announce (guards a vacuous test)', () => {
     expect(expectedSlugs.length).toBeGreaterThan(0);

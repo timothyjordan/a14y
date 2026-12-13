@@ -73,9 +73,10 @@ source of truth shared by the `/leaderboard/[slug]/` sitemap expander and the
 
 - Return a `string[]` of bare slugs (no leading slash, no `/leaderboard/`
   prefix, no trailing slash).
-- Include a slug for each leaderboard entry whose site run is published, and no
-  slug for a leaderboard entry without a published run. Same filter the
-  `/leaderboard/[slug]/` route's `getStaticPaths` applies.
+- Include a slug for each leaderboard entry across available scorecards (and
+  legacy `research.json`) whose site run is published in any scorecard's runs
+  directory (or legacy `runs/`), and no slug without a published run. Same
+  filter the `/leaderboard/[slug]/` route's `getStaticPaths` applies.
 - Match the `/leaderboard/<slug>/` paths that `listSiteRoutes()` emits, one to
   one: for each announced `/leaderboard/<slug>/` there is exactly one slug here,
   and vice versa.

@@ -2,11 +2,11 @@
   "url": "https://www.cvs.com/",
   "baseUrl": "https://www.cvs.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:26:24.294Z",
-  "finishedAt": "2026-10-01T10:26:40.505Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:24:21.418Z",
+  "finishedAt": "2026-12-12T12:24:29.869Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -53,13 +53,23 @@
     },
     {
       "id": "agents-md.exists",
-      "status": "pass",
-      "message": "https://www.cvs.com/"
+      "status": "fail",
+      "message": "https://www.cvs.com/ returned an HTML page, not an agent skill file"
     },
     {
-      "id": "agents-md.has-min-sections",
+      "id": "bot-policy.content-signals",
       "status": "fail",
-      "message": "Found only: (none)"
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: CCBot, ChatGPT-User, GPTBot, anthropic-ai, Google-Extended, ClaudeBot, cohere-ai"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -129,12 +139,12 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "64 headings"
+          "message": "65 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "97.5%"
+          "message": "93.8%"
         },
         {
           "id": "html.glossary-link",
@@ -155,28 +165,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "211411 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 10,
+        "passed": 12,
         "failed": 8,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 56
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 60
       }
     }
   ],
   "summary": {
-    "passed": 17,
-    "failed": 11,
+    "passed": 19,
+    "failed": 13,
     "warned": 1,
     "errored": 0,
-    "na": 9,
-    "total": 38,
-    "applicable": 29,
-    "score": 59
+    "na": 19,
+    "total": 52,
+    "applicable": 33,
+    "score": 58
   }
 }

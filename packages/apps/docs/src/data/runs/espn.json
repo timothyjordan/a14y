@@ -2,11 +2,11 @@
   "url": "https://www.espn.com/",
   "baseUrl": "https://www.espn.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T07:21:46.957Z",
-  "finishedAt": "2026-10-01T07:21:47.156Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T07:22:37.615Z",
+  "finishedAt": "2026-12-12T07:22:37.855Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -71,6 +71,41 @@
       "id": "agents-md.has-min-sections",
       "status": "fail",
       "message": "Found only: (none)"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: GPTBot, Google-Extended, CCBot, ChatGPT-User, anthropic-ai, Bytespider"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No valid agent skills manifest found (https://www.espn.com/.well-known/agent-skills/index.json: invalid JSON)"
+    },
+    {
+      "id": "well-known.mcp",
+      "status": "fail",
+      "message": "Invalid MCP Server Card (https://www.espn.com/.well-known/mcp/server-card.json: invalid JSON)"
+    },
+    {
+      "id": "well-known.api-catalog",
+      "status": "fail",
+      "message": "Invalid API catalog (https://www.espn.com/.well-known/api-catalog: invalid JSON)"
+    },
+    {
+      "id": "well-known.oauth-protected-resource",
+      "status": "fail",
+      "message": "Invalid OAuth discovery metadata (https://www.espn.com/.well-known/oauth-protected-resource: invalid JSON)"
+    },
+    {
+      "id": "well-known.agent-card",
+      "status": "fail",
+      "message": "Invalid A2A Agent Card (https://www.espn.com/.well-known/agent-card.json: invalid JSON)"
     }
   ],
   "pages": [
@@ -171,28 +206,41 @@
           "id": "markdown.sitemap-section",
           "status": "fail",
           "message": "no \"## Sitemap\" heading in mirror"
+        },
+        {
+          "id": "markdown.navigation-stripped",
+          "status": "pass"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "fail",
+          "message": "only 0 words in initial HTML (looks like a JS-rendered shell)"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 4,
-        "failed": 15,
+        "passed": 6,
+        "failed": 16,
         "warned": 0,
         "errored": 0,
-        "na": 5,
-        "total": 24,
-        "applicable": 19,
-        "score": 21
+        "na": 7,
+        "total": 29,
+        "applicable": 22,
+        "score": 27
       }
     }
   ],
   "summary": {
-    "passed": 10,
-    "failed": 20,
+    "passed": 13,
+    "failed": 27,
     "warned": 2,
     "errored": 0,
-    "na": 6,
-    "total": 38,
-    "applicable": 32,
+    "na": 10,
+    "total": 52,
+    "applicable": 42,
     "score": 31
   }
 }

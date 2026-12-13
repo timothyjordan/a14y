@@ -2,11 +2,11 @@
   "url": "https://en.wikipedia.org/wiki/Main_Page",
   "baseUrl": "https://en.wikipedia.org/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T07:21:03.516Z",
-  "finishedAt": "2026-10-01T07:21:05.716Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T07:21:53.551Z",
+  "finishedAt": "2026-12-12T07:21:56.827Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -41,6 +41,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -99,7 +114,7 @@
         {
           "id": "html.json-ld.date-modified",
           "status": "pass",
-          "message": "2026-06-12T07:37:08Z"
+          "message": "2026-11-03T03:47:46Z"
         },
         {
           "id": "html.json-ld.breadcrumb",
@@ -109,12 +124,12 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "10 headings"
+          "message": "11 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "fail",
-          "message": "9.6%"
+          "message": "9.7%"
         },
         {
           "id": "html.glossary-link",
@@ -135,28 +150,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "1406 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 10,
+        "passed": 12,
         "failed": 8,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 56
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 60
       }
     }
   ],
   "summary": {
-    "passed": 13,
-    "failed": 12,
+    "passed": 15,
+    "failed": 15,
     "warned": 0,
     "errored": 0,
-    "na": 13,
-    "total": 38,
-    "applicable": 25,
-    "score": 52
+    "na": 22,
+    "total": 52,
+    "applicable": 30,
+    "score": 50
   }
 }

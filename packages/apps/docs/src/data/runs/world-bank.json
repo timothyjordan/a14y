@@ -2,11 +2,11 @@
   "url": "https://www.worldbank.org/",
   "baseUrl": "https://www.worldbank.org/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:41:48.775Z",
-  "finishedAt": "2026-10-01T10:41:50.099Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:42:49.258Z",
+  "finishedAt": "2026-12-12T12:42:50.946Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -39,8 +39,8 @@
     },
     {
       "id": "sitemap-xml.has-lastmod",
-      "status": "fail",
-      "message": "9/36201 entries missing <lastmod>"
+      "status": "pass",
+      "message": "18717 entries with valid lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -51,6 +51,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -108,7 +123,7 @@
         {
           "id": "html.json-ld.date-modified",
           "status": "pass",
-          "message": "2026-09-17T11:10:17Z"
+          "message": "2026-12-04T21:18:40Z"
         },
         {
           "id": "html.json-ld.breadcrumb",
@@ -117,12 +132,12 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "14 headings"
+          "message": "16 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "fail",
-          "message": "14.7%"
+          "message": "14.1%"
         },
         {
           "id": "html.glossary-link",
@@ -158,28 +173,51 @@
           "id": "markdown.sitemap-section",
           "status": "fail",
           "message": "no \"## Sitemap\" heading in mirror"
+        },
+        {
+          "id": "markdown.navigation-stripped",
+          "status": "pass"
+        },
+        {
+          "id": "markdown.size-reduction",
+          "status": "fail",
+          "message": "markdown is larger than HTML (109286B vs 61976B)"
+        },
+        {
+          "id": "markdown.valid-markdown",
+          "status": "pass",
+          "message": "2.2% HTML markup"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "857 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 14,
-        "failed": 7,
+        "passed": 18,
+        "failed": 8,
         "warned": 0,
         "errored": 0,
         "na": 3,
-        "total": 24,
-        "applicable": 21,
-        "score": 67
+        "total": 29,
+        "applicable": 26,
+        "score": 69
       }
     }
   ],
   "summary": {
-    "passed": 19,
-    "failed": 11,
+    "passed": 24,
+    "failed": 14,
     "warned": 0,
     "errored": 0,
-    "na": 8,
-    "total": 38,
-    "applicable": 30,
+    "na": 14,
+    "total": 52,
+    "applicable": 38,
     "score": 63
   }
 }

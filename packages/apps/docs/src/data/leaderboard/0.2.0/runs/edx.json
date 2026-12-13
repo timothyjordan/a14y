@@ -5,8 +5,8 @@
   "scorecardVersion": "0.2.0",
   "scorecardReleasedAt": "2026-04-06",
   "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:27:07.887Z",
-  "finishedAt": "2026-10-01T10:27:11.556Z",
+  "startedAt": "2026-12-12T12:25:05.347Z",
+  "finishedAt": "2026-12-12T12:25:08.112Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -24,8 +24,8 @@
     },
     {
       "id": "llms-txt.md-extensions",
-      "status": "warn",
-      "message": "llms.txt contains no links to evaluate"
+      "status": "fail",
+      "message": "2545/2545 links are not .md/.mdx"
     },
     {
       "id": "robots-txt.exists",
@@ -54,7 +54,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "19136 entries with lastmod"
+      "message": "8948 entries with lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -121,23 +121,22 @@
         },
         {
           "id": "html.json-ld.date-modified",
-          "status": "pass",
-          "message": "2026-09-30T04:11:38Z"
+          "status": "fail",
+          "message": "no dateModified anywhere in JSON-LD"
         },
         {
           "id": "html.json-ld.breadcrumb",
-          "status": "fail",
-          "message": "no BreadcrumbList node"
+          "status": "pass"
         },
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "8 headings"
+          "message": "35 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "94.8%"
+          "message": "62.3%"
         },
         {
           "id": "html.glossary-link",
@@ -174,12 +173,14 @@
   ],
   "summary": {
     "passed": 22,
-    "failed": 7,
-    "warned": 1,
+    "failed": 8,
+    "warned": 0,
     "errored": 0,
     "na": 8,
     "total": 38,
     "applicable": 30,
     "score": 73
-  }
+  },
+  "previousPageOverlap": 1,
+  "previousRunFinishedAt": "2026-10-01T10:27:11.556Z"
 }

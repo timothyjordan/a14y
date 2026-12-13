@@ -5,8 +5,8 @@
   "scorecardVersion": "0.2.0",
   "scorecardReleasedAt": "2026-04-06",
   "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T09:46:14.214Z",
-  "finishedAt": "2026-10-01T09:46:15.439Z",
+  "startedAt": "2026-12-12T11:23:56.939Z",
+  "finishedAt": "2026-12-12T11:23:59.378Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -45,7 +45,7 @@
   ],
   "pages": [
     {
-      "finalUrl": "https://www.cdc.gov/index.html",
+      "finalUrl": "https://www.cdc.gov/",
       "checks": [
         {
           "id": "http.status-200",
@@ -55,7 +55,7 @@
         {
           "id": "http.redirect-chain",
           "status": "pass",
-          "message": "1 hops"
+          "message": "0 hops"
         },
         {
           "id": "http.content-type-html",
@@ -104,7 +104,7 @@
         {
           "id": "html.text-ratio",
           "status": "fail",
-          "message": "8.8%"
+          "message": "8.7%"
         },
         {
           "id": "html.glossary-link",
@@ -148,5 +148,7 @@
     "total": 38,
     "applicable": 23,
     "score": 43
-  }
+  },
+  "previousPageOverlap": 1,
+  "previousRunFinishedAt": "2026-10-01T09:46:15.439Z"
 }

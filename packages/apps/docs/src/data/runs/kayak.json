@@ -2,11 +2,11 @@
   "url": "https://www.kayak.com/",
   "baseUrl": "https://www.kayak.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:41:39.896Z",
-  "finishedAt": "2026-10-01T10:41:43.329Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:42:36.306Z",
+  "finishedAt": "2026-12-12T12:42:40.229Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -65,6 +65,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: ChatGPT-User"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -137,7 +152,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "81.6%"
+          "message": "78.8%"
         },
         {
           "id": "html.glossary-link",
@@ -158,28 +173,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html;charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "2498 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 12,
+        "passed": 14,
         "failed": 6,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 67
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 70
       }
     }
   ],
   "summary": {
-    "passed": 20,
-    "failed": 9,
+    "passed": 23,
+    "failed": 11,
     "warned": 1,
     "errored": 0,
-    "na": 8,
-    "total": 38,
-    "applicable": 30,
-    "score": 67
+    "na": 17,
+    "total": 52,
+    "applicable": 35,
+    "score": 66
   }
 }

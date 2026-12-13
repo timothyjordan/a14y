@@ -1,0 +1,118 @@
+{
+  "url": "https://www.lyft.com/",
+  "baseUrl": "https://www.lyft.com/",
+  "mode": "page",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T11:23:17.814Z",
+  "finishedAt": "2026-12-12T11:23:18.444Z",
+  "siteChecks": [
+    {
+      "id": "llms-txt.exists",
+      "status": "fail",
+      "message": "No llms.txt or llms-full.txt found at /, /.well-known/, or /docs/"
+    },
+    {
+      "id": "robots-txt.exists",
+      "status": "pass",
+      "message": "https://www.lyft.com/robots.txt"
+    },
+    {
+      "id": "robots-txt.allows-ai-bots",
+      "status": "pass",
+      "message": "Allowed: GPTBot, ClaudeBot, CCBot, Google-Extended"
+    },
+    {
+      "id": "robots-txt.allows-llms-txt",
+      "status": "pass"
+    },
+    {
+      "id": "sitemap-xml.exists",
+      "status": "pass",
+      "message": "https://www.lyft.com/sitemap.xml"
+    },
+    {
+      "id": "sitemap-xml.valid",
+      "status": "pass",
+      "message": "sitemapindex"
+    },
+    {
+      "id": "sitemap-xml.has-lastmod",
+      "status": "warn",
+      "message": "sitemap.xml has no <url> entries"
+    },
+    {
+      "id": "sitemap-md.exists",
+      "status": "fail",
+      "message": "sitemap.md not reachable"
+    },
+    {
+      "id": "agents-md.exists",
+      "status": "fail",
+      "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
+    }
+  ],
+  "pages": [
+    {
+      "finalUrl": "https://www.lyft.com/",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "fail",
+          "message": "Got 429"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.content-type-html",
+          "status": "fail",
+          "message": "(missing)"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        }
+      ],
+      "summary": {
+        "passed": 2,
+        "failed": 2,
+        "warned": 0,
+        "errored": 0,
+        "na": 25,
+        "total": 29,
+        "applicable": 4,
+        "score": 50
+      }
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 8,
+    "warned": 1,
+    "errored": 0,
+    "na": 36,
+    "total": 52,
+    "applicable": 16,
+    "score": 44
+  }
+}

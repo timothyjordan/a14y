@@ -3,6 +3,7 @@ import {
   listSiteRunSlugs,
   listSiteRunSlugsForVersion,
   listVersionedRunScorecards,
+  loadDefaultSiteRun,
   loadSiteRun,
   scoreClass,
   siteRunUrl,
@@ -53,13 +54,16 @@ describe('loadSiteRun', () => {
     expect(await loadSiteRun(slug, '')).toBeNull();
 
     const versions = listVersionedRunScorecards();
-    if (versions.includes('0.3.0-draft')) {
-      const slugs03 = new Set(listSiteRunSlugsForVersion('0.3.0-draft'));
-      const missingIn03 = listSiteRunSlugs().find((s) => !slugs03.has(s));
-      if (missingIn03) {
-        expect(await loadSiteRun(missingIn03, '0.3.0-draft')).toBeNull();
-        expect(await loadSiteRun(missingIn03)).not.toBeNull();
-      }
+    if (versions.length >= 2) {
+      const [newer, older] = versions;
+      const newerSlugs = new Set(listSiteRunSlugsForVersion(newer!));
+      const olderSlugs = listSiteRunSlugsForVersion(older!);
+      const olderOnly = olderSlugs.find((s) => !newerSlugs.has(s));
+      expect(olderOnly).toBeDefined();
+      expect(await loadSiteRun(olderOnly!, newer!)).toBeNull();
+      const olderRun = await loadSiteRun(olderOnly!, older!);
+      expect(olderRun).not.toBeNull();
+      expect(olderRun!.scorecardVersion).toBe(older);
     }
   });
 
@@ -69,6 +73,29 @@ describe('loadSiteRun', () => {
     for (const c of run.siteChecks) expect(c.status).not.toBe('na');
     for (const page of run.pages) {
       for (const c of page.checks) expect(c.status).not.toBe('na');
+    }
+  });
+});
+
+describe('loadDefaultSiteRun', () => {
+  it('prefers the newest available scorecard, falls back to older scorecards, and returns null for unknown slugs', async () => {
+    expect(await loadDefaultSiteRun('definitely-not-a-real-site')).toBeNull();
+
+    const versions = listVersionedRunScorecards();
+    if (versions.length >= 2) {
+      const [newer, older] = versions;
+      const newerSlugs = listSiteRunSlugsForVersion(newer!);
+      const newerSet = new Set(newerSlugs);
+      const sharedSlug = newerSlugs[0]!;
+      const defaultShared = await loadDefaultSiteRun(sharedSlug);
+      expect(defaultShared).not.toBeNull();
+      expect(defaultShared!.scorecardVersion).toBe(newer);
+
+      const olderOnly = listSiteRunSlugsForVersion(older!).find((s) => !newerSet.has(s));
+      expect(olderOnly).toBeDefined();
+      const fallbackRun = await loadDefaultSiteRun(olderOnly!);
+      expect(fallbackRun).not.toBeNull();
+      expect(fallbackRun!.scorecardVersion).toBe(older);
     }
   });
 });

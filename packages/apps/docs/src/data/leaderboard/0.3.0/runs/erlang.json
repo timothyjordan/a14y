@@ -1,0 +1,63 @@
+{
+  "url": "https://www.erlang.org/docs",
+  "baseUrl": "https://www.erlang.org/",
+  "mode": "site",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T07:23:37.251Z",
+  "finishedAt": "2026-12-12T07:23:38.869Z",
+  "siteChecks": [
+    {
+      "id": "llms-txt.exists",
+      "status": "fail",
+      "message": "No llms.txt or llms-full.txt found at /, /.well-known/, or /docs/"
+    },
+    {
+      "id": "robots-txt.exists",
+      "status": "fail",
+      "message": "/robots.txt not reachable"
+    },
+    {
+      "id": "robots-txt.allows-ai-bots",
+      "status": "pass",
+      "message": "No robots.txt; defaults to allow all"
+    },
+    {
+      "id": "robots-txt.allows-llms-txt",
+      "status": "pass",
+      "message": "No robots.txt"
+    },
+    {
+      "id": "sitemap-xml.exists",
+      "status": "fail",
+      "message": "sitemap.xml not reachable"
+    },
+    {
+      "id": "sitemap-md.exists",
+      "status": "fail",
+      "message": "sitemap.md not reachable"
+    },
+    {
+      "id": "agents-md.exists",
+      "status": "fail",
+      "message": "No agent skill file found"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
+    }
+  ],
+  "pages": [],
+  "summary": {
+    "passed": 2,
+    "failed": 6,
+    "warned": 0,
+    "errored": 0,
+    "na": 15,
+    "total": 23,
+    "applicable": 8,
+    "score": 25
+  }
+}
