@@ -62,7 +62,7 @@ To avoid downtime on `a14y.dev`, the migration splits into two PRs:
 6. **Direct `.md` requests:**
    - Fetch from `env.ASSETS.fetch(request)`.
    - On `200` non-HTML (or `304`), set `Content-Type: text/markdown; charset=utf-8` (for `200`) and `Content-Usage: train-ai=y, ai-use=y, search=y`.
-   - For page mirrors (all `.md` paths except standalone discovery files `/AGENTS.md`, `/sitemap.md`, and `/.well-known/*`), also set `Link: <<canonicalOrigin><canonicalPath>>; rel="canonical"` where `/index.md` maps to `/` and `/<path>.md` maps to `/<path>/`.
+   - For page mirrors (all `.md` paths except standalone discovery files `/AGENTS.md`, `/sitemap.md`, and `/.well-known/*`), also set `Link: <<canonicalOrigin><canonicalPath>>; rel="canonical"` where `/index.md` maps to `/` and `/<path>.md` maps to `/<path>/`. For retired `-draft` scorecard pointer stubs whose stable release mirror exists in `ASSETS` (such as `/scorecards/0.3.0-draft.md`), point the canonical `Link` at the shipped stable route (`/scorecards/0.3.0/`).
 7. **HTML responses:** When `env.ASSETS.fetch(request)` returns a response whose `Content-Type` starts with `text/html`, append `Accept` to `Vary` (without duplicating existing tokens) and set `Content-Usage: train-ai=y, ai-use=y, search=y`.
 8. **HEAD handling and errors:** `HEAD` responses never include a body. Unexpected errors are caught, logged as structured JSON via `console.error`, and returned as `500`.
 

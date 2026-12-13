@@ -365,6 +365,69 @@ describe('worker.fetch', () => {
     expect(specMd.headers.get('content-usage')).toBe(CONTENT_USAGE_VALUE);
   });
 
+  it('points retired -draft scorecard mirrors to the shipped stable canonical URL', async () => {
+    const { env } = makeEnv({
+      '/scorecards/0.3.0-draft.md': {
+        body: '# Moved to /scorecards/0.3.0/\n',
+        headers: { 'content-type': 'text/markdown' },
+      },
+      '/scorecards/0.3.0.md': {
+        body: '# Scorecard v0.3.0\n',
+        headers: { 'content-type': 'text/markdown' },
+      },
+      '/scorecards/0.3.0-draft/checks/html.canonical-link.md': {
+        body: '# Moved\n',
+        headers: { 'content-type': 'text/markdown' },
+      },
+      '/scorecards/0.3.0/checks/html.canonical-link.md': {
+        body: '# html.canonical-link\n',
+        headers: { 'content-type': 'text/markdown' },
+      },
+      '/scorecards/0.4.0-draft.md': {
+        body: '# Active draft\n',
+        headers: { 'content-type': 'text/markdown' },
+      },
+    });
+
+    const retiredDirect = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/0.3.0-draft.md'),
+      env,
+    );
+    expect(retiredDirect.status).toBe(200);
+    expect(retiredDirect.headers.get('link')).toBe(
+      '<https://a14y.dev/scorecards/0.3.0/>; rel="canonical"',
+    );
+
+    const retiredNegotiated = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/0.3.0-draft/', {
+        headers: { Accept: 'text/markdown' },
+      }),
+      env,
+    );
+    expect(retiredNegotiated.status).toBe(200);
+    expect(retiredNegotiated.headers.get('link')).toBe(
+      '<https://a14y.dev/scorecards/0.3.0/>; rel="canonical"',
+    );
+
+    const retiredCheck = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/0.3.0-draft/checks/html.canonical-link.md'),
+      env,
+    );
+    expect(retiredCheck.status).toBe(200);
+    expect(retiredCheck.headers.get('link')).toBe(
+      '<https://a14y.dev/scorecards/0.3.0/checks/html.canonical-link/>; rel="canonical"',
+    );
+
+    const activeDraft = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/0.4.0-draft.md'),
+      env,
+    );
+    expect(activeDraft.status).toBe(200);
+    expect(activeDraft.headers.get('link')).toBe(
+      '<https://a14y.dev/scorecards/0.4.0-draft/>; rel="canonical"',
+    );
+  });
+
   it('serves standalone markdown discovery files without synthetic canonical Link', async () => {
     const { env } = makeEnv({
       '/AGENTS.md': {

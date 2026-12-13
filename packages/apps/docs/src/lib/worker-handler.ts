@@ -14,6 +14,13 @@ const MARKDOWN_MEDIA_TYPES = new Set(['text/markdown', 'text/x-markdown']);
 const NON_PAGE_ASSET_RE =
   /\.(?:html?|xml|txt|json|css|m?js|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|eot|zip|map|webmanifest)$/i;
 
+/**
+ * Match a `-draft` scorecard markdown mirror path (overview, changes, or
+ * check detail) so retired draft pointer stubs can resolve their canonical
+ * `Link` header to the shipped stable release when one exists in `ASSETS`.
+ */
+const DRAFT_SCORECARD_MD_RE = /^\/scorecards\/([^/]+)-draft((?:\/[^/]+)*)\.md$/;
+
 /** RFC 9110 section 12.4.2 quality value: 0(.000)? through 1(.000)?. */
 const QVALUE_RE = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
 
@@ -149,9 +156,31 @@ export function safePathname(rawUrl: string): string {
   }
 }
 
+async function resolveCanonicalPath(
+  mirrorPathname: string,
+  url: URL,
+  env: Env,
+): Promise<string> {
+  const draftMatch = DRAFT_SCORECARD_MD_RE.exec(mirrorPathname);
+  if (draftMatch) {
+    const [, version, rest] = draftMatch;
+    const stableMirrorPath = `/scorecards/${version}${rest}.md`;
+    const probe = await env.ASSETS.fetch(
+      new Request(new URL(stableMirrorPath, url.origin).toString(), { method: 'HEAD' }),
+    );
+    const probeCt = (probe.headers.get('content-type') ?? '').toLowerCase();
+    await probe.body?.cancel();
+    if (probe.status === 200 && !probeCt.includes('text/html')) {
+      return canonicalPathForMarkdown(stableMirrorPath);
+    }
+  }
+  return canonicalPathForMarkdown(mirrorPathname);
+}
+
 async function buildMarkdownResponse(
   source: Response,
   url: URL,
+  env: Env,
   mirrorPathname: string,
   method: string,
   options: { negotiated: boolean; includeCanonical: boolean },
@@ -164,7 +193,8 @@ async function buildMarkdownResponse(
     appendVary(headers, 'Accept');
   }
   if (options.includeCanonical) {
-    const canonicalUrl = `${canonicalOriginFor(url)}${canonicalPathForMarkdown(mirrorPathname)}`;
+    const canonicalPath = await resolveCanonicalPath(mirrorPathname, url, env);
+    const canonicalUrl = `${canonicalOriginFor(url)}${canonicalPath}`;
     headers.set('link', `<${canonicalUrl}>; rel="canonical"`);
   }
   headers.set('content-usage', CONTENT_USAGE_VALUE);
@@ -205,7 +235,7 @@ export async function handleWorkerRequest(request: Request, env: Env): Promise<R
       (assetResponse.status === 200 && !contentType.includes('text/html')) ||
       assetResponse.status === 304
     ) {
-      return buildMarkdownResponse(assetResponse, url, url.pathname, request.method, {
+      return buildMarkdownResponse(assetResponse, url, env, url.pathname, request.method, {
         negotiated: false,
         includeCanonical: !isStandaloneMarkdownPath(url.pathname),
       });
@@ -230,7 +260,7 @@ export async function handleWorkerRequest(request: Request, env: Env): Promise<R
         (mirrorResponse.status === 200 && !mirrorContentType.includes('text/html')) ||
         mirrorResponse.status === 304
       ) {
-        return buildMarkdownResponse(mirrorResponse, url, mirrorPath, request.method, {
+        return buildMarkdownResponse(mirrorResponse, url, env, mirrorPath, request.method, {
           negotiated: true,
           includeCanonical: true,
         });
