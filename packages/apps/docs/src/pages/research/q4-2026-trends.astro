@@ -2,10 +2,9 @@
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { Q4_2026_TRENDS_PUBLISHED, formatPublishDate } from '~/lib/research-meta';
 
-// TJ-2244: Q4 2026 agent readability trend study (June to December 2026 on
-// frozen v0.2.0, plus the first December 2026 v0.3.0 baseline). Every number
-// below is computed from the archived snapshots on
-// a14y-internal origin/curated-refresh-2026-12-12.
+// Q4 2026 agent readability trend study (June to December 2026 on frozen
+// v0.2.0, plus the first December 2026 v0.3.0 baseline). Every figure below is
+// computed directly from the archived monthly curated leaderboard snapshots.
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const published = formatPublishDate(Q4_2026_TRENDS_PUBLISHED);
 const leaderboardUrl = `${base}/leaderboard/`;
@@ -44,7 +43,7 @@ const PUBLISHERS = [
   { name: 'The Atlantic', jun: 56, sep: 56, oct: 26, dec: 32, note: 'Homepage still HTTP 403; +6 from sitemap.xml returning' },
   { name: 'AP News', jun: 61, sep: 42, oct: 30, dec: 30, note: 'Homepage stayed HTTP 403 in Dec' },
   { name: 'Forbes', jun: 56, sep: 56, oct: 56, dec: 30, note: 'Newly blocked in Q4 (-26); homepage flipped 200 to 403' },
-  { name: 'The Washington Post', jun: null, sep: null, oct: null, dec: null, note: 'Timed out past 60s on Dec 12 (curated-failures.json)' },
+  { name: 'The Washington Post', jun: null, sep: null, oct: null, dec: null, note: 'Timed out past 60s on Dec 12' },
 ];
 
 const CLEAN_GAINS = [
@@ -129,7 +128,7 @@ const V3_LEADERS = [
         passes and set our first baseline for late-2026 bot-policy and <code>.well-known</code> capability checks.
       </p>
       <p class="study-back">
-        <a href={`${base}/research/`}>← All research</a> · <a href={leaderboardUrl}>Browse the published leaderboard (October snapshot) →</a>
+        <a href={`${base}/research/`}>← All research</a> · <a href={leaderboardUrl}>Browse the December 2026 leaderboard →</a>
       </p>
     </div>
   </section>
@@ -228,7 +227,7 @@ const V3_LEADERS = [
       <code>dev-tool</code> (58.2 to 65.1) and <code>docs-platform</code> (52.9 to 56.7 across 125 sites) led steady
       feature adoption across both quarters. <code>enterprise</code> posted the sharpest Q4 jump (+7.2 mean on
       <code>v0.2.0</code>), combining pacing-fix recoveries on heavily rate-limited origins with real rollouts at
-      <code>Ramp</code>, <code>Intercom</code>, <code>Linear</code>, <code>Asana</code>, and <code>Okta</code>.
+      <code>Intercom</code>, <code>Linear</code>, <code>Asana</code>, and <code>Okta</code>.
       <code>consumer</code> is the only category lower in December than in June (49.0 to 48.3 across 103 sites, median
       down from 54 to 52; on the matched 101 sites scored on both <code>v0.2.0</code> and <code>v0.3.0</code>, excluding
       stale May artifacts <code>best-buy</code> and <code>costco</code>, the <code>v0.2.0</code> consumer mean is 48.5
@@ -326,8 +325,9 @@ const V3_LEADERS = [
     <p class="study-prose">
       Meanwhile, <code>robots.txt</code> blocking leveled off. On <code>v0.2.0</code>,
       <code>robots-txt.allows-ai-bots</code> slipped from 84.0% in June to 82.0% in October, then ticked up to 82.4%
-      (267/324) in December. Under <code>v0.3.0</code>, which follows redirected <code>robots.txt</code> files to the
-      scanned host (fixing 9 sites misclassified under <code>v0.2.0</code>), 85.1% (274/322) of sites allow AI bots.
+      (267/324; 265/322, or 82.3%, on the 322 sites shared with <code>v0.3.0</code>) in December. Under <code>v0.3.0</code>,
+      which follows redirected <code>robots.txt</code> files to the scanned host (fixing 9 sites misclassified under
+      <code>v0.2.0</code>), 85.1% (274/322) of sites allow AI bots.
       The publishers restricting access are enforcing it with edge WAF 403 walls rather than new <code>robots.txt</code>
       disallows. Other major news sites in the catalog stayed flat all six months, split between open origins
       (<code>Wired</code> 63, <code>The New Yorker</code> 63, <code>BBC</code> 59, <code>CNN</code> 59,
@@ -422,12 +422,15 @@ const V3_LEADERS = [
     <p class="study-prose study-prose--muted">
       <strong>Low-overlap deltas retained by the guard (&lt;50% URL overlap, swing under 15 points):</strong> Several
       large hubs had page-URL overlap below the 50% minimum but stayed inside the guard because their swings were
-      below the 15-point churn threshold. On the upside, site-wide rollouts still show clearly: <code>Ramp</code> (+14,
-      54 to 68, added site-level <code>llms.txt</code>), <code>Google Developers</code> (+12, 57 to 69, Markdown
-      negotiation and alternate links 0% to 98%), <code>TensorFlow</code> (+9, 57 to 66), <code>Intercom</code> (+8,
-      73 to 81), and <code>web.dev</code> (+7, 60 to 67). On the downside, <code>GitHub Docs</code> (-12, overlap
-      23.2%), <code>Zig</code> (-12, 15.6%), <code>GitLab</code> (-11, 0%), and <code>Nuxt</code> (-11, 21.8%) all
-      had low page overlap, so their drops may reflect sample shifts rather than site regressions.
+      below the 15-point churn threshold. On the upside, site-wide Markdown rollouts still show clearly:
+      <code>Google Developers</code> (+12, 57 to 69, Markdown negotiation and alternate links 0% to 98%),
+      <code>TensorFlow</code> (+9, 57 to 66, negotiation 0% to 91%), <code>Intercom</code> (+8, 73 to 81, negotiation
+      22% to 100%), and <code>web.dev</code> (+7, 60 to 67, alternate links and canonical headers 0% to 100%).
+      Separately, <code>Ramp</code> (+14, 54 to 68, overlap 0.2%) moved from an effectively single-page October crawl
+      failing <code>http.content-type-html</code> back to 500 reachable pages plus site-level <code>llms.txt</code>.
+      On the downside, <code>GitHub Docs</code> (-12, overlap 23.2%), <code>Zig</code> (-12, 15.6%), <code>GitLab</code>
+      (-11, 0%), and <code>Nuxt</code> (-11, 21.8%) all had low page overlap, so their drops may reflect sample shifts
+      rather than site regressions.
     </p>
     <p class="study-prose study-prose--muted">
       <strong>Separated HTTP reachability movers:</strong> Several large delta-guarded gains came from October HTTP
@@ -460,7 +463,7 @@ const V3_LEADERS = [
     </p>
     <ul class="study-caveats">
       <li><strong>Equal weight per check ID (<code>per-check-mean-v1</code>).</strong> A 500-page crawl no longer drowns out the site-level checks. Sites with clean HTML pages but missing site-level agent signals fell (<code>OpenAI Platform Docs</code> 77 to 52, <code>Airtable</code> 71 to 50, <code>Heroku</code> 88 to 71), while sites with strong site-level signals over noisy crawls rose (<code>Neo4j</code> 29 to 62, <code>Oracle</code> 30 to 46, <code>DigitalOcean Docs</code> 59 to 71).</li>
-      <li><strong>Soft-200 HTML rejection strips out fake discovery files.</strong> Catch-all routers returning HTTP 200 HTML pages for missing paths inflated <code>v0.2.0</code> counts. Under <code>v0.3.0</code>, <code>llms-txt.exists</code> drops from 54.0% (175/324) to <strong>45.0% (145/322)</strong>, <code>agents-md.exists</code> drops from 35.8% (116/324) to <strong>21.1% (68/322)</strong>, and <code>sitemap-md.exists</code> drops from 20.1% (65/324) to <strong>5.0% (16/322)</strong>. Once those HTML fallbacks are excluded, quality among real files jumps sharply: <code>llms-txt.content-type</code> rises to 91.0% (132/145), <code>agents-md.has-min-sections</code> rises from 31.0% to <strong>52.9% (36/68)</strong>, and <code>sitemap-md.has-structure</code> rises from 18.5% to <strong>68.8% (11/16)</strong>.</li>
+      <li><strong>Soft-200 HTML rejection strips out fake discovery files (matched 322-site cohort).</strong> Catch-all routers returning HTTP 200 HTML pages for missing paths inflated <code>v0.2.0</code> counts. Across the 322 sites scored on both scorecards, <code>llms-txt.exists</code> drops from 54.3% (175/322; 54.0% across all 324) to <strong>45.0% (145/322)</strong>, <code>agents-md.exists</code> drops from 36.0% (116/322) to <strong>21.1% (68/322)</strong>, and <code>sitemap-md.exists</code> drops from 20.2% (65/322) to <strong>5.0% (16/322)</strong>, filtering out 127 soft-200 HTML fallback responses in total. Once those HTML fallbacks are excluded, quality among real files jumps sharply: <code>llms-txt.content-type</code> rises to 91.0% (132/145), <code>agents-md.has-min-sections</code> rises from 31.0% to <strong>52.9% (36/68)</strong>, and <code>sitemap-md.has-structure</code> rises from 18.5% to <strong>68.8% (11/16)</strong>.</li>
       <li><strong>Fourteen new checks measure late-2026 capabilities and content quality.</strong> Seven evaluate bot policy and <code>.well-known</code> agent discovery endpoints; seven evaluate SSR, interstitials, duplicate discovery payloads, and Markdown mirror quality.</li>
     </ul>
 
@@ -572,7 +575,7 @@ const V3_LEADERS = [
     </div>
     <dl class="kv-table">
       <div><dt>v0.2.0 series</dt><dd><code>leaderboard-2026-06-22T18-45-19-419Z.json</code> (325), <code>2026-08-04T23-05-22-749Z.json</code> (323), <code>2026-09-24T18-25-50-004Z.json</code> (323), <code>2026-10-06T22-19-34-836Z.json</code> (323), and <code>2026-12-13T17-30-36-794Z.json</code> (324, scans run 2026-12-12)</dd></div>
-      <div><dt>v0.3.0 baseline</dt><dd><code>leaderboard-2026-12-13T17-30-45-108Z.json</code> (322 sites; <code>best-buy</code> and <code>costco</code> had stale May 2026 <code>v0.2.0</code> artifacts and were skipped). Note: the interactive <a href={leaderboardUrl}>leaderboard</a> on this site still serves the October 2026 snapshot until the December data refresh is published separately.</dd></div>
+      <div><dt>v0.3.0 baseline</dt><dd><code>leaderboard-2026-12-13T17-30-45-108Z.json</code> (322 sites; <code>best-buy</code> and <code>costco</code> had stale May 2026 <code>v0.2.0</code> artifacts and were skipped). Published live on the interactive <a href={leaderboardUrl}>leaderboard</a> (defaulting to <code>v0.3.0</code>, with <code>v0.2.0</code> selectable).</dd></div>
       <div><dt>Delta guard</dt><dd>Omits <code>previousScore</code> when page overlap &lt; 50% with a 15+ point swing (<code>sample-churn</code>, 16 sites in Dec) or when a score returns within 3 points of two scans ago after a 10+ point detour (<code>oscillation</code>, 0 sites in Dec)</dd></div>
       <div><dt>Pacing fix</dt><dd>Commit <code>a6bca87</code> (2026-12-11) fixed synchronous <code>politeDelayMs</code> reservation, eliminating burst 403/429 responses on several enterprise and docs origins; those recoveries are reported separately from feature changes</dd></div>
       <div><dt>Reproduce locally</dt><dd>Run the same frozen scorecards against any site with the open-source CLI</dd></div>
