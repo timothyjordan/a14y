@@ -11,7 +11,7 @@ automated.
 |---|---|---|---|---|
 | `@a14y/core`, `@a14y/telemetry`, `a14y` CLI, `agentready`, `agentreadability` | merge release-please PR | release-please from Conventional Commits | npm (provenance via OIDC) | none (release notes are auto-published; edit after the fact if needed) |
 | Chrome extension (`@a14y/extension`) | merge release-please PR | release-please from `feat(extension):` / `fix(extension):` | `.zip` attached to `extension-v<version>` GitHub Release | upload `.zip` to Chrome Web Store |
-| Docs site (a14y.dev) | push to `main` (paths-filtered) **or** completion of any Release run | none | GitHub Pages | none |
+| Docs site (a14y.dev) | push to `main` (paths-filtered) **or** completion of any Release run | none | Cloudflare Workers (Static Assets) | none |
 | Release notes page (a14y.dev/release-notes/) | edit `packages/apps/docs/src/content/pages/release-notes.md` | none — hand-curated | Deployed with docs site | write the entry |
 
 The single human action that actually ships a release is **merging the
@@ -249,8 +249,9 @@ Continuous deployment — no version, no PR to merge. Two triggers in
 
 The build runs `@a14y/core`'s build first (the docs site imports
 scorecard manifests from its `dist/`), then Astro builds the docs
-package, then the artifact is deployed to GitHub Pages. The
-concurrency group cancels in-flight deploys when a newer one lands.
+package, then Wrangler deploys the static bundle and edge Worker to
+Cloudflare Workers (`a14y.dev`). The concurrency group cancels
+in-flight deploys when a newer one lands.
 
 The `version` field in `packages/apps/docs/package.json` is unused —
 the package is `private` and never published. Don't bump it expecting

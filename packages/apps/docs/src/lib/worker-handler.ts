@@ -274,6 +274,9 @@ export async function handleWorkerRequest(request: Request, env: Env): Promise<R
   const contentType = (assetResponse.headers.get('content-type') ?? '').toLowerCase();
   if (contentType.startsWith('text/html')) {
     const headers = new Headers(assetResponse.headers);
+    if (!contentType.includes('charset=')) {
+      headers.set('content-type', 'text/html; charset=utf-8');
+    }
     appendVary(headers, 'Accept');
     headers.set('content-usage', CONTENT_USAGE_VALUE);
 

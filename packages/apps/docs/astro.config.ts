@@ -7,8 +7,8 @@ import { listResearchRedirects, listRetiredDraftRedirects } from './src/lib/site
 
 // Astro config for the a14y documentation site.
 //
-// Served from the custom domain a14y.dev (GitHub Pages picks up the
-// CNAME in public/). The content-coverage integration runs at
+// Served from the custom domain a14y.dev on Cloudflare Workers with Static
+// Assets (configured in wrangler.jsonc). The content-coverage integration runs at
 // `astro:build:start`, so any check id shipped in a frozen scorecard
 // manifest that lacks a corresponding markdown file will fail the
 // build loudly — matching the runtime guarantee in @a14y/core's
