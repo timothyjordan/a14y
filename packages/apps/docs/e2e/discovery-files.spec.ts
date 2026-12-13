@@ -247,7 +247,7 @@ test.describe('Q4 2026 trend study page', () => {
     await page.goto('/research/q4-2026-trends/');
     await expect(
       page.getByRole('heading', {
-        name: 'Agent readability in Q4 2026: six months of trends and the v0.3.0 baseline',
+        name: 'The web spent 2026 arguing about llms.txt. Meanwhile, the top sites quietly split in two.',
         level: 1,
       }),
     ).toBeVisible();

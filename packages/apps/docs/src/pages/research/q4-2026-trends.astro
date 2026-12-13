@@ -9,6 +9,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const published = formatPublishDate(Q4_2026_TRENDS_PUBLISHED);
 const leaderboardUrl = `${base}/leaderboard/`;
 const surveyUrl = `${base}/research/state-of-agent-readability/`;
+const linkingUrl = `${base}/research/llms-txt-linking/`;
 
 const MONTHLY_HEADLINE = [
   { period: 'Jun 2026', sites: 325, mean: '50.4', median: 54, top: 98, ge70: 25, ge80: 2, lt30: 41 },
@@ -65,6 +66,12 @@ const CLEAN_DROPS = [
   { name: 'pandas', slug: 'pandas', cat: 'docs-platform', oct: 38, dec: 33, delta: '-5', overlap: '50.6%', reason: 'html.headings (78% to 40%) and html.text-ratio (73% to 39%) declined' },
 ];
 
+const GHOST_FILES = [
+  { file: '/llms.txt', v2: '54.3% (175/322)', v3: '45.0% (145/322)', removed: 30 },
+  { file: '/AGENTS.md', v2: '36.0% (116/322)', v3: '21.1% (68/322)', removed: 48 },
+  { file: '/sitemap.md', v2: '20.2% (65/322)', v3: '5.0% (16/322)', removed: 49 },
+];
+
 const V3_NEW_CHECKS = [
   { id: 'bot-policy.granular-ai-bot-rules', app: 282, pass: 80, ofApp: '28.4%', ofAll: '24.8%', group: 'Bot policy' },
   { id: 'bot-policy.content-signals', app: 321, pass: 38, ofApp: '11.8%', ofAll: '11.8%', group: 'Bot policy' },
@@ -100,8 +107,8 @@ const V3_LEADERS = [
 ---
 
 <BaseLayout
-  title="Agent readability in Q4 2026: six months of trends and the v0.3.0 baseline · a14y research"
-  description="Six months of curated leaderboard scans across 324 sites on v0.2.0 (June to December 2026) plus the first December 2026 v0.3.0 baseline across 322 sites and 52 checks."
+  title="The web spent 2026 arguing about llms.txt. Meanwhile, the top sites quietly split in two. · a14y research"
+  description="Six months of scans across 320+ major websites on v0.2.0 plus our first December baseline on v0.3.0 (322 sites, 52 checks). Developer platforms pulled ahead on live Markdown delivery, consumer sites slipped behind WAF 403 walls, and 127 ghost discovery files vanished."
 >
   <section class="hero hero--compact" aria-labelledby="paper-heading">
     <div class="hero-text" style="grid-column: 1 / -1;">
@@ -109,23 +116,31 @@ const V3_LEADERS = [
         <span class="eyebrow-pin">v0.2.0 + v0.3.0</span>
         <span>trend study · {published} · 324 curated sites</span>
       </div>
-      <h1 id="paper-heading">Agent readability in Q4 2026: six months of trends and the v0.3.0 baseline</h1>
+      <h1 id="paper-heading">The web spent 2026 arguing about llms.txt. Meanwhile, the top sites quietly split in two.</h1>
       <dl class="study-score-line" aria-label="Headline numbers">
         <div><dt>Sites scoring 70+ (v0.2.0)</dt><dd><strong>25 to 47</strong><span class="study-score-detail"> (+88%, Jun to Dec)</span></dd></div>
         <div><dt>Markdown negotiation</dt><dd><strong>11 to 29</strong><span class="study-score-detail"> strict all-pages (65 at 50%+)</span></dd></div>
+        <div><dt>Ghost files removed</dt><dd><strong>127</strong><span class="study-score-detail"> soft-200 HTML fallbacks (v0.3.0)</span></dd></div>
         <div><dt>v0.3.0 median</dt><dd><strong>53</strong><span class="study-score-detail"> / 100 (vs 56 on v0.2.0)</span></dd></div>
-        <div><dt>v0.3.0 leader</dt><dd><strong>96</strong><span class="study-score-detail"> agentsh (30 sites at 70+)</span></dd></div>
       </dl>
       <p class="study-summary-label">Summary</p>
       <p class="lead study-tldr">
-        <strong>Developer and docs platforms accelerated Markdown serving in Q4, news publishers kept their 403 walls up, and v0.3.0 exposed dozens of soft-200 HTML fallbacks posing as discovery files.</strong><br /><br />
-        We tracked 323 to 325 curated sites across five snapshots over six months on frozen scorecard
-        <code>v0.2.0</code> (June, August, September, October, and December 2026) and scored 322 of them on our newly
-        frozen <code>v0.3.0</code> scorecard (52 checks, <code>per-check-mean-v1</code>). On <code>v0.2.0</code>, strict
-        all-pages Markdown content negotiation grew 2.6x in six months (11 to 29 sites, with 65 sites negotiating
-        Markdown on at least half their crawled pages), and sites scoring 70 or above rose 88% (25 to 47). On
-        <code>v0.3.0</code>, stricter validation cut false-positive <code>llms.txt</code> and <code>AGENTS.md</code>
-        passes and set our first baseline for late-2026 bot-policy and <code>.well-known</code> capability checks.
+        If you followed AI-search commentary this year, you probably heard two loud, opposite takes: either
+        <code>llms.txt</code> is table stakes for every website, or it is the new meta keywords tag and none of this
+        matters.
+      </p>
+      <p class="lead study-tldr">
+        We spent six months scanning the same 320+ major websites at <a href={`${base}/`}>a14y</a> to see what teams
+        actually shipped while that argument played out. The answer surprised us, and it also caught a bug in our own
+        assumptions.
+      </p>
+      <p class="lead study-tldr">
+        Across five scans from June to December 2026 on frozen scorecard <code>v0.2.0</code> (323 to 325 sites) plus
+        our first December baseline on scorecard <code>v0.3.0</code> (322 sites, 52 checks), the static-file debate
+        already looks like yesterday's news. Developer platforms pulled sharply ahead on live Markdown delivery and
+        <code>.well-known</code> capability discovery, consumer sites slipped backward, major newsrooms abandoned
+        <code>robots.txt</code> for WAF 403 walls, and more than a third of the "agent discovery files" naive crawlers
+        count turned out to be HTML fallback pages wearing an HTTP 200 mask.
       </p>
       <p class="study-back">
         <a href={`${base}/research/`}>← All research</a> · <a href={leaderboardUrl}>Browse the December 2026 leaderboard →</a>
@@ -133,14 +148,19 @@ const V3_LEADERS = [
     </div>
   </section>
 
-  <section class="section section--tight" aria-labelledby="trajectory-heading">
+  <section class="section section--tight" aria-labelledby="top-tier-heading">
     <div class="section-head">
-      <h2 id="trajectory-heading">Six-month trajectory on v0.2.0</h2>
-      <p class="section-sub">
-        Five archived leaderboard snapshots from June 22 through December 13, 2026 on frozen scorecard <code>v0.2.0</code>
-        (38 checks, <code>flat-pool-v1</code>).
-      </p>
+      <h2 id="top-tier-heading">The top tier pulled away, and we had to own a crawler bug first</h2>
     </div>
+    <p class="study-prose">
+      Let's start with the clean upward trend. On <code>v0.2.0</code>, sites scoring 70 or above rose on every
+      refresh: 25 in June, 36 in August, 40 in September, 41 in October, and 47 in December (+88%). Sites clearing 80
+      grew from 2 in June (<code>PostHog Docs</code> and <code>agentsh</code>) to 11 in December (<code>agentsh</code>,
+      <code>Heroku</code>, <code>Sentry Docs</code>, <code>Algolia Docs</code>, <code>Lever</code>,
+      <code>Intercom</code>, <code>Lattice</code>, <code>Supabase</code>, <code>Vercel</code>,
+      <code>Vercel Docs</code>, and <code>Railway Docs</code>).
+    </p>
+    <h3 class="study-subhead">Monthly v0.2.0 trajectory (June to December 2026)</h3>
     <div class="study-table-wrap">
       <table class="study-table">
         <thead>
@@ -172,195 +192,26 @@ const V3_LEADERS = [
       </table>
     </div>
     <p class="study-prose">
-      Restricting to the 323 sites present in all five snapshots gives the same curve: mean scores rose from 50.5
-      (June) to 51.5 (August), 51.0 (September), 51.2 (October), and 53.8 (December), while sites scoring 70 or above
-      grew every single refresh from 25 to 47 (+88%). The 80+ tier grew from 2 sites in June (<code>PostHog Docs</code>
-      at 98, <code>agentsh</code> at 89) to 11 sites in December.
+      Across the catalog, the <code>v0.2.0</code> mean rose from 50.4 in June to 53.7 in December (median 54 to 56).
+      Before celebrating that October-to-December jump (51.2 to 53.7), we owe you an honest caveat: most of it came
+      from our own crawler, not site owners. On December 11 we fixed a concurrency bug in <code>@a14y/core</code>
+      where parallel workers could burst past our polite delay and trip HTTP 403 or 429 rate limits on strict origins.
+      Once that pacing fix landed, heavily throttled sites (<code>IBM</code>, <code>Microsoft</code>, <code>Dell</code>,
+      <code>Mailchimp</code>, <code>Playwright</code>, <code>Redis</code>, <code>TypeScript</code>) went from
+      failing 65% to 93% of fetches in October to returning HTTP 200 on 82% to 100% of crawled pages in December.
+      Sixteen of the 21 sites leaving our under-30 band got rate-limit relief rather than a website rewrite.
     </p>
-    <p class="study-prose study-prose--muted">
-      Read the October-to-December jump in the bottom tail (sites under 30 falling from 41 to 22, and the overall mean
-      lifting 2.5 points) carefully. On December 11, 2026, <code>@a14y/core</code> fixed a crawler pacing race
-      (<code>a6bca87</code>) where parallel workers could burst requests before reserving <code>politeDelayMs</code>
-      timestamps. Strict enterprise and docs origins that returned HTTP 403 or 429 on 65% to 93% of crawled pages in
-      October returned HTTP 200 on 82% to 100% of crawled pages in December (<code>Playwright</code> 411/500,
-      <code>IBM</code> 455/500, <code>Microsoft</code> 461/462, <code>Dell</code> 498/500, <code>Mailchimp</code>
-      499/500, and <code>Redis</code> and <code>TypeScript</code> 500/500). The movers section below separates those
-      reachability recoveries from genuine feature rollouts.
+    <p class="study-prose">
+      Once we separate those reachability recoveries from verified, high-overlap movers (at least 50% identical
+      crawled URLs and steady HTTP 200 responses in both months), a clear pattern emerges: developer platforms and B2B
+      docs teams spent Q4 shipping live HTTP Markdown delivery.
     </p>
-  </section>
+    <ul class="study-caveats">
+      <li><strong>Prisma</strong> jumped from 65 to 78 (+13, 82.6% URL overlap) after rolling out Markdown alternate links, Markdown canonical headers, JSON-LD <code>dateModified</code>, and sitemap <code>lastmod</code> timestamps across all 500 crawled pages.</li>
+      <li><strong>Sentry Docs</strong> climbed from 75 to 86 (+11, 95.4% overlap) by shipping Markdown alternate links across all 500 pages, adding <code>.md</code> links inside <code>llms.txt</code>, and adding JSON-LD.</li>
+      <li><strong>Anthropic Docs</strong> (+9, 69 to 78), <strong>Linear</strong> and <strong>Linear API Docs</strong> (+8, 65 to 73), <strong>TanStack</strong> (+8, 63 to 71), <strong>Cohere Docs</strong> (+5, 70 to 75), and <strong>Okta</strong> (+5, 51 to 56) all gained on Markdown negotiation, alternate links, or canonical headers.</li>
+    </ul>
 
-  <section class="section" aria-labelledby="categories-heading">
-    <div class="section-head">
-      <h2 id="categories-heading">Category split</h2>
-      <p class="section-sub">
-        Mean scores across all five catalog categories on <code>v0.2.0</code> (June, October, December) alongside the
-        December <code>v0.3.0</code> baseline.
-      </p>
-    </div>
-    <div class="study-table-wrap">
-      <table class="study-table">
-        <thead>
-          <tr>
-            <th scope="col">Category</th>
-            <th scope="col" class="num">Sites (Dec v0.2)</th>
-            <th scope="col" class="num">Jun v0.2 mean</th>
-            <th scope="col" class="num">Oct v0.2 mean</th>
-            <th scope="col" class="num">Dec v0.2 mean (med)</th>
-            <th scope="col" class="num">Dec v0.3 mean (med)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CATEGORIES.map((c) => (
-            <tr>
-              <th scope="row"><code>{c.cat}</code></th>
-              <td class="num">{c.n}</td>
-              <td class="num">{c.jun}</td>
-              <td class="num">{c.oct}</td>
-              <td class="num">{c.decV2} ({c.decV2Med})</td>
-              <td class="num">{c.decV3} ({c.decV3Med})</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <p class="study-prose">
-      <code>dev-tool</code> (58.2 to 65.1) and <code>docs-platform</code> (52.9 to 56.7 across 125 sites) led steady
-      feature adoption across both quarters. <code>enterprise</code> posted the sharpest Q4 jump (+7.2 mean on
-      <code>v0.2.0</code>), combining pacing-fix recoveries on heavily rate-limited origins with real rollouts at
-      <code>Intercom</code>, <code>Linear</code>, <code>Asana</code>, and <code>Okta</code>.
-      <code>consumer</code> is the only category lower in December than in June (49.0 to 48.3 across 103 sites, median
-      down from 54 to 52; on the matched 101 sites scored on both <code>v0.2.0</code> and <code>v0.3.0</code>, excluding
-      stale May artifacts <code>best-buy</code> and <code>costco</code>, the <code>v0.2.0</code> consumer mean is 48.5
-      versus 46.6 on <code>v0.3.0</code>, a -1.9 shift).
-    </p>
-  </section>
-
-  <section class="section" aria-labelledby="checks-heading">
-    <div class="section-head">
-      <h2 id="checks-heading">Markdown serving broke out again in Q4</h2>
-      <p class="section-sub">
-        Site-level pass rates on <code>v0.2.0</code>. Page-scoped checks count a site as passing only when every
-        applicable crawled page passes (100% pass rule).
-      </p>
-    </div>
-    <div class="study-table-wrap">
-      <table class="study-table">
-        <thead>
-          <tr>
-            <th scope="col">Check</th>
-            <th scope="col" class="num">Jun 2026</th>
-            <th scope="col" class="num">Aug 2026</th>
-            <th scope="col" class="num">Oct 2026</th>
-            <th scope="col" class="num">Dec 2026</th>
-            <th scope="col">Reading</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CHECK_SHIFTS.map((r) => (
-            <tr>
-              <th scope="row"><code>{r.id}</code></th>
-              <td class="num">{r.jun}</td>
-              <td class="num">{r.aug}</td>
-              <td class="num">{r.oct}</td>
-              <td class={r.emphasis ? 'num strong-cell' : 'num'}>{r.dec}</td>
-              <td class="behind">{r.note}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <p class="study-prose">
-      After doubling between June and August, Markdown content negotiation plateaued at 20 sites through September and
-      October before surging to 29 sites (+45% in Q4) in December. Markdown alternate links more than tripled over six
-      months (8 to 26 sites), and Markdown canonical headers rose from 1 site in June to 13 in December.
-    </p>
-    <p class="study-prose">
-      Because the leaderboard requires every crawled page to pass before a site counts in <code>passingSites</code>,
-      partial rollouts on large documentation hubs sit just below that line. Measuring sites that pass on at least 50%
-      of their crawled pages shows wider adoption: in December, <strong>65 sites</strong> negotiated Markdown on
-      <code>Accept: text/markdown</code>, <strong>53 sites</strong> emitted
-      <code>&lt;link rel="alternate" type="text/markdown"&gt;</code>, and <strong>21 sites</strong> sent a
-      <code>Link: &lt;...&gt;; rel="canonical"</code> header on Markdown responses.
-    </p>
-    <p class="study-prose study-prose--muted">
-      <code>llms-txt.exists</code> crossed half the catalog in October (50.2%) and reached 54.0% (175/324) in
-      December on <code>v0.2.0</code>. <code>html.json-ld.date-modified</code> held steady near 9% after its August
-      jump, and <code>api.schema-link</code> remained at 0.0% (0/85) across all five scans.
-    </p>
-  </section>
-
-  <section class="section" aria-labelledby="publishers-heading">
-    <div class="section-head">
-      <h2 id="publishers-heading">The October publisher pullback held, and Forbes joined it</h2>
-      <p class="section-sub">
-        News publishers that moved behind HTTP 403 anti-bot gates in October did not reopen in December.
-      </p>
-    </div>
-    <div class="study-table-wrap">
-      <table class="study-table">
-        <thead>
-          <tr>
-            <th scope="col">Publisher</th>
-            <th scope="col" class="num">Jun</th>
-            <th scope="col" class="num">Sep</th>
-            <th scope="col" class="num">Oct</th>
-            <th scope="col" class="num">Dec</th>
-            <th scope="col">December status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {PUBLISHERS.map((p) => (
-            <tr>
-              <th scope="row">{p.name}</th>
-              <td class="num">{p.jun ?? '--'}</td>
-              <td class="num">{p.sep ?? '--'}</td>
-              <td class="num">{p.oct ?? '--'}</td>
-              <td class="num">{p.dec ?? '--'}</td>
-              <td class="behind">{p.note}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <p class="study-prose">
-      Meanwhile, <code>robots.txt</code> blocking leveled off. On <code>v0.2.0</code>,
-      <code>robots-txt.allows-ai-bots</code> slipped from 84.0% in June to 82.0% in October, then ticked up to 82.4%
-      (267/324; 265/322, or 82.3%, on the 322 sites shared with <code>v0.3.0</code>) in December. Under <code>v0.3.0</code>,
-      which follows redirected <code>robots.txt</code> files to the scanned host (fixing 9 sites misclassified under
-      <code>v0.2.0</code>), 85.1% (274/322) of sites allow AI bots.
-      The publishers restricting access are enforcing it with edge WAF 403 walls rather than new <code>robots.txt</code>
-      disallows. Other major news sites in the catalog stayed flat all six months, split between open origins
-      (<code>Wired</code> 63, <code>The New Yorker</code> 63, <code>BBC</code> 59, <code>CNN</code> 59,
-      <code>The Verge</code> 56, <code>NPR</code> 52, <code>USA Today</code> 52, <code>The Guardian</code> 43) and
-      long-standing walled origins (<code>WSJ</code> 36, <code>The Economist</code> 30, <code>Politico</code> 30,
-      <code>Bloomberg</code> 26, <code>Financial Times</code> 26, <code>Reuters</code> 26).
-    </p>
-  </section>
-
-  <section class="section" aria-labelledby="movers-heading">
-    <div class="section-head">
-      <h2 id="movers-heading">Delta-guarded movers (October to December 2026)</h2>
-      <p class="section-sub">
-        Only sites carrying a delta-guarded <code>previousScore</code> from October 2026 are reported below. Sixteen
-        sites with low page-URL overlap (&lt;50%) and a 15+ point swing were withheld by the delta guard.
-      </p>
-    </div>
-    <p class="study-prose">
-      Out of 324 sites in December's <code>v0.2.0</code> leaderboard, <strong>305</strong> carry a delta-guarded
-      <code>previousScore</code> (304 from October 2026 and 1, <code>Google Cloud Docs</code>, from September 2026):
-      116 moved up, 47 moved down, and 142 were unchanged. The remaining 19 omit <code>previousScore</code>: 16
-      withheld for <code>sample-churn</code> (<code>Heroku</code>, <code>OpenAI</code>, <code>NVIDIA</code>,
-      <code>Intel</code>, <code>HP</code>, <code>Miro</code>, <code>Deloitte</code>, <code>Cisco</code>,
-      <code>scikit-learn</code>, <code>Segment Docs</code>, <code>SAP</code>, <code>Kafka</code>, <code>Roc</code>,
-      <code>Slack API</code>, <code>Zendesk</code>, <code>Erlang</code>), 0 for <code>oscillation</code>, 1 newly
-      added site (<code>Atlassian Developer</code>), and 2 stale May artifacts skipped in December (<code>Best Buy</code>
-      and <code>Costco</code>).
-    </p>
-    <p class="study-prose">
-      To avoid conflating crawler pacing recoveries or page-sample shifts with site engineering changes, the tables
-      below list <strong>high-overlap feature-driven movers</strong> with at least 50% page-URL overlap and stable
-      HTTP 200 reachability between October and December.
-    </p>
     <h3 class="study-subhead">High-overlap feature-driven gains (Oct to Dec, v0.2.0)</h3>
     <div class="study-table-wrap">
       <table class="study-table">
@@ -390,6 +241,7 @@ const V3_LEADERS = [
         </tbody>
       </table>
     </div>
+
     <h3 class="study-subhead">High-overlap feature-driven drops (Oct to Dec, v0.2.0)</h3>
     <div class="study-table-wrap">
       <table class="study-table">
@@ -419,54 +271,230 @@ const V3_LEADERS = [
         </tbody>
       </table>
     </div>
-    <p class="study-prose study-prose--muted">
-      <strong>Low-overlap deltas retained by the guard (&lt;50% URL overlap, swing under 15 points):</strong> Several
-      large hubs had page-URL overlap below the 50% minimum but stayed inside the guard because their swings were
-      below the 15-point churn threshold. On the upside, site-wide Markdown rollouts still show clearly:
-      <code>Google Developers</code> (+12, 57 to 69, Markdown negotiation and alternate links 0% to 98%),
-      <code>TensorFlow</code> (+9, 57 to 66, negotiation 0% to 91%), <code>Intercom</code> (+8, 73 to 81, negotiation
-      22% to 100%), and <code>web.dev</code> (+7, 60 to 67, alternate links and canonical headers 0% to 100%).
-      Separately, <code>Ramp</code> (+14, 54 to 68, overlap 0.2%) moved from an effectively single-page October crawl
-      failing <code>http.content-type-html</code> back to 500 reachable pages plus site-level <code>llms.txt</code>.
-      On the downside, <code>GitHub Docs</code> (-12, overlap 23.2%), <code>Zig</code> (-12, 15.6%), <code>GitLab</code>
-      (-11, 0%), and <code>Nuxt</code> (-11, 21.8%) all had low page overlap, so their drops may reflect sample shifts
-      rather than site regressions.
+
+    <p class="study-prose">
+      Several broad multi-product hubs with lower URL overlap (under 50%, retained by our delta guard because their
+      swings stayed under 15 points) also showed site-wide Markdown rollouts across 500-page crawls, including
+      <strong>Google Developers</strong> (+12, moving Markdown negotiation and alternate links from 0% to 98%),
+      <strong>TensorFlow</strong> (+9, negotiation 0% to 91%), <strong>Intercom</strong> (+8, negotiation 22% to 100%),
+      and <strong>web.dev</strong> (+7, alternate links and canonical headers 0% to 100%).
     </p>
     <p class="study-prose study-prose--muted">
-      <strong>Separated HTTP reachability movers:</strong> Several large delta-guarded gains came from October HTTP
-      403/429 bursts clearing after the December 11 pacing fix (<code>Mailchimp</code> +41 from 27 to 68,
-      <code>Microsoft</code> +39 from 23 to 62, <code>Redis</code> +35 from 39 to 74, <code>Aetna</code> +32 from 32 to
-      64, <code>IBM</code> +30 from 27 to 57, <code>Playwright</code> +27 from 33 to 60, <code>Dell</code> +25 from 38
-      to 63, <code>TypeScript</code> +23 from 30 to 53). On the downside, four large drops came from new HTTP 403/429
-      blocks in December: <code>PayPal</code> (-28, 69 to 41), <code>Anthropic</code> marketing (-27, 72 to 45, 446/500
-      pages HTTP 429), <code>Forbes</code> (-26, 56 to 30), and <code>Lyft</code> (-9, 63 to 54).
+      <strong>Delta-guard accounting:</strong> Out of 324 sites on December's <code>v0.2.0</code> leaderboard, 305
+      carry a delta-guarded <code>previousScore</code> (116 up, 47 down, 142 unchanged). Nineteen omit it: 16 withheld
+      for <code>sample-churn</code> (low overlap with a 15+ point swing), 1 newly added site (<code>Atlassian Developer</code>),
+      and 2 stale May artifacts skipped in December (<code>Best Buy</code> and <code>Costco</code>). Separating
+      reachability movers also isolates pacing-fix recoveries (<code>Mailchimp</code> +41, <code>Microsoft</code> +39,
+      <code>Redis</code> +35, <code>Aetna</code> +32, <code>IBM</code> +30, <code>Playwright</code> +27,
+      <code>Dell</code> +25, <code>TypeScript</code> +23) from new HTTP 403/429 blocks (<code>PayPal</code> -28,
+      <code>Anthropic</code> marketing -27, <code>Forbes</code> -26, <code>Lyft</code> -9).
+    </p>
+
+    <p class="study-prose">
+      Strict all-pages <code>Accept: text/markdown</code> negotiation grew 2.6x from June to December (11 to 29 sites,
+      3.4% to 9.0%). Count sites negotiating Markdown on at least half their crawled pages, and <strong>65 top sites</strong>
+      are already there, including AWS Documentation, Anthropic Docs, Google Developers, Stripe Docs, Cloudflare Docs,
+      Vercel Docs, Sentry Docs, Datadog Docs, Shopify Dev Docs, MongoDB, Supabase, and Netlify. That is Agent-Led
+      Growth moving from slide decks into production routing tables.
+    </p>
+    <h3 class="study-subhead">Markdown and discovery check shifts on v0.2.0 (June to December 2026)</h3>
+    <div class="study-table-wrap">
+      <table class="study-table">
+        <thead>
+          <tr>
+            <th scope="col">Check</th>
+            <th scope="col" class="num">Jun 2026</th>
+            <th scope="col" class="num">Aug 2026</th>
+            <th scope="col" class="num">Oct 2026</th>
+            <th scope="col" class="num">Dec 2026</th>
+            <th scope="col">Reading</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CHECK_SHIFTS.map((r) => (
+            <tr>
+              <th scope="row"><code>{r.id}</code></th>
+              <td class="num">{r.jun}</td>
+              <td class="num">{r.aug}</td>
+              <td class="num">{r.oct}</td>
+              <td class={r.emphasis ? 'num strong-cell' : 'num'}>{r.dec}</td>
+              <td class="behind">{r.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="consumer-heading">
+    <div class="section-head">
+      <h2 id="consumer-heading">While dev platforms opened up, consumer sites locked the front door</h2>
+    </div>
+    <p class="study-prose">
+      Consumer sites moved the opposite way. Across 103 consumer sites, the <code>v0.2.0</code> mean slipped from 49.0
+      in June to 48.3 in December (median 54 to 52), the only category lower at year end than in June.
+    </p>
+    <h3 class="study-subhead">Category split (v0.2.0 series and December v0.3.0 baseline)</h3>
+    <div class="study-table-wrap">
+      <table class="study-table">
+        <thead>
+          <tr>
+            <th scope="col">Category</th>
+            <th scope="col" class="num">Sites (Dec v0.2)</th>
+            <th scope="col" class="num">Jun v0.2 mean</th>
+            <th scope="col" class="num">Oct v0.2 mean</th>
+            <th scope="col" class="num">Dec v0.2 mean (med)</th>
+            <th scope="col" class="num">Dec v0.3 mean (med)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CATEGORIES.map((c) => (
+            <tr>
+              <th scope="row"><code>{c.cat}</code></th>
+              <td class="num">{c.n}</td>
+              <td class="num">{c.jun}</td>
+              <td class="num">{c.oct}</td>
+              <td class="num">{c.decV2} ({c.decV2Med})</td>
+              <td class="num">{c.decV3} ({c.decV3Med})</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="study-prose">
+      News publishers show why. In October, several major outlets tightened anti-bot walls against plain HTTP fetches.
+      Two months later, none reopened, and one more joined them:
+    </p>
+    <ul class="study-caveats">
+      <li><strong>The New York Times</strong> dropped from 56 in September to 30 in October and stayed at 30 in December (HTTP 403).</li>
+      <li><strong>AP News</strong> stayed at 30 (down from 61 in June), still returning HTTP 403.</li>
+      <li><strong>The Atlantic</strong> moved from 26 to 32, but its homepage still returns HTTP 403; the 6-point bump came solely from <code>sitemap.xml</code> returning.</li>
+      <li><strong>Forbes</strong> held at 56 from June through October, then fell to 30 (-26) in December when its homepage flipped from HTTP 200 to 403.</li>
+    </ul>
+    <h3 class="study-subhead">News publishers behind HTTP 403 gates (v0.2.0)</h3>
+    <div class="study-table-wrap">
+      <table class="study-table">
+        <thead>
+          <tr>
+            <th scope="col">Publisher</th>
+            <th scope="col" class="num">Jun</th>
+            <th scope="col" class="num">Sep</th>
+            <th scope="col" class="num">Oct</th>
+            <th scope="col" class="num">Dec</th>
+            <th scope="col">December status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {PUBLISHERS.map((p) => (
+            <tr>
+              <th scope="row">{p.name}</th>
+              <td class="num">{p.jun ?? '--'}</td>
+              <td class="num">{p.sep ?? '--'}</td>
+              <td class="num">{p.oct ?? '--'}</td>
+              <td class="num">{p.dec ?? '--'}</td>
+              <td class="behind">{p.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="study-prose">
+      Meanwhile, <code>robots.txt</code> blocking flattened out. After dipping from 84.0% in June to 82.0% in October
+      on <code>v0.2.0</code>, <code>robots-txt.allows-ai-bots</code> ticked up to 82.4% in December (265/322, or
+      82.3%, on the 322 sites shared with <code>v0.3.0</code>, rising to 274/322, or 85.1%, on <code>v0.3.0</code>
+      once redirect-aware parsing fixes 9 misread redirects).
     </p>
   </section>
 
   <section class="section" aria-labelledby="v3-heading">
     <div class="section-head">
-      <h2 id="v3-heading">First v0.3.0 baseline (December 2026, 322 sites)</h2>
-      <p class="section-sub">
-        Scorecard <code>v0.3.0</code> froze on December 11, 2026 with 52 checks (up from 38), equal per-check weighting
-        (<code>per-check-mean-v1</code>), soft-200 HTML rejection on discovery files, and 14 new checks.
-      </p>
+      <h2 id="v3-heading">Then we raised the bar with v0.3.0, and the ghost files vanished</h2>
     </div>
     <p class="study-prose">
-      On the 322 sites scored under both scorecards in December, switching from <code>v0.2.0</code> to
-      <code>v0.3.0</code> lowers the mean from 53.8 to <strong>51.7</strong>, the median from 56 to
-      <strong>53</strong>, and the top score from 100 to <strong>96</strong>. Exactly <strong>181 sites</strong> score
-      lower under <code>v0.3.0</code>, <strong>108</strong> score higher, and <strong>33</strong> stay unchanged. Only
-      30 sites clear 70 (versus 47 on <code>v0.2.0</code>), and 6 clear 80 (versus 11).
+      Ahrefs and SE Ranking both showed this year that <code>llms.txt</code> is not an SEO ranking lever for marketing
+      sites, and <a href={linkingUrl}>our earlier benchmark</a> showed agents rarely read it unprompted. Even so, a
+      major measurement flaw has been hiding inside broad-web adoption surveys: <strong>ghost discovery files</strong>.
     </p>
     <p class="study-prose">
-      Three changes drive that shift:
+      Single-page apps and catch-all routers routinely answer <code>/llms.txt</code>, <code>/AGENTS.md</code>, or
+      <code>/sitemap.md</code> with HTTP 200 and an HTML shell. It is the web equivalent of handing an agent an empty
+      menu cover and calling it dinner.
     </p>
-    <ul class="study-caveats">
-      <li><strong>Equal weight per check ID (<code>per-check-mean-v1</code>).</strong> A 500-page crawl no longer drowns out the site-level checks. Sites with clean HTML pages but missing site-level agent signals fell (<code>OpenAI Platform Docs</code> 77 to 52, <code>Airtable</code> 71 to 50, <code>Heroku</code> 88 to 71), while sites with strong site-level signals over noisy crawls rose (<code>Neo4j</code> 29 to 62, <code>Oracle</code> 30 to 46, <code>DigitalOcean Docs</code> 59 to 71).</li>
-      <li><strong>Soft-200 HTML rejection strips out fake discovery files (matched 322-site cohort).</strong> Catch-all routers returning HTTP 200 HTML pages for missing paths inflated <code>v0.2.0</code> counts. Across the 322 sites scored on both scorecards, <code>llms-txt.exists</code> drops from 54.3% (175/322; 54.0% across all 324) to <strong>45.0% (145/322)</strong>, <code>agents-md.exists</code> drops from 36.0% (116/322) to <strong>21.1% (68/322)</strong>, and <code>sitemap-md.exists</code> drops from 20.2% (65/322) to <strong>5.0% (16/322)</strong>, filtering out 127 soft-200 HTML fallback responses in total. Once those HTML fallbacks are excluded, quality among real files jumps sharply: <code>llms-txt.content-type</code> rises to 91.0% (132/145), <code>agents-md.has-min-sections</code> rises from 31.0% to <strong>52.9% (36/68)</strong>, and <code>sitemap-md.has-structure</code> rises from 18.5% to <strong>68.8% (11/16)</strong>.</li>
-      <li><strong>Fourteen new checks measure late-2026 capabilities and content quality.</strong> Seven evaluate bot policy and <code>.well-known</code> agent discovery endpoints; seven evaluate SSR, interstitials, duplicate discovery payloads, and Markdown mirror quality.</li>
-    </ul>
-
+    <p class="study-prose">
+      On December 11 we froze scorecard <code>v0.3.0</code> (52 checks, equal per-check weighting, and strict rejection
+      of soft-200 HTML fallbacks). Scoring all 322 December sites on <code>v0.3.0</code> dropped the median from 56 to
+      53 and the mean from 53.8 to 51.7 (181 sites lower, 108 higher, 33 unchanged). Watch what happened to
+      discovery-file counts across those same 322 matched sites once we stopped counting HTML fallbacks (every removed
+      pass was a soft-200 HTML response):
+    </p>
+    <h3 class="study-subhead">Ghost HTML discovery files removed (matched 322 sites)</h3>
+    <div class="study-table-wrap">
+      <table class="study-table">
+        <thead>
+          <tr>
+            <th scope="col">Discovery file</th>
+            <th scope="col" class="num">v0.2.0 (matched 322 sites)</th>
+            <th scope="col" class="num">v0.3.0 (real files only)</th>
+            <th scope="col" class="num">Ghost HTML pages removed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {GHOST_FILES.map((g) => (
+            <tr>
+              <th scope="row"><code>{g.file}</code></th>
+              <td class="num">{g.v2}</td>
+              <td class="num strong-cell">{g.v3}</td>
+              <td class="num">{g.removed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="study-prose">
+      Once those 48 fake <code>/AGENTS.md</code> pages vanished, valid section structure jumped from 31.0% to 52.9%
+      (36/68), and valid <code>sitemap.md</code> structure jumped from 18.5% to 68.8% (11/16). Teams actually writing
+      these files were doing better work than the noisy averages suggested.
+    </p>
+    <p class="study-prose">
+      The same quality gap showed up in Markdown endpoints. Cloudflare's <em>Markdown for Agents</em> push accelerated
+      adoption fast, yet returning bytes on <code>Accept: text/markdown</code> is only half the job. On
+      <code>v0.3.0</code>, only <strong>27.8%</strong> (40/144) of applicable sites serve clean valid Markdown,
+      <strong>47.0%</strong> (70/149) strip navigation chrome, and <strong>41.8%</strong> (61/146) meaningfully shrink
+      payload size compared to HTML. Flipping a proxy switch without checking the output can still hand an agent a
+      noisy wrapper.
+    </p>
+    <h3 class="study-subhead">New page, Markdown quality, and discovery checks (v0.3.0, n=322)</h3>
+    <div class="study-table-wrap">
+      <table class="study-table">
+        <thead>
+          <tr>
+            <th scope="col">Check</th>
+            <th scope="col" class="num">Applicable</th>
+            <th scope="col" class="num">Passing</th>
+            <th scope="col" class="num">Pass rate</th>
+            <th scope="col">Finding</th>
+          </tr>
+        </thead>
+        <tbody>
+          {V3_QUALITY_CHECKS.map((c) => (
+            <tr>
+              <th scope="row"><a href={`${base}/scorecards/0.3.0/checks/${c.id}/`}><code>{c.id}</code></a></th>
+              <td class="num">{c.app}</td>
+              <td class="num">{c.pass}</td>
+              <td class="num">{c.ofApp}</td>
+              <td class="behind">{c.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="study-prose">
+      We also captured the first live baseline of late-2026 bot-policy and <code>.well-known</code> capability
+      standards across all 322 sites. Infrastructure-backed conventions are already live: our
+      <code>bot-policy.content-signals</code> check accepts both Cloudflare <code>Content-Signal</code> and IETF
+      AIPREF <code>Content-Usage</code>, and all 38 passing sites (11.8%) declared <code>Content-Signal</code> in
+      <code>robots.txt</code> (0 declared <code>Content-Usage</code>):
+    </p>
     <h3 class="study-subhead">Late-2026 bot-policy and .well-known adoption (v0.3.0, n=322)</h3>
     <div class="study-table-wrap">
       <table class="study-table">
@@ -498,38 +526,14 @@ const V3_LEADERS = [
       Conditional <code>.well-known</code> checks (<code>mcp</code>, <code>api-catalog</code>,
       <code>oauth-protected-resource</code>, <code>agent-card</code>) apply only when a site responds at that endpoint,
       so their applicable pass rate measures spec validity among publishers rather than catalog-wide presence.
-      <code>well-known.oauth-protected-resource</code> (82.1% valid, 23/28) and <code>well-known.mcp</code> (74.3%
-      valid, 26/35) are clean where deployed. <code>well-known.api-catalog</code> fails schema validation on more than
-      half of exposed endpoints (42.9% valid, 24/56), and only 3 sites out of 322 (<code>Fly.io Docs</code>,
-      <code>PlanetScale</code>, <code>monday.com</code>) publish a valid <code>well-known.agent-card</code>.
     </p>
-
-    <h3 class="study-subhead">New page, Markdown quality, and discovery checks (v0.3.0, n=322)</h3>
-    <div class="study-table-wrap">
-      <table class="study-table">
-        <thead>
-          <tr>
-            <th scope="col">Check</th>
-            <th scope="col" class="num">Applicable</th>
-            <th scope="col" class="num">Passing</th>
-            <th scope="col" class="num">Pass rate</th>
-            <th scope="col">Finding</th>
-          </tr>
-        </thead>
-        <tbody>
-          {V3_QUALITY_CHECKS.map((c) => (
-            <tr>
-              <th scope="row"><a href={`${base}/scorecards/0.3.0/checks/${c.id}/`}><code>{c.id}</code></a></th>
-              <td class="num">{c.app}</td>
-              <td class="num">{c.pass}</td>
-              <td class="num">{c.ofApp}</td>
-              <td class="behind">{c.note}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-
+    <p class="study-prose">
+      At the top of <code>v0.3.0</code>, <code>agentsh</code> leads at 96, followed by <code>Netlify</code> (83),
+      <code>Sentry Docs</code> (83), <code>Vercel Docs</code> (83), <code>Sanity Learn</code> (81), and
+      <code>Fly.io Docs</code> (80). <code>Fly.io Docs</code> passes 6 of the 7 new policy and <code>.well-known</code>
+      checks, and is one of only three sites (<code>Fly.io Docs</code>, <code>PlanetScale</code>,
+      <code>monday.com</code>) shipping a valid A2A <code>agent-card.json</code>.
+    </p>
     <h3 class="study-subhead">Top 10 leaders on v0.3.0 (December 2026)</h3>
     <div class="study-table-wrap">
       <table class="study-table">
@@ -559,13 +563,55 @@ const V3_LEADERS = [
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section class="section" aria-labelledby="fix-heading">
+    <div class="section-head">
+      <h2 id="fix-heading">The fix is straightforward</h2>
+    </div>
     <p class="study-prose">
-      <code>agentsh</code> remains first overall at 96 (missing <code>bot-policy.content-signals</code> and
-      <code>well-known.agent-skills</code>). Directly behind it, <code>Netlify</code> (83), <code>Sentry Docs</code>
-      (83), <code>Vercel Docs</code> (83), <code>Sanity Learn</code> (81), and <code>Fly.io Docs</code> (80) form the
-      new top tier. <code>Fly.io Docs</code> passes 6 of the 7 new policy and <code>.well-known</code> checks, the
-      broadest late-2026 capability footprint in the catalog.
+      If you run a docs platform, developer tool, or product site, four concrete moves cover almost the whole gap:
     </p>
+    <div class="study-implications">
+      <article class="study-implication">
+        <h3>1. Serve clean Markdown via content negotiation.</h3>
+        <p>
+          Return <code>text/markdown</code> on <code>Accept: text/markdown</code>, advertise it with
+          <code>&lt;link rel="alternate" type="text/markdown"&gt;</code> and a canonical <code>Link</code> header, and
+          verify navigation chrome is stripped.
+        </p>
+      </article>
+      <article class="study-implication">
+        <h3>2. Kill your ghost files.</h3>
+        <p>
+          Make <code>/llms.txt</code>, <code>/AGENTS.md</code>, and <code>/sitemap.md</code> return real files or a
+          clean HTTP 404, never an SPA HTML shell returning 200.
+        </p>
+      </article>
+      <article class="study-implication">
+        <h3>3. Declare policy and capabilities explicitly.</h3>
+        <p>
+          Add explicit AI bot rules and <code>Content-Signal</code> / <code>Content-Usage</code> preferences in
+          <code>robots.txt</code>, and publish <code>/.well-known/agent-skills/index.json</code> or
+          <code>/.well-known/mcp</code> if you expose agent tools.
+        </p>
+      </article>
+      <article class="study-implication">
+        <h3>4. Keep an owner on it.</h3>
+        <p>
+          In Q4, <code>ClickUp</code> (-10), <code>American Express</code> (-8), <code>GitLab Docs</code> (-6), and
+          <code>PlanetScale</code> (-5) all dropped on high-overlap crawls when headers, structured data, or discovery
+          files regressed silently.
+        </p>
+      </article>
+    </div>
+    <p class="study-prose" style="margin-top: 28px;">
+      Compare all 322 sites on <code>v0.2.0</code> and <code>v0.3.0</code> at
+      <a href={leaderboardUrl}>a14y.dev/leaderboard/</a>, or test your own site in a minute with
+      <code>npx a14y https://example.com</code>. We would love to hear what you are seeing in your own server logs,
+      especially if you are shipping <code>.well-known</code> manifests.
+    </p>
+    <pre class="study-pre">npx a14y https://example.com</pre>
   </section>
 
   <section class="section" aria-labelledby="method-heading">
@@ -589,6 +635,18 @@ const V3_LEADERS = [
 </BaseLayout>
 
 <style>
+  /* House style shared with /research/llms-txt-linking/ and /research/state-of-agent-readability/. */
+  .hero-text h1 { max-width: 24ch; }
+  .hero-text .lead.study-tldr {
+    margin: 0 0 16px;
+    max-width: 65ch;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  .hero-text .lead.study-tldr:last-of-type {
+    margin-bottom: 24px;
+  }
+
   .study-score-line {
     margin: 24px 0 32px; padding: 16px 0; display: flex; flex-wrap: wrap; gap: 32px;
     border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
@@ -598,7 +656,6 @@ const V3_LEADERS = [
     margin: 0 0 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 600;
     letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
   }
-  .study-tldr { margin-top: 0; }
   .study-score-detail { color: var(--text-subtle); font-weight: 400; }
   .study-score-line > div { display: flex; flex-direction: column; gap: 4px; }
   .study-score-line dt { margin: 0; color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -634,9 +691,24 @@ const V3_LEADERS = [
   .study-table .strong-cell { color: var(--brand-ink); font-weight: 600; }
   :root[data-theme='dark'] .study-table .strong-cell { color: var(--brand-cyan); }
 
+  .study-implications { display: grid; gap: 28px; margin-top: 20px; }
+  .study-implication { max-width: 65ch; }
+  .study-implication h3 { margin: 0 0 8px; font-size: 15px; font-family: var(--font-mono); color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .study-implication p { margin: 0; color: var(--text); line-height: 1.6; }
+
   .study-caveats { padding: 0; margin: 16px 0 0; list-style: none; display: grid; gap: 12px; max-width: 65ch; color: var(--text-muted); line-height: 1.6; }
   .study-caveats li { padding-left: 20px; position: relative; }
   .study-caveats li::before { content: '·'; position: absolute; left: 6px; color: var(--text-subtle); font-weight: 700; }
+
+  .kv-table { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .kv-table > div { display: grid; grid-template-columns: minmax(140px, 200px) 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .kv-table > div:last-child { border-bottom: none; }
+  .kv-table dt { font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); text-transform: lowercase; }
+  .kv-table dd { margin: 0; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+  .kv-table code { font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+  @media (max-width: 640px) {
+    .kv-table > div { grid-template-columns: 1fr; gap: 4px; }
+  }
 
   .study-pre { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; background: var(--surface-alt); border: 1px solid var(--border); padding: 16px; overflow-x: auto; white-space: pre-wrap; color: var(--text); margin: 16px 0 16px; }
 </style>
