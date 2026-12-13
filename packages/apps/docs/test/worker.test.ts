@@ -340,6 +340,29 @@ describe('worker.fetch', () => {
     expect(calls).toEqual(['GET /spec/']);
   });
 
+  it('adds charset=utf-8 when static assets return bare text/html', async () => {
+    const { env } = makeEnv({
+      '/': {
+        body: '<!doctype html><html><body>Home</body></html>',
+        headers: { 'content-type': 'text/html' },
+      },
+      '/latin/': {
+        body: '<!doctype html><html><body>Latin</body></html>',
+        headers: { 'content-type': 'text/html; charset=iso-8859-1' },
+      },
+    });
+
+    const home = await worker.fetch(new Request('https://a14y.dev/'), env);
+    expect(home.status).toBe(200);
+    expect(home.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(home.headers.get('vary')).toBe('Accept');
+    expect(home.headers.get('content-usage')).toBe(CONTENT_USAGE_VALUE);
+
+    const latin = await worker.fetch(new Request('https://a14y.dev/latin/'), env);
+    expect(latin.status).toBe(200);
+    expect(latin.headers.get('content-type')).toBe('text/html; charset=iso-8859-1');
+  });
+
   it('decorates direct .md mirror requests with canonical Link and Content-Usage', async () => {
     const { env } = makeEnv({
       '/index.md': {
