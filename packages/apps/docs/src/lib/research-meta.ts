@@ -16,6 +16,9 @@ export const FEATURE_ABLATION_PUBLISHED = '2026-06-25';
  *  Fixed here, not derived from the benchmark run. Update on launch. */
 export const LLMS_TXT_LINKING_PUBLISHED = '2026-07-01';
 
+/** Static publish date for the Q4 2026 curated trend study + v0.3.0 baseline (TJ-2244). */
+export const Q4_2026_TRENDS_PUBLISHED = '2026-12-13';
+
 /**
  * Titles for the standalone research articles, keyed by URL slug, taken
  * from each page's `<h1>`. Case studies are not listed here: their
@@ -27,6 +30,7 @@ export const LLMS_TXT_LINKING_PUBLISHED = '2026-07-01';
  * every research route has a real title so new articles get one.
  */
 export const RESEARCH_ARTICLE_TITLES: Record<string, string> = {
+  'q4-2026-trends': 'Agent readability in Q4 2026: six months of trends and the v0.3.0 baseline',
   'state-of-agent-readability': 'The State of Agent Readability on the Web',
   web: 'How agent-ready is the web?',
   'per-feature-ablation': 'Which agent-readiness features actually pay off',

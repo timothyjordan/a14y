@@ -64,6 +64,7 @@ test.describe('discovery files', () => {
       '/badge/how-to-embed/',
       '/scorecards/scoring/',
       '/research/',
+      '/research/q4-2026-trends/',
       '/research/scorecard-evals/',
       '/research/state-of-agent-readability/',
       '/research/web/',
@@ -144,6 +145,7 @@ test.describe('discovery files', () => {
     const llms = await fetchText(request, '/llms.txt');
 
     for (const slug of [
+      'q4-2026-trends',
       'scorecard-evals',
       'state-of-agent-readability',
       'web',
@@ -227,4 +229,32 @@ test.describe('llms-txt check pages link the linking study', () => {
   // mirror forwards its source body verbatim, so the source-level
   // assertion in test/llms-txt-research-link.test.ts covers them.
 
+});
+
+test.describe('Q4 2026 trend study page', () => {
+  test('renders cleanly, has no mobile overflow, and is linked from research hub and survey', async ({
+    page,
+  }) => {
+    await page.goto('/research/');
+    const hubLink = page.locator('a[href="/research/q4-2026-trends/"]').first();
+    await expect(hubLink).toBeVisible();
+
+    await page.goto('/research/state-of-agent-readability/');
+    const surveyLink = page.locator('a[href="/research/q4-2026-trends/"]').first();
+    await expect(surveyLink).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/research/q4-2026-trends/');
+    await expect(
+      page.getByRole('heading', {
+        name: 'Agent readability in Q4 2026: six months of trends and the v0.3.0 baseline',
+        level: 1,
+      }),
+    ).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });
