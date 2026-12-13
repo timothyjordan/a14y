@@ -150,30 +150,20 @@ This asserts that every stable check id pinned in any shipped scorecard has a co
 4. `npm run build --workspace @a14y/docs` must generate a new detail page for the id
 
 **Deployment:**
-Pushes to `main` that touch `packages/apps/docs/**`, `packages/core/**`, or `.github/workflows/deploy-docs.yml` trigger the `deploy-docs` workflow. It builds the core package first (the docs build imports its dist), then builds the docs, uploads `packages/apps/docs/dist/` as a Pages artifact, and deploys via `actions/deploy-pages@v4`. The site lives at `https://a14y.dev/`.
+Pushes to `main` that touch `packages/apps/docs/**`, `packages/core/**`, or `.github/workflows/deploy-docs.yml` (as well as successful `Release` workflow runs) trigger the `deploy-docs` workflow. It builds `@a14y/core` first (the docs build imports its dist), builds `@a14y/docs`, typechecks `packages/apps/docs/src/worker.ts`, and deploys `packages/apps/docs/dist/` with the edge Worker to Cloudflare Workers via `npx --no-install wrangler deploy`. The site lives at `https://a14y.dev/` (`www.a14y.dev` returns a `301` redirect to `https://a14y.dev`).
 
-For the first deploy, the Pages source in the repo settings must be set to **GitHub Actions** (Settings → Pages → Source → GitHub Actions).
+Repository Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` must be configured for `deploy-docs.yml`.
 
-**Final score on static hosting:**
+**Expected production score (`v0.3.0`):**
 
-The docs site dogfoods the a14y scorecard against itself. After all the docs-site-to-100 work merged, the deployed score is:
-
-```
-a14y check https://a14y.dev/ --mode site --max-pages 60
-→ 92/100  (passed=962, failed=84, na=408, applicable=1046, total=1454, pages=60)
-```
-
-All 14 site-level checks pass. The 84 remaining failures are exactly two checks repeated across every crawled page (42 × `markdown.canonical-header` + 42 × `markdown.content-negotiation`), and both are intentional accept-fails that GitHub Pages physically cannot satisfy:
-
-- **`markdown.content-negotiation`** — requires the server to honour `Accept: text/markdown` and return a different response body. Static hosts can't branch on request headers.
-- **`markdown.canonical-header`** — requires setting a per-response `Link: <…>; rel="canonical"` header on the `.md` mirror. Static hosts can't set custom per-file response headers.
-
-If the docs site migrates to Vercel / Netlify / Cloudflare Pages in the future, both checks become fixable in ~10 lines of edge function code each, and the score should climb from 92 to ~100. Until then, **92 is the ceiling on GitHub Pages** and any per-page failure other than those two ids is a regression worth investigating.
-
-When running the verification scan locally, expect exactly:
+The docs site dogfoods the a14y scorecard against itself. The Cloudflare Worker (`packages/apps/docs/src/worker.ts`) handles `Accept: text/markdown` content negotiation, canonical `Link` headers on `.md` mirrors, `Vary: Accept`, `Content-Usage` headers, and UTF-8 HTML `Content-Type` normalization, while `robots.txt` declares explicit AI crawler rules and `Content-Signal` / `Content-Usage` directives. Both site-mode and page-mode audits against production must score **100 / 100** with zero failures under Scorecard `v0.3.0`:
 
 ```
-=== REMAINING PAGE FAILURES ===
-   42  markdown.canonical-header
-   42  markdown.content-negotiation
+a14y check https://a14y.dev/ --mode site --scorecard 0.3.0 --no-telemetry
+-> 100/100 (0 fail, 0 warn)
+
+a14y check https://a14y.dev/ --mode page --scorecard 0.3.0 --no-telemetry
+-> 100/100 (0 fail, 0 warn)
 ```
+
+Any failing check on `https://a14y.dev/` under Scorecard `v0.3.0` is a regression worth investigating.
