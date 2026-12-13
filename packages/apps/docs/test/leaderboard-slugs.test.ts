@@ -9,55 +9,18 @@
  * promises or recomputed independently, never from "what the code currently
  * does".
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  listLeaderboardSlugs,
-  listPublishedLeaderboardEntries,
-  listResearchRedirects,
-  listSiteRoutes,
-} from '../src/lib/site-routes';
-import {
-  getLeaderboard,
-  getResearchDataFor,
-  listAvailableScorecards,
-  type LeaderboardEntry,
-} from '../src/lib/research-data';
-import {
-  listSiteRunSlugs,
-  listSiteRunSlugsForVersion,
-  listVersionedRunScorecards,
-} from '../src/lib/site-run';
+import { listLeaderboardSlugs, listSiteRoutes } from '../src/lib/site-routes';
+import type { LeaderboardEntry, ResearchData } from '../src/lib/research-data';
+import { computeExpectedLeaderboardState } from './helpers/expected-leaderboard-slugs';
 
-/**
- * Independent recomputation of the expected slug set, straight from the spec:
- * union leaderboard entries across every available scorecard plus legacy
- * `research.json`, intersected with published runs across every versioned runs
- * directory plus legacy `runs/`. Mirrors `/leaderboard/[slug]/`'s
- * `getStaticPaths`.
- */
-const publishedRuns = new Set(listSiteRunSlugs());
-for (const version of listVersionedRunScorecards()) {
-  for (const slug of listSiteRunSlugsForVersion(version)) {
-    publishedRuns.add(slug);
-  }
-}
-const entriesBySlug = new Map<string, LeaderboardEntry>();
-for (const version of listAvailableScorecards()) {
-  for (const entry of getResearchDataFor(version).sites) {
-    if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
-  }
-}
-for (const entry of getLeaderboard()) {
-  if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
-}
-const leaderboardEntries = Array.from(entriesBySlug.values());
-const knownSlugs = new Set(leaderboardEntries.map((e) => e.slug));
-const expectedSlugs = leaderboardEntries
-  .filter((e) => publishedRuns.has(e.slug))
-  .map((e) => e.slug);
+const {
+  publishedRuns,
+  entries: leaderboardEntries,
+  knownSlugs,
+  expectedSlugs,
+} = computeExpectedLeaderboardState();
 
 /** The `/leaderboard/<slug>/` paths `listSiteRoutes()` announces, slug-extracted. */
 function announcedLeaderboardSlugs(): string[] {
@@ -152,32 +115,6 @@ describe('listLeaderboardSlugs one-to-one with announced leaderboard routes', ()
     expect(new Set(listLeaderboardSlugs())).toEqual(new Set(announcedLeaderboardSlugs()));
   });
 
-  it('matches every slug produced by leaderboard/[slug]/index.astro getStaticPaths, including older-scorecard-only sites', () => {
-    const pageSource = readFileSync(
-      fileURLToPath(new URL('../src/pages/leaderboard/[slug]/index.astro', import.meta.url)),
-      'utf8',
-    );
-    expect(pageSource).toContain('listPublishedLeaderboardEntries()');
-
-    const staticPathSlugs = listPublishedLeaderboardEntries().map((e) => e.slug);
-    const listedSlugs = listLeaderboardSlugs();
-    expect(new Set(listedSlugs)).toEqual(new Set(staticPathSlugs));
-
-    // Any slug published only in a non-promoted scorecard (such as costco or
-    // best-buy in v0.2.0 when v0.3.0 is promoted) must remain announced and
-    // redirected so built pages never fall out of discovery or 404 on /research/.
-    const legacySlugs = new Set(listSiteRunSlugs());
-    const olderOnlySlugs = staticPathSlugs.filter((slug) => !legacySlugs.has(slug));
-    const routes = new Set(listSiteRoutes());
-    const redirects = listResearchRedirects();
-    for (const slug of olderOnlySlugs) {
-      expect(listedSlugs).toContain(slug);
-      expect(routes.has(`/leaderboard/${slug}/`)).toBe(true);
-      expect(redirects[`/research/${slug}/`]).toBe(`/leaderboard/${slug}/`);
-    }
-    expect(listedSlugs).not.toContain('definitely-not-a-real-site');
-  });
-
   it('excludes the /leaderboard/ index (it is not a slug)', () => {
     const routes = listSiteRoutes();
     expect(routes).toContain('/leaderboard/');
@@ -201,6 +138,73 @@ describe('listLeaderboardSlugs determinism', () => {
     const after = listLeaderboardSlugs();
     expect(after).not.toContain('tbp-mutation-sentinel');
     expect(after).toEqual(before);
+  });
+});
+
+describe('listLeaderboardSlugs multi-scorecard fixture coverage', () => {
+  afterEach(() => {
+    vi.doUnmock('../src/lib/research-data');
+    vi.doUnmock('../src/lib/site-run');
+    vi.resetModules();
+  });
+
+  function stubEntry(slug: string): LeaderboardEntry {
+    return {
+      slug,
+      name: slug,
+      url: `https://${slug}.example.com`,
+      category: 'dev-tool',
+      mode: 'site',
+      score: 50,
+      summary: { passed: 1, failed: 1, warned: 0, errored: 0, na: 0, total: 2, applicable: 2 },
+      topFailures: [],
+      scannedAt: '2026-12-12T00:00:00.000Z',
+    };
+  }
+
+  function stubDataset(version: string, slugs: string[]): ResearchData {
+    return {
+      scorecardVersion: version,
+      scorecardReleasedAt: '2026-12-01',
+      generatedAt: '2026-12-13T00:00:00.000Z',
+      sites: slugs.map(stubEntry),
+      stats: { byCategory: [], scoreHistogram: [], checkPassRates: [] },
+    };
+  }
+
+  it('includes a site published only in an older scorecard in routes and redirects, and excludes unpublished sites', async () => {
+    const datasets: Record<string, ResearchData> = {
+      '0.3.0': stubDataset('0.3.0', ['promoted-site']),
+      '0.2.0': stubDataset('0.2.0', ['promoted-site', 'older-only-site', 'unpublished-site']),
+    };
+    const runsByVersion: Record<string, string[]> = {
+      '0.3.0': ['promoted-site'],
+      '0.2.0': ['promoted-site', 'older-only-site'],
+    };
+
+    vi.resetModules();
+    vi.doMock('../src/lib/research-data', () => ({
+      getLeaderboard: () => datasets['0.3.0']!.sites,
+      listAvailableScorecards: () => ['0.3.0', '0.2.0'],
+      getResearchDataFor: (v: string) => datasets[v]!,
+    }));
+    vi.doMock('../src/lib/site-run', () => ({
+      listSiteRunSlugs: () => runsByVersion['0.3.0']!,
+      listVersionedRunScorecards: () => ['0.3.0', '0.2.0'],
+      listSiteRunSlugsForVersion: (v: string) => runsByVersion[v] ?? [],
+    }));
+
+    const fresh = await import('../src/lib/site-routes');
+    const slugs = fresh.listLeaderboardSlugs();
+    const routes = new Set(fresh.listSiteRoutes());
+    const redirects = fresh.listResearchRedirects();
+
+    expect(slugs).toEqual(['promoted-site', 'older-only-site']);
+    expect(routes.has('/leaderboard/promoted-site/')).toBe(true);
+    expect(routes.has('/leaderboard/older-only-site/')).toBe(true);
+    expect(routes.has('/leaderboard/unpublished-site/')).toBe(false);
+    expect(redirects['/research/older-only-site/']).toBe('/leaderboard/older-only-site/');
+    expect(redirects['/research/unpublished-site/']).toBeUndefined();
   });
 });
 

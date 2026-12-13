@@ -5,17 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { listSiteRoutes } from '../src/lib/site-routes';
 import { getScorecardByVersion, listAllScorecards } from '~/lib/scorecard-data';
-import {
-  getLeaderboard,
-  getResearchDataFor,
-  listAvailableScorecards,
-  type LeaderboardEntry,
-} from '~/lib/research-data';
-import {
-  listSiteRunSlugs,
-  listSiteRunSlugsForVersion,
-  listVersionedRunScorecards,
-} from '~/lib/site-run';
+import { computeExpectedLeaderboardState } from './helpers/expected-leaderboard-slugs';
 
 /*
  * Property tests for `listSiteRoutes(): string[]`.
@@ -377,22 +367,7 @@ describe('listSiteRoutes — property invariants', () => {
   });
 
   it('announces `/leaderboard/<slug>/` for exactly the leaderboard entries with a published run', () => {
-    const published = new Set(listSiteRunSlugs());
-    for (const version of listVersionedRunScorecards()) {
-      for (const slug of listSiteRunSlugsForVersion(version)) {
-        published.add(slug);
-      }
-    }
-    const entriesBySlug = new Map<string, LeaderboardEntry>();
-    for (const version of listAvailableScorecards()) {
-      for (const entry of getResearchDataFor(version).sites) {
-        if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
-      }
-    }
-    for (const entry of getLeaderboard()) {
-      if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
-    }
-    const entries = Array.from(entriesBySlug.values());
+    const { publishedRuns: published, entries } = computeExpectedLeaderboardState();
     expect(entries.length).toBeGreaterThan(0);
 
     const announced = new Set(
