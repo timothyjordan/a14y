@@ -90,6 +90,19 @@ jobs:
           PUBLIC_SCAN_PROXY_URL: ${{ vars.PUBLIC_SCAN_PROXY_URL }}
         run: npm run build --workspace @a14y/docs
 
+      # Stage on Cloudflare Workers (workers.dev) alongside GitHub Pages so we
+      # can verify 100/100 on v0.3.0 against Cloudflare's edge before cutting
+      # over a14y.dev DNS and retiring GitHub Pages (TJ-917).
+      - name: Typecheck Cloudflare Worker
+        run: npm run typecheck:worker --workspace @a14y/docs
+
+      - name: Deploy Cloudflare Worker (workers.dev staging)
+        working-directory: packages/apps/docs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --no-install wrangler deploy
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
