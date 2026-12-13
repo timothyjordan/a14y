@@ -20,8 +20,17 @@ import {
   listSiteRoutes,
   listPageRoutes,
 } from '../src/lib/site-routes';
-import { getLeaderboard } from '../src/lib/research-data';
-import { listSiteRunSlugs } from '../src/lib/site-run';
+import {
+  getLeaderboard,
+  getResearchDataFor,
+  listAvailableScorecards,
+  type LeaderboardEntry,
+} from '../src/lib/research-data';
+import {
+  listSiteRunSlugs,
+  listSiteRunSlugsForVersion,
+  listVersionedRunScorecards,
+} from '../src/lib/site-run';
 
 const PAGES_DIR = fileURLToPath(new URL('../src/pages', import.meta.url));
 
@@ -33,7 +42,21 @@ const PAGES_DIR = fileURLToPath(new URL('../src/pages', import.meta.url));
  */
 function publishedLeaderboardSlugs(): string[] {
   const published = new Set(listSiteRunSlugs());
-  return getLeaderboard()
+  for (const version of listVersionedRunScorecards()) {
+    for (const slug of listSiteRunSlugsForVersion(version)) {
+      published.add(slug);
+    }
+  }
+  const entriesBySlug = new Map<string, LeaderboardEntry>();
+  for (const version of listAvailableScorecards()) {
+    for (const entry of getResearchDataFor(version).sites) {
+      if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
+    }
+  }
+  for (const entry of getLeaderboard()) {
+    if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
+  }
+  return Array.from(entriesBySlug.values())
     .filter((e) => published.has(e.slug))
     .map((e) => e.slug);
 }

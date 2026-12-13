@@ -28,8 +28,17 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { listAllScorecards } from './scorecard-data';
-import { listSiteRunSlugs } from './site-run';
-import { getLeaderboard } from './research-data';
+import {
+  listSiteRunSlugs,
+  listSiteRunSlugsForVersion,
+  listVersionedRunScorecards,
+} from './site-run';
+import {
+  getLeaderboard,
+  getResearchDataFor,
+  listAvailableScorecards,
+  type LeaderboardEntry,
+} from './research-data';
 
 // Deliberately the same cwd-relative idiom as site-run.ts and
 // research-data.ts, which is what the page routes themselves resolve
@@ -80,26 +89,63 @@ const DYNAMIC_ROUTES: Record<string, () => string[]> = {
 };
 
 /**
+ * Every leaderboard entry whose full site run has been published under any
+ * available scorecard version (or the legacy runs/ directory), ordered newest
+ * scorecard first. Shared by pages/leaderboard/[slug]/index.astro's
+ * getStaticPaths, listLeaderboardSlugs, and scripts/build-site-og.ts so built
+ * pages, discovery files, redirects, and OG images never diverge when a newer
+ * promoted scorecard omits a site still present in an older scorecard.
+ */
+export function listPublishedLeaderboardEntries(): LeaderboardEntry[] {
+  const published = new Set(listSiteRunSlugs());
+  for (const version of listVersionedRunScorecards()) {
+    for (const slug of listSiteRunSlugsForVersion(version)) {
+      published.add(slug);
+    }
+  }
+
+  // Union entries across all available scorecard versions (newest first)
+  // plus the legacy leaderboard so slugs only present in one scorecard stay
+  // routable while single-scorecard checkouts keep working.
+  const entriesBySlug = new Map<string, LeaderboardEntry>();
+  for (const version of listAvailableScorecards()) {
+    for (const entry of getResearchDataFor(version).sites) {
+      if (!entriesBySlug.has(entry.slug)) {
+        entriesBySlug.set(entry.slug, entry);
+      }
+    }
+  }
+  for (const entry of getLeaderboard()) {
+    if (!entriesBySlug.has(entry.slug)) {
+      entriesBySlug.set(entry.slug, entry);
+    }
+  }
+
+  return Array.from(entriesBySlug.values()).filter((entry) => published.has(entry.slug));
+}
+
+/**
  * Slugs of every leaderboard entry whose full site run has been
  * published, i.e. exactly the sites that build a `/leaderboard/<slug>/`
- * page. Mirrors the filter in pages/leaderboard/[slug]/index.astro's
- * getStaticPaths so the two never diverge. Shared by the leaderboard
- * route expander and the `/research/<slug>/` redirect map.
+ * page. Uses listPublishedLeaderboardEntries() directly so getStaticPaths,
+ * discovery files, and `/research/<slug>/` redirects never diverge.
  */
 export function listLeaderboardSlugs(): string[] {
-  const entries = getLeaderboard();
-  const published = new Set(listSiteRunSlugs());
+  const entries = listPublishedLeaderboardEntries();
+  const hasAnyEntry =
+    getLeaderboard().length > 0 ||
+    listAvailableScorecards().some((version) => getResearchDataFor(version).sites.length > 0);
   // A populated leaderboard with no published runs means the runs
-  // directory failed to load, not that every site is unpublished. Left
+  // directories failed to load, not that every site is unpublished. Left
   // alone that drops 300+ pages from the sitemap silently.
-  if (entries.length > 0 && published.size === 0) {
+  if (hasAnyEntry && entries.length === 0) {
     throw new Error(
-      `[site-routes] The leaderboard has ${entries.length} entries but no published site runs ` +
-        `resolved. src/data/runs/ is probably missing or unreadable. Refusing to build ` +
-        `discovery files that would silently drop every /leaderboard/<slug>/ page.`,
+      `[site-routes] The leaderboard has entries but no published site runs ` +
+        `resolved. src/data/runs/ and src/data/leaderboard/*/runs/ are probably missing or unreadable. ` +
+        `Refusing to build discovery files that would silently drop every /leaderboard/<slug>/ page.`,
     );
   }
-  return entries.filter((entry) => published.has(entry.slug)).map((entry) => entry.slug);
+  return entries.map((entry) => entry.slug);
 }
 
 /**

@@ -10,18 +10,16 @@ import {
   CATEGORY_LABELS,
   formatDeltaSince,
   getLatestAvailableScorecard,
-  getLeaderboard,
   getResearchDataFor,
-  listAvailableScorecards,
   scoreDelta,
 } from '~/lib/research-data';
 import {
-  listSiteRunSlugs,
-  listSiteRunSlugsForVersion,
   listVersionedRunScorecards,
+  loadDefaultSiteRun,
   loadSiteRun,
   scoreClass,
 } from '~/lib/site-run';
+import { listPublishedLeaderboardEntries } from '~/lib/site-routes';
 import { buildSiteNarrative } from '~/lib/site-narrative';
 import { leaderboardPageTitle, leaderboardPageDescription } from '~/lib/leaderboard-meta';
 
@@ -30,36 +28,10 @@ export const getStaticPaths = (() => {
   // SiteRun is loaded inside the page itself so each render only holds
   // one run in memory (the catalog totals 100+ MB after trimming —
   // returning every run as a prop here OOMs Astro's build pass).
-  const published = new Set(listSiteRunSlugs());
-  for (const version of listVersionedRunScorecards()) {
-    for (const slug of listSiteRunSlugsForVersion(version)) {
-      published.add(slug);
-    }
-  }
-
-  // Union entries across all available scorecard versions (newest → oldest)
-  // plus the legacy leaderboard so slugs introduced in a newer scorecard
-  // aren't dropped while single-scorecard checkouts keep working.
-  const entriesBySlug = new Map<string, LeaderboardEntry>();
-  for (const version of listAvailableScorecards()) {
-    for (const entry of getResearchDataFor(version).sites) {
-      if (!entriesBySlug.has(entry.slug)) {
-        entriesBySlug.set(entry.slug, entry);
-      }
-    }
-  }
-  for (const entry of getLeaderboard()) {
-    if (!entriesBySlug.has(entry.slug)) {
-      entriesBySlug.set(entry.slug, entry);
-    }
-  }
-
-  return Array.from(entriesBySlug.values())
-    .filter((entry) => published.has(entry.slug))
-    .map((entry) => ({
-      params: { slug: entry.slug },
-      props: { entry },
-    }));
+  return listPublishedLeaderboardEntries().map((entry) => ({
+    params: { slug: entry.slug },
+    props: { entry },
+  }));
 }) satisfies GetStaticPaths;
 
 interface Props {
@@ -75,17 +47,7 @@ const { entry } = Astro.props;
 const versionedScorecards = listVersionedRunScorecards();
 const latest = getLatestAvailableScorecard();
 const isMultiScorecard = versionedScorecards.length > 1;
-let run: SiteRun | null = latest ? await loadSiteRun(entry.slug, latest) : null;
-if (!run) {
-  for (const v of versionedScorecards) {
-    if (v === latest) continue;
-    run = await loadSiteRun(entry.slug, v);
-    if (run) break;
-  }
-}
-if (!run) {
-  run = await loadSiteRun(entry.slug);
-}
+const run: SiteRun | null = await loadDefaultSiteRun(entry.slug);
 if (!run) {
   throw new Error(`No SiteRun found for leaderboard slug "${entry.slug}"`);
 }

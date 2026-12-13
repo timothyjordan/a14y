@@ -9,21 +9,51 @@
  * promises or recomputed independently, never from "what the code currently
  * does".
  */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { listLeaderboardSlugs, listSiteRoutes } from '../src/lib/site-routes';
-import { getLeaderboard } from '../src/lib/research-data';
-import { listSiteRunSlugs } from '../src/lib/site-run';
+import {
+  listLeaderboardSlugs,
+  listPublishedLeaderboardEntries,
+  listResearchRedirects,
+  listSiteRoutes,
+} from '../src/lib/site-routes';
+import {
+  getLeaderboard,
+  getResearchDataFor,
+  listAvailableScorecards,
+  type LeaderboardEntry,
+} from '../src/lib/research-data';
+import {
+  listSiteRunSlugs,
+  listSiteRunSlugsForVersion,
+  listVersionedRunScorecards,
+} from '../src/lib/site-run';
 
 /**
  * Independent recomputation of the expected slug set, straight from the spec:
- * "Include a slug for each leaderboard entry whose site run is published, and
- * no slug for a leaderboard entry without a published run." This mirrors the
- * filter the `/leaderboard/[slug]/` route's `getStaticPaths` applies, computed
- * here from the loaders rather than from the subject.
+ * union leaderboard entries across every available scorecard plus legacy
+ * `research.json`, intersected with published runs across every versioned runs
+ * directory plus legacy `runs/`. Mirrors `/leaderboard/[slug]/`'s
+ * `getStaticPaths`.
  */
 const publishedRuns = new Set(listSiteRunSlugs());
-const leaderboardEntries = getLeaderboard();
+for (const version of listVersionedRunScorecards()) {
+  for (const slug of listSiteRunSlugsForVersion(version)) {
+    publishedRuns.add(slug);
+  }
+}
+const entriesBySlug = new Map<string, LeaderboardEntry>();
+for (const version of listAvailableScorecards()) {
+  for (const entry of getResearchDataFor(version).sites) {
+    if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
+  }
+}
+for (const entry of getLeaderboard()) {
+  if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
+}
+const leaderboardEntries = Array.from(entriesBySlug.values());
 const knownSlugs = new Set(leaderboardEntries.map((e) => e.slug));
 const expectedSlugs = leaderboardEntries
   .filter((e) => publishedRuns.has(e.slug))
@@ -122,6 +152,32 @@ describe('listLeaderboardSlugs one-to-one with announced leaderboard routes', ()
     expect(new Set(listLeaderboardSlugs())).toEqual(new Set(announcedLeaderboardSlugs()));
   });
 
+  it('matches every slug produced by leaderboard/[slug]/index.astro getStaticPaths, including older-scorecard-only sites', () => {
+    const pageSource = readFileSync(
+      fileURLToPath(new URL('../src/pages/leaderboard/[slug]/index.astro', import.meta.url)),
+      'utf8',
+    );
+    expect(pageSource).toContain('listPublishedLeaderboardEntries()');
+
+    const staticPathSlugs = listPublishedLeaderboardEntries().map((e) => e.slug);
+    const listedSlugs = listLeaderboardSlugs();
+    expect(new Set(listedSlugs)).toEqual(new Set(staticPathSlugs));
+
+    // Any slug published only in a non-promoted scorecard (such as costco or
+    // best-buy in v0.2.0 when v0.3.0 is promoted) must remain announced and
+    // redirected so built pages never fall out of discovery or 404 on /research/.
+    const legacySlugs = new Set(listSiteRunSlugs());
+    const olderOnlySlugs = staticPathSlugs.filter((slug) => !legacySlugs.has(slug));
+    const routes = new Set(listSiteRoutes());
+    const redirects = listResearchRedirects();
+    for (const slug of olderOnlySlugs) {
+      expect(listedSlugs).toContain(slug);
+      expect(routes.has(`/leaderboard/${slug}/`)).toBe(true);
+      expect(redirects[`/research/${slug}/`]).toBe(`/leaderboard/${slug}/`);
+    }
+    expect(listedSlugs).not.toContain('definitely-not-a-real-site');
+  });
+
   it('excludes the /leaderboard/ index (it is not a slug)', () => {
     const routes = listSiteRoutes();
     expect(routes).toContain('/leaderboard/');
@@ -163,7 +219,11 @@ describe('listLeaderboardSlugs throws when no run resolves as published', () => 
     // public loader the spec references.
     expect(leaderboardEntries.length).toBeGreaterThan(0); // precondition for the throw
     vi.resetModules();
-    vi.doMock('../src/lib/site-run', () => ({ listSiteRunSlugs: () => [] }));
+    vi.doMock('../src/lib/site-run', () => ({
+      listSiteRunSlugs: () => [],
+      listVersionedRunScorecards: () => [],
+      listSiteRunSlugsForVersion: () => [],
+    }));
     const fresh = await import('../src/lib/site-routes');
     expect(() => fresh.listLeaderboardSlugs()).toThrow();
   });

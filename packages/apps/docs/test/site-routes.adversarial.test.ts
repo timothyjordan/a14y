@@ -20,8 +20,17 @@ import {
   getCheckSummary,
   listAllScorecards,
 } from '../src/lib/scorecard-data';
-import { getLeaderboard } from '../src/lib/research-data';
-import { listSiteRunSlugs } from '../src/lib/site-run';
+import {
+  getLeaderboard,
+  getResearchDataFor,
+  listAvailableScorecards,
+  type LeaderboardEntry,
+} from '../src/lib/research-data';
+import {
+  listSiteRunSlugs,
+  listSiteRunSlugsForVersion,
+  listVersionedRunScorecards,
+} from '../src/lib/site-run';
 
 const PAGES_DIR = fileURLToPath(new URL('../src/pages', import.meta.url));
 
@@ -270,7 +279,21 @@ describe('listSiteRoutes research articles (the original regression)', () => {
 
 describe('listSiteRoutes leaderboard slugs', () => {
   const published = new Set(listSiteRunSlugs());
-  const entries = getLeaderboard();
+  for (const version of listVersionedRunScorecards()) {
+    for (const slug of listSiteRunSlugsForVersion(version)) {
+      published.add(slug);
+    }
+  }
+  const entriesBySlug = new Map<string, LeaderboardEntry>();
+  for (const version of listAvailableScorecards()) {
+    for (const entry of getResearchDataFor(version).sites) {
+      if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
+    }
+  }
+  for (const entry of getLeaderboard()) {
+    if (!entriesBySlug.has(entry.slug)) entriesBySlug.set(entry.slug, entry);
+  }
+  const entries = Array.from(entriesBySlug.values());
   const expectedSlugs = entries.filter((e) => published.has(e.slug)).map((e) => e.slug);
 
   it('has published leaderboard runs to announce (guards a vacuous test)', () => {

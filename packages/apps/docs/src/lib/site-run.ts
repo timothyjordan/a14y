@@ -79,6 +79,25 @@ export async function loadSiteRun(slug: string, version?: string): Promise<SiteR
 }
 
 /**
+ * Resolve the default SiteRun for a leaderboard slug using the same precedence
+ * as `/leaderboard/[slug]/`: newest available scorecard first, then any older
+ * versioned scorecard (newest first), then the legacy `runs/` fallback.
+ */
+export async function loadDefaultSiteRun(slug: string): Promise<SiteRun | null> {
+  const latest = getLatestAvailableScorecard();
+  if (latest) {
+    const latestRun = await loadSiteRun(slug, latest);
+    if (latestRun) return latestRun;
+  }
+  for (const version of VERSIONED_RUN_VERSIONS) {
+    if (version === latest) continue;
+    const versionRun = await loadSiteRun(slug, version);
+    if (versionRun) return versionRun;
+  }
+  return loadSiteRun(slug);
+}
+
+/**
  * Scorecard versions for which a `leaderboard/<version>/runs/`
  * directory was published. Empty in single-scorecard mode. Callers use
  * this to know which selector options to render on per-site pages.
