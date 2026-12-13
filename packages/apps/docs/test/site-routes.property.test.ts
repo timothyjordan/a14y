@@ -5,8 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { listSiteRoutes } from '../src/lib/site-routes';
 import { getScorecardByVersion, listAllScorecards } from '~/lib/scorecard-data';
-import { getLeaderboard } from '~/lib/research-data';
-import { listSiteRunSlugs } from '~/lib/site-run';
+import { computeExpectedLeaderboardState } from './helpers/expected-leaderboard-slugs';
 
 /*
  * Property tests for `listSiteRoutes(): string[]`.
@@ -368,8 +367,7 @@ describe('listSiteRoutes — property invariants', () => {
   });
 
   it('announces `/leaderboard/<slug>/` for exactly the leaderboard entries with a published run', () => {
-    const published = new Set(listSiteRunSlugs());
-    const entries = getLeaderboard();
+    const { publishedRuns: published, entries } = computeExpectedLeaderboardState();
     expect(entries.length).toBeGreaterThan(0);
 
     const announced = new Set(

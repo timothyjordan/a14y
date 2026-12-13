@@ -17,6 +17,7 @@ import {
   listSiteRunSlugs,
   listSiteRunSlugsForVersion,
   listVersionedRunScorecards,
+  loadDefaultSiteRun,
   loadSiteRun,
   siteRunUrl,
 } from '../src/lib/site-run';
@@ -175,84 +176,87 @@ describe('multi-scorecard loaders — multi-mode (only runs when leaderboard/ is
 
     if (!HAS_MULTI) return;
     const versions = listVersionedRunScorecards();
-    if (versions.includes('0.3.0-draft') && versions.includes('0.2.0')) {
-      const slugs03 = new Set(listSiteRunSlugsForVersion('0.3.0-draft'));
-      const slugs02 = new Set(listSiteRunSlugsForVersion('0.2.0'));
-      const legacyOnlySlug = listSiteRunSlugs().find((s) => !slugs03.has(s) && slugs02.has(s));
-      if (legacyOnlySlug) {
-        expect(await loadSiteRun(legacyOnlySlug, '0.3.0-draft')).toBeNull();
-        const v02Run = await loadSiteRun(legacyOnlySlug, '0.2.0');
-        expect(v02Run).not.toBeNull();
-        expect(v02Run!.scorecardVersion).toBe('0.2.0');
-      }
+    if (versions.length >= 2) {
+      const [newer, older] = versions;
+      const newerSlugs = new Set(listSiteRunSlugsForVersion(newer!));
+      const olderSlugs = listSiteRunSlugsForVersion(older!);
+      const olderOnlySlug = olderSlugs.find((s) => !newerSlugs.has(s));
+      expect(olderOnlySlug).toBeDefined();
+      expect(await loadSiteRun(olderOnlySlug!, newer!)).toBeNull();
+      const olderRun = await loadSiteRun(olderOnlySlug!, older!);
+      expect(olderRun).not.toBeNull();
+      expect(olderRun!.scorecardVersion).toBe(older);
+      const defaultFallback = await loadDefaultSiteRun(olderOnlySlug!);
+      expect(defaultFallback).not.toBeNull();
+      expect(defaultFallback!.scorecardVersion).toBe(older);
 
-      const sharedSlug = listSiteRunSlugsForVersion('0.3.0-draft')[0];
-      if (sharedSlug) {
-        const v03Run = await loadSiteRun(sharedSlug, '0.3.0-draft');
-        expect(v03Run).not.toBeNull();
-        expect(v03Run!.scorecardVersion).toBe('0.3.0-draft');
-      }
+      const sharedSlug = listSiteRunSlugsForVersion(newer!)[0];
+      expect(sharedSlug).toBeDefined();
+      const newerRun = await loadSiteRun(sharedSlug!, newer!);
+      expect(newerRun).not.toBeNull();
+      expect(newerRun!.scorecardVersion).toBe(newer);
     }
   });
 
-  it('aggregate stat helpers compute from an explicit dataset (0.3.0-draft) rather than hardcoded legacy 0.2.0', () => {
+  it('aggregate stat helpers compute from an explicit dataset rather than hardcoded legacy research.json', () => {
     if (!HAS_MULTI) return;
     const versions = listAvailableScorecards();
-    if (!versions.includes('0.3.0-draft')) return;
-
     const legacy = getResearchData();
-    const research03 = getResearchDataFor('0.3.0-draft');
-    expect(research03.sites.length).toBeGreaterThan(0);
+    const explicitVersion = versions.find((v) => v !== legacy.scorecardVersion) ?? versions[0];
+    expect(explicitVersion).toBeDefined();
+
+    const explicit = getResearchDataFor(explicitVersion!);
+    expect(explicit.sites.length).toBeGreaterThan(0);
     expect(legacy.sites.length).toBeGreaterThan(0);
 
-    const hist03 = getScoreHistogram(research03);
+    const histExplicit = getScoreHistogram(explicit);
     const histLegacy = getScoreHistogram();
-    expect(hist03).toEqual(research03.stats.scoreHistogram);
-    const hist03Sum = hist03.reduce((sum, b) => sum + b.n, 0);
+    expect(histExplicit).toEqual(explicit.stats.scoreHistogram);
+    const histExplicitSum = histExplicit.reduce((sum, b) => sum + b.n, 0);
     const histLegacySum = histLegacy.reduce((sum, b) => sum + b.n, 0);
-    expect(hist03Sum).toBe(research03.sites.length);
+    expect(histExplicitSum).toBe(explicit.sites.length);
     expect(histLegacySum).toBe(legacy.sites.length);
 
-    const cat03 = getCategoryStats(research03);
+    const catExplicit = getCategoryStats(explicit);
     const catLegacy = getCategoryStats();
-    expect(cat03).toEqual(research03.stats.byCategory);
-    const cat03Sum = cat03.reduce((sum, c) => sum + c.n, 0);
+    expect(catExplicit).toEqual(explicit.stats.byCategory);
+    const catExplicitSum = catExplicit.reduce((sum, c) => sum + c.n, 0);
     const catLegacySum = catLegacy.reduce((sum, c) => sum + c.n, 0);
-    expect(cat03Sum).toBe(research03.sites.length);
+    expect(catExplicitSum).toBe(explicit.sites.length);
     expect(catLegacySum).toBe(legacy.sites.length);
 
-    const llms03 = getLlmsTxtAdoption(research03);
+    const llmsExplicit = getLlmsTxtAdoption(explicit);
     const llmsLegacy = getLlmsTxtAdoption();
-    expect(llms03.total).toBe(research03.sites.length);
+    expect(llmsExplicit.total).toBe(explicit.sites.length);
     expect(llmsLegacy.total).toBe(legacy.sites.length);
 
-    const hardest03 = getHardestChecks(8, 10, research03);
-    expect(hardest03.length).toBeLessThanOrEqual(8);
-    expect(hardest03.length).toBeGreaterThan(0);
-    for (const c of hardest03) {
+    const hardestExplicit = getHardestChecks(8, 10, explicit);
+    expect(hardestExplicit.length).toBeLessThanOrEqual(8);
+    expect(hardestExplicit.length).toBeGreaterThan(0);
+    for (const c of hardestExplicit) {
       expect(c.applicableSites).toBeGreaterThanOrEqual(10);
-      expect(c.applicableSites).toBeLessThanOrEqual(research03.sites.length);
+      expect(c.applicableSites).toBeLessThanOrEqual(explicit.sites.length);
     }
-    expect(hardest03).toEqual(
-      research03.stats.checkPassRates.filter((c) => c.applicableSites >= 10).slice(0, 8),
+    expect(hardestExplicit).toEqual(
+      explicit.stats.checkPassRates.filter((c) => c.applicableSites >= 10).slice(0, 8),
     );
 
-    // Recompute expected most common top failure directly from research03.sites.
-    const counts03 = new Map<string, number>();
-    for (const s of research03.sites) {
-      for (const id of s.topFailures) counts03.set(id, (counts03.get(id) ?? 0) + 1);
+    // Recompute expected most common top failure directly from explicit.sites.
+    const countsExplicit = new Map<string, number>();
+    for (const s of explicit.sites) {
+      for (const id of s.topFailures) countsExplicit.set(id, (countsExplicit.get(id) ?? 0) + 1);
     }
-    const topFailure03 = getMostCommonTopFailure(research03);
-    expect(topFailure03).not.toBeNull();
-    expect(topFailure03!.siteCount).toBe(counts03.get(topFailure03!.checkId));
-    expect(topFailure03!.siteCount).toBeLessThanOrEqual(research03.sites.length);
+    const topFailureExplicit = getMostCommonTopFailure(explicit);
+    expect(topFailureExplicit).not.toBeNull();
+    expect(topFailureExplicit!.siteCount).toBe(countsExplicit.get(topFailureExplicit!.checkId));
+    expect(topFailureExplicit!.siteCount).toBeLessThanOrEqual(explicit.sites.length);
 
     // Also prove parameterization with a synthetic dataset independent of on-disk fixtures.
     const synthetic: ResearchData = {
-      ...research03,
+      ...explicit,
       sites: [
-        { ...research03.sites[0], topFailures: ['synthetic.check-a', 'synthetic.check-b'] },
-        { ...research03.sites[1], topFailures: ['synthetic.check-a'] },
+        { ...explicit.sites[0], topFailures: ['synthetic.check-a', 'synthetic.check-b'] },
+        { ...explicit.sites[1], topFailures: ['synthetic.check-a'] },
       ],
     };
     expect(getMostCommonTopFailure(synthetic)).toEqual({

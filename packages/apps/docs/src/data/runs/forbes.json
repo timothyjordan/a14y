@@ -2,11 +2,11 @@
   "url": "https://www.forbes.com/",
   "baseUrl": "https://www.forbes.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:38:59.495Z",
-  "finishedAt": "2026-10-01T10:39:01.519Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:41:00.967Z",
+  "finishedAt": "2026-12-12T12:41:02.502Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -41,6 +41,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: Amazonbot, anthropic-ai, Applebot-Extended, Bytespider, CCBot, ClaudeBot, cohere-ai, GPTBot, Meta-ExternalAgent, OAI-SearchBot, PerplexityBot, Claude-User, Claude-SearchBot"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -49,8 +64,8 @@
       "checks": [
         {
           "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
+          "status": "fail",
+          "message": "Got 403"
         },
         {
           "id": "http.redirect-chain",
@@ -60,7 +75,7 @@
         {
           "id": "http.content-type-html",
           "status": "pass",
-          "message": "text/html; charset=utf-8"
+          "message": "text/html;charset=utf-8"
         },
         {
           "id": "http.no-noindex-noai",
@@ -69,21 +84,23 @@
         },
         {
           "id": "html.canonical-link",
-          "status": "pass",
-          "message": "https://www.forbes.com/"
+          "status": "fail",
+          "message": "missing"
         },
         {
           "id": "html.meta-description",
-          "status": "pass",
-          "message": "123 chars"
+          "status": "fail",
+          "message": "missing"
         },
         {
           "id": "html.og-title",
-          "status": "pass"
+          "status": "fail",
+          "message": "missing"
         },
         {
           "id": "html.og-description",
-          "status": "pass"
+          "status": "fail",
+          "message": "missing"
         },
         {
           "id": "html.lang-attribute",
@@ -92,28 +109,18 @@
         },
         {
           "id": "html.json-ld",
-          "status": "pass",
-          "message": "1 block(s)"
-        },
-        {
-          "id": "html.json-ld.date-modified",
           "status": "fail",
-          "message": "no dateModified anywhere in JSON-LD"
-        },
-        {
-          "id": "html.json-ld.breadcrumb",
-          "status": "fail",
-          "message": "no BreadcrumbList node"
+          "message": "no parseable JSON-LD found"
         },
         {
           "id": "html.headings",
-          "status": "pass",
-          "message": "108 headings"
+          "status": "fail",
+          "message": "only 0 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "27.9%"
+          "message": "57.8%"
         },
         {
           "id": "html.glossary-link",
@@ -133,29 +140,38 @@
         {
           "id": "markdown.content-negotiation",
           "status": "fail",
-          "message": "text/html; charset=utf-8"
+          "message": "text/html;charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "fail",
+          "message": "only 8 words in initial HTML (looks like a JS-rendered shell)"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 12,
-        "failed": 6,
+        "passed": 6,
+        "failed": 12,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
+        "na": 11,
+        "total": 29,
         "applicable": 18,
-        "score": 67
+        "score": 33
       }
     }
   ],
   "summary": {
-    "passed": 14,
-    "failed": 11,
+    "passed": 9,
+    "failed": 19,
     "warned": 0,
     "errored": 0,
-    "na": 13,
-    "total": 38,
-    "applicable": 25,
-    "score": 56
+    "na": 24,
+    "total": 52,
+    "applicable": 28,
+    "score": 32
   }
 }

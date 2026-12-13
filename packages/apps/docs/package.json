@@ -12,6 +12,8 @@
     "pretest": "node ../../../scripts/inject-telemetry-config.mjs docs",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "types:cf": "wrangler types",
+    "typecheck:worker": "tsc -p tsconfig.worker.json --noEmit",
     "build:og": "node scripts/build-og-image.mjs",
     "build:site-og": "tsx scripts/build-site-og.ts",
     "press:capture": "node scripts/capture-press-cli.mjs",
@@ -36,6 +38,7 @@
     "tsx": "^4.19.2",
     "turndown": "^7.2.4",
     "typescript": "^5.3.3",
-    "vitest": "^1.6.1"
+    "vitest": "^1.6.1",
+    "wrangler": "^4.173.1"
   }
 }

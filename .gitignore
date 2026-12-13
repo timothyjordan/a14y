@@ -57,6 +57,9 @@ playwright-report/
 packages/apps/docs/.astro/
 packages/apps/docs/src/env.d.ts
 
+# Cloudflare Wrangler local dev state
+.wrangler/
+
 # Build-time injected telemetry config (provider keys)
 packages/apps/cli/src/generated/
 packages/apps/extension/src/generated/

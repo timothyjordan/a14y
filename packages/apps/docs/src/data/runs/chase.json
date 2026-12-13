@@ -2,11 +2,11 @@
   "url": "https://www.chase.com/",
   "baseUrl": "https://www.chase.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:22:43.805Z",
-  "finishedAt": "2026-10-01T10:22:45.504Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:21:21.024Z",
+  "finishedAt": "2026-12-12T12:21:23.212Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -40,7 +40,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "fail",
-      "message": "6233/6233 entries missing <lastmod>"
+      "message": "6460 missing <lastmod> of 6460 entries"
     },
     {
       "id": "sitemap-md.exists",
@@ -51,6 +51,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -115,7 +130,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "49.3%"
+          "message": "63.0%"
         },
         {
           "id": "html.glossary-link",
@@ -151,28 +166,52 @@
           "id": "markdown.sitemap-section",
           "status": "fail",
           "message": "no \"## Sitemap\" heading in mirror"
+        },
+        {
+          "id": "markdown.navigation-stripped",
+          "status": "fail",
+          "message": "5 residual nav/header/footer/aside tag(s)"
+        },
+        {
+          "id": "markdown.size-reduction",
+          "status": "pass",
+          "message": "35.6% smaller (237923B vs 369263B)"
+        },
+        {
+          "id": "markdown.valid-markdown",
+          "status": "fail",
+          "message": "looks like HTML (HTML prologue at top of body)"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "824 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 10,
-        "failed": 9,
+        "passed": 13,
+        "failed": 11,
         "warned": 0,
         "errored": 0,
         "na": 5,
-        "total": 24,
-        "applicable": 19,
-        "score": 53
+        "total": 29,
+        "applicable": 24,
+        "score": 54
       }
     }
   ],
   "summary": {
-    "passed": 15,
-    "failed": 13,
+    "passed": 18,
+    "failed": 18,
     "warned": 0,
     "errored": 0,
-    "na": 10,
-    "total": 38,
-    "applicable": 28,
-    "score": 54
+    "na": 16,
+    "total": 52,
+    "applicable": 36,
+    "score": 50
   }
 }

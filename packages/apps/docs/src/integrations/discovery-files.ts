@@ -14,7 +14,7 @@ import { RESEARCH_ARTICLE_TITLES } from '../lib/research-meta';
  * discovery surface (Cloudflare Agent Skills Discovery RFC):
  *
  *   - llms.txt                                   (markdown index of every check page)
- *   - robots.txt                                 (allow-all + Sitemap pointer)
+ *   - robots.txt                                 (explicit AI crawler rules, content signals, allow-all, Sitemap pointer)
  *   - sitemap.xml                                (XML sitemap with <lastmod>)
  *   - sitemap.md                                 (markdown sitemap with section headings)
  *   - AGENTS.md                                  (agent skill file with install/usage/config)
@@ -97,15 +97,30 @@ export function discoveryFilesIntegration(): AstroIntegration {
         llmsLines.push(`Full sitemap: [/sitemap.md](/sitemap.md)`);
         await fs.writeFile(path.join(publicDir, 'llms.txt'), llmsLines.join('\n'), 'utf8');
 
+        const namedAiCrawlers = [
+          'GPTBot',
+          'OAI-SearchBot',
+          'ClaudeBot',
+          'Claude-SearchBot',
+          'PerplexityBot',
+          'Google-Extended',
+        ];
+        const robotsLines: string[] = [];
+        for (const crawler of namedAiCrawlers) {
+          robotsLines.push(`User-agent: ${crawler}`, 'Allow: /', '');
+        }
+        robotsLines.push(
+          'User-agent: *',
+          'Content-Signal: search=yes, ai-input=yes, ai-train=yes',
+          'Content-Usage: train-ai=y, ai-use=y, search=y',
+          'Allow: /',
+          '',
+          `Sitemap: ${sitemapXmlUrl}`,
+          '',
+        );
         await fs.writeFile(
           path.join(publicDir, 'robots.txt'),
-          [
-            'User-agent: *',
-            'Allow: /',
-            '',
-            `Sitemap: ${sitemapXmlUrl}`,
-            '',
-          ].join('\n'),
+          robotsLines.join('\n'),
           'utf8',
         );
 

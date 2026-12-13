@@ -122,10 +122,22 @@ test.describe('discovery files', () => {
 
     expect(robots).toContain('User-agent: *');
     expect(robots).toContain('Allow: /');
+    expect(robots).toContain('Content-Signal: search=yes, ai-input=yes, ai-train=yes');
+    expect(robots).toContain('Content-Usage: train-ai=y, ai-use=y, search=y');
+    for (const bot of [
+      'GPTBot',
+      'OAI-SearchBot',
+      'ClaudeBot',
+      'Claude-SearchBot',
+      'PerplexityBot',
+      'Google-Extended',
+    ]) {
+      expect(robots).toContain(`User-agent: ${bot}`);
+    }
     expect(robots).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
-    // No Disallow at all: the AI crawlers this project exists to serve
-    // (GPTBot, ClaudeBot, PerplexityBot, Google-Extended) are covered by
-    // the wildcard, and a stray Disallow would silently exclude them.
+    // No Disallow at all: explicit AI crawler groups and the wildcard
+    // group both allow everything, and a stray Disallow would silently
+    // exclude crawlers.
     expect(robots).not.toContain('Disallow:');
   });
 

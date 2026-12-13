@@ -2,30 +2,16 @@
   "url": "https://www.khanacademy.org/",
   "baseUrl": "https://www.khanacademy.org/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:27:05.248Z",
-  "finishedAt": "2026-10-01T10:27:06.790Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:25:01.970Z",
+  "finishedAt": "2026-12-12T12:25:03.954Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
-      "status": "pass",
-      "message": "Found llms.txt at https://www.khanacademy.org/llms.txt"
-    },
-    {
-      "id": "llms-txt.content-type",
-      "status": "warn",
-      "message": "Content-Type is \"text/html\", expected text/plain"
-    },
-    {
-      "id": "llms-txt.non-empty",
-      "status": "pass"
-    },
-    {
-      "id": "llms-txt.md-extensions",
-      "status": "warn",
-      "message": "llms.txt contains no links to evaluate"
+      "status": "fail",
+      "message": "https://www.khanacademy.org/llms.txt returned an HTML page, not an llms.txt file"
     },
     {
       "id": "robots-txt.exists",
@@ -54,27 +40,32 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "200 entries with lastmod"
+      "message": "200 entries with valid lastmod"
     },
     {
       "id": "sitemap-md.exists",
-      "status": "pass",
-      "message": "https://www.khanacademy.org/sitemap.md"
-    },
-    {
-      "id": "sitemap-md.has-structure",
       "status": "fail",
-      "message": "sitemap.md is missing headings or links"
+      "message": "https://www.khanacademy.org/sitemap.md returned an HTML page, not a sitemap.md file"
     },
     {
       "id": "agents-md.exists",
-      "status": "pass",
-      "message": "https://www.khanacademy.org/AGENTS.md"
+      "status": "fail",
+      "message": "https://www.khanacademy.org/AGENTS.md returned an HTML page, not an agent skill file"
     },
     {
-      "id": "agents-md.has-min-sections",
+      "id": "bot-policy.content-signals",
       "status": "fail",
-      "message": "Found only: (none)"
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: GPTBot"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "/.well-known/agent-skills/index.json returned an HTML page, and no valid skill link was found"
     }
   ],
   "pages": [
@@ -175,28 +166,51 @@
           "id": "markdown.sitemap-section",
           "status": "fail",
           "message": "no \"## Sitemap\" heading in mirror"
+        },
+        {
+          "id": "markdown.navigation-stripped",
+          "status": "pass"
+        },
+        {
+          "id": "markdown.size-reduction",
+          "status": "fail",
+          "message": "markdown is larger than HTML (259815B vs 259799B)"
+        },
+        {
+          "id": "markdown.valid-markdown",
+          "status": "fail",
+          "message": "looks like HTML (HTML prologue at top of body)"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "fail",
+          "message": "only 0 words in initial HTML (looks like a JS-rendered shell)"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 6,
-        "failed": 13,
+        "passed": 8,
+        "failed": 16,
         "warned": 0,
         "errored": 0,
         "na": 5,
-        "total": 24,
-        "applicable": 19,
-        "score": 32
+        "total": 29,
+        "applicable": 24,
+        "score": 33
       }
     }
   ],
   "summary": {
-    "passed": 15,
-    "failed": 16,
-    "warned": 2,
+    "passed": 14,
+    "failed": 22,
+    "warned": 0,
     "errored": 0,
-    "na": 5,
-    "total": 38,
-    "applicable": 33,
-    "score": 45
+    "na": 16,
+    "total": 52,
+    "applicable": 36,
+    "score": 39
   }
 }

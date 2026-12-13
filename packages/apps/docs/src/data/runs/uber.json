@@ -2,11 +2,11 @@
   "url": "https://www.uber.com/",
   "baseUrl": "https://www.uber.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T09:44:27.505Z",
-  "finishedAt": "2026-10-01T09:45:21.288Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T11:22:06.845Z",
+  "finishedAt": "2026-12-12T11:23:16.218Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -40,7 +40,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "3962720 entries with lastmod"
+      "message": "3978187 entries with valid lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -51,6 +51,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -83,8 +98,8 @@
         "failed": 2,
         "warned": 0,
         "errored": 0,
-        "na": 20,
-        "total": 24,
+        "na": 25,
+        "total": 29,
         "applicable": 4,
         "score": 50
       }
@@ -92,12 +107,12 @@
   ],
   "summary": {
     "passed": 8,
-    "failed": 5,
+    "failed": 8,
     "warned": 0,
     "errored": 0,
-    "na": 25,
-    "total": 38,
-    "applicable": 13,
-    "score": 62
+    "na": 36,
+    "total": 52,
+    "applicable": 16,
+    "score": 50
   }
 }

@@ -2,11 +2,11 @@
   "url": "https://www.usatoday.com/",
   "baseUrl": "https://www.usatoday.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:38:31.669Z",
-  "finishedAt": "2026-10-01T10:38:36.084Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:40:32.164Z",
+  "finishedAt": "2026-12-12T12:40:38.797Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -41,6 +41,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: anthropic-ai, Amazonbot, cohere-ai, ClaudeBot, ChatGPT-User, GPTBot, CCBot, Google-Extended, PerplexityBot, Applebot-Extended, Meta-ExternalAgent, OAI-SearchBot, Bytespider, Claude-User, Claude-SearchBot, cohere-training-data-crawler, DuckAssistBot, Google-CloudVertexBot, Meta-ExternalFetcher, MistralAI-User, Perplexity-User"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -113,7 +128,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "50.4%"
+          "message": "48.6%"
         },
         {
           "id": "html.glossary-link",
@@ -134,28 +149,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "522 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 11,
+        "passed": 13,
         "failed": 7,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 61
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 65
       }
     }
   ],
   "summary": {
-    "passed": 13,
-    "failed": 12,
+    "passed": 16,
+    "failed": 14,
     "warned": 0,
     "errored": 0,
-    "na": 13,
-    "total": 38,
-    "applicable": 25,
-    "score": 52
+    "na": 22,
+    "total": 52,
+    "applicable": 30,
+    "score": 53
   }
 }

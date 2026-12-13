@@ -2,30 +2,16 @@
   "url": "https://www.twitch.tv/",
   "baseUrl": "https://www.twitch.tv/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T09:43:14.437Z",
-  "finishedAt": "2026-10-01T09:43:14.868Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T11:21:07.108Z",
+  "finishedAt": "2026-12-12T11:21:07.567Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
-      "status": "pass",
-      "message": "Found llms.txt at https://www.twitch.tv/llms.txt"
-    },
-    {
-      "id": "llms-txt.content-type",
-      "status": "warn",
-      "message": "Content-Type is \"text/html\", expected text/plain"
-    },
-    {
-      "id": "llms-txt.non-empty",
-      "status": "pass"
-    },
-    {
-      "id": "llms-txt.md-extensions",
       "status": "fail",
-      "message": "3/3 links are not .md/.mdx"
+      "message": "https://www.twitch.tv/llms.txt returned an HTML page, not an llms.txt file"
     },
     {
       "id": "robots-txt.exists",
@@ -53,23 +39,28 @@
     },
     {
       "id": "sitemap-md.exists",
-      "status": "pass",
-      "message": "https://www.twitch.tv/sitemap.md"
-    },
-    {
-      "id": "sitemap-md.has-structure",
       "status": "fail",
-      "message": "sitemap.md is missing headings or links"
+      "message": "https://www.twitch.tv/sitemap.md returned an HTML page, not a sitemap.md file"
     },
     {
       "id": "agents-md.exists",
-      "status": "pass",
-      "message": "https://www.twitch.tv/AGENTS.md"
+      "status": "fail",
+      "message": "https://www.twitch.tv/AGENTS.md returned an HTML page, not an agent skill file"
     },
     {
-      "id": "agents-md.has-min-sections",
+      "id": "bot-policy.content-signals",
       "status": "fail",
-      "message": "Found only: (none)"
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: Amazonbot"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "/.well-known/agent-skills/index.json returned an HTML page, and no valid skill link was found"
     }
   ],
   "pages": [
@@ -142,7 +133,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "92.3%"
+          "message": "90.7%"
         },
         {
           "id": "html.glossary-link",
@@ -178,28 +169,51 @@
           "id": "markdown.sitemap-section",
           "status": "fail",
           "message": "no \"## Sitemap\" heading in mirror"
+        },
+        {
+          "id": "markdown.navigation-stripped",
+          "status": "pass"
+        },
+        {
+          "id": "markdown.size-reduction",
+          "status": "fail",
+          "message": "only 1.9% smaller (220142B vs 224456B); need ≥ 30%"
+        },
+        {
+          "id": "markdown.valid-markdown",
+          "status": "fail",
+          "message": "looks like HTML (HTML prologue at top of body)"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "fail",
+          "message": "only 0 words in initial HTML (looks like a JS-rendered shell)"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 10,
-        "failed": 11,
+        "passed": 12,
+        "failed": 14,
         "warned": 0,
         "errored": 0,
         "na": 3,
-        "total": 24,
-        "applicable": 21,
-        "score": 48
+        "total": 29,
+        "applicable": 26,
+        "score": 46
       }
     }
   ],
   "summary": {
-    "passed": 18,
-    "failed": 15,
-    "warned": 1,
+    "passed": 17,
+    "failed": 20,
+    "warned": 0,
     "errored": 0,
-    "na": 4,
-    "total": 38,
-    "applicable": 34,
-    "score": 53
+    "na": 15,
+    "total": 52,
+    "applicable": 37,
+    "score": 46
   }
 }

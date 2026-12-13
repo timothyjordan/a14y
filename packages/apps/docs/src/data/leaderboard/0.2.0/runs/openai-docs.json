@@ -5,8 +5,8 @@
   "scorecardVersion": "0.2.0",
   "scorecardReleasedAt": "2026-04-06",
   "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T05:46:47.490Z",
-  "finishedAt": "2026-10-01T05:46:58.186Z",
+  "startedAt": "2026-12-12T05:45:29.272Z",
+  "finishedAt": "2026-12-12T05:46:35.545Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -25,7 +25,7 @@
     {
       "id": "llms-txt.md-extensions",
       "status": "fail",
-      "message": "1/234 links are not .md/.mdx"
+      "message": "1/256 links are not .md/.mdx"
     },
     {
       "id": "robots-txt.exists",
@@ -59,7 +59,7 @@
     {
       "id": "sitemap-md.exists",
       "status": "pass",
-      "message": "https://platform.openai.com/.well-known/sitemap.md"
+      "message": "https://platform.openai.com/sitemap.md"
     },
     {
       "id": "sitemap-md.has-structure",
@@ -83,8 +83,8 @@
       "checks": [
         {
           "id": "http.status-200",
-          "status": "fail",
-          "message": "Got 403"
+          "status": "pass",
+          "message": "200"
         },
         {
           "id": "http.redirect-chain",
@@ -93,8 +93,8 @@
         },
         {
           "id": "http.content-type-html",
-          "status": "pass",
-          "message": "text/html; charset=utf-8"
+          "status": "fail",
+          "message": "text/html"
         },
         {
           "id": "http.no-noindex-noai",
@@ -113,8 +113,7 @@
         },
         {
           "id": "html.og-title",
-          "status": "fail",
-          "message": "missing"
+          "status": "pass"
         },
         {
           "id": "html.og-description",
@@ -123,8 +122,8 @@
         },
         {
           "id": "html.lang-attribute",
-          "status": "fail",
-          "message": "missing"
+          "status": "pass",
+          "message": "en"
         },
         {
           "id": "html.json-ld",
@@ -138,8 +137,8 @@
         },
         {
           "id": "html.text-ratio",
-          "status": "pass",
-          "message": "45.6%"
+          "status": "fail",
+          "message": "7.7%"
         },
         {
           "id": "html.glossary-link",
@@ -148,8 +147,8 @@
         },
         {
           "id": "markdown.mirror-suffix",
-          "status": "fail",
-          "message": "no .md/.mdx mirror found"
+          "status": "pass",
+          "message": "https://platform.openai.com/tokenizer.md"
         },
         {
           "id": "markdown.alternate-link",
@@ -157,48 +156,24 @@
           "message": "no <link rel=\"alternate\" type=\"text/markdown\">"
         },
         {
+          "id": "markdown.frontmatter",
+          "status": "fail",
+          "message": "missing: title, description, doc_version, last_updated"
+        },
+        {
+          "id": "markdown.canonical-header",
+          "status": "fail",
+          "message": "no Link header"
+        },
+        {
           "id": "markdown.content-negotiation",
           "status": "fail",
-          "message": "text/html; charset=utf-8"
+          "message": "text/html"
         },
         {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 5,
-        "failed": 12,
-        "warned": 0,
-        "errored": 0,
-        "na": 7,
-        "total": 24,
-        "applicable": 17,
-        "score": 29
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/actions/authentication.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
+          "id": "markdown.sitemap-section",
           "status": "fail",
-          "message": "no openapi/swagger/schema link found"
+          "message": "no \"## Sitemap\" heading in mirror"
         },
         {
           "id": "discovery.indexed",
@@ -206,174 +181,18 @@
         }
       ],
       "summary": {
-        "passed": 4,
-        "failed": 1,
+        "passed": 7,
+        "failed": 13,
         "warned": 0,
         "errored": 0,
-        "na": 19,
+        "na": 4,
         "total": 24,
-        "applicable": 5,
-        "score": 80
+        "applicable": 20,
+        "score": 35
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/actions/introduction.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/actions/getting-started.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/actions/sending-files.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/actions/production.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/actions/actions-library.md",
+      "finalUrl": "https://developers.openai.com/api/docs/llms-full.txt",
       "checks": [
         {
           "id": "http.status-200",
@@ -451,7 +270,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/llms-full.txt",
+      "finalUrl": "https://developers.openai.com/api/docs/actions/production.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -490,7 +309,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/admin-apis.md",
+      "finalUrl": "https://developers.openai.com/api/docs/actions/authentication.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -529,7 +348,124 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/gpts/release-notes.md",
+      "finalUrl": "https://developers.openai.com/api/docs/actions/getting-started.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/actions/actions-library.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/actions/introduction.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/actions/sending-files.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -607,7 +543,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/changelog.md",
+      "finalUrl": "https://developers.openai.com/api/docs/bots.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -646,7 +582,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/bots.md",
+      "finalUrl": "https://developers.openai.com/api/docs/changelog.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -724,6 +660,84 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/deprecations.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/gpts/release-notes.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/chatkit-actions.md",
       "checks": [
         {
@@ -763,7 +777,46 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/deprecations.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/custom-mcp-server.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/admin-apis.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -841,46 +894,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/quickstart.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/node-reference.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -997,6 +1011,45 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/overview.md",
       "checks": [
         {
@@ -1036,7 +1089,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/custom-chatkit.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/quickstart.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1114,7 +1167,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/audio-chat-completions.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/chatgpt-api-credits.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1153,7 +1206,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-apply-patch.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/deployment-checklist.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1192,7 +1245,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/audio.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/api-keys.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1270,7 +1323,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/architecture.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-apply-patch.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1309,7 +1362,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/aws.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/architecture.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1387,7 +1440,202 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/deployment-checklist.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/audio.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/audio-chat-completions.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/audio-understanding.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/sessions/approvals.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/aws.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/background.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1504,7 +1752,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/citation-formatting.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/blaxel.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1543,7 +1791,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/developer-mode.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-computer-use-sdk-drivers.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1621,84 +1869,6 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/background.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/blaxel.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/chatkit-widgets.md",
       "checks": [
         {
@@ -1738,46 +1908,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/compaction.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/federation-rules.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/citation-formatting.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1894,7 +2025,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/completions.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-code-interpreter.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -1933,7 +2064,85 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-computer-use.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/federation-rules.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/compaction.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/completions.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2011,7 +2220,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-code-interpreter.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-computer-use.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2050,7 +2259,46 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/kubernetes.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-computer-use-integration.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/x509.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2167,124 +2415,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/microsoft-azure.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-computer-use-integration.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/github-actions.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/x509.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2362,7 +2493,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/cost-optimization.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/idira.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2401,7 +2532,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/token-counting.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/kubernetes.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2440,85 +2571,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/voice-latency-cost.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/csam-guidance.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/content-provenance.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/microsoft-azure.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2596,45 +2649,6 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/conversation-state.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation/spiffe.md",
       "checks": [
         {
@@ -2674,7 +2688,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/safety-checks/cybersecurity.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/decisions-voice.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2713,7 +2727,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/digitalocean.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/content-provenance.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2752,7 +2766,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/direct-preference-optimization.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/conversation-state.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2791,7 +2805,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/your-data.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/cost-optimization.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2830,7 +2844,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/daytona.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/voice-latency-cost.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2869,7 +2883,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/deep-research.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/token-counting.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2908,7 +2922,46 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/live-delegation.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/csam-classifier.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/csam-guidance.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -2986,7 +3039,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/error-codes.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/safety-checks/cybersecurity.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -3025,7 +3078,358 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/evaluation-best-practices.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/your-data.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/data-residency.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/databricks.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/daytona.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/decisions.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/psp-decryption.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/live-delegation.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/digitalocean.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/e2b.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/error-codes.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -3103,7 +3507,124 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/trace-grading.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agent-evals.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/external-models.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/evaluation-best-practices.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -3220,7 +3741,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agent-evals.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/file-inputs.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -3259,7 +3780,124 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/e2b.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-file-search.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/speech-to-text.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/files.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/fine-tuning-best-practices.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -3376,202 +4014,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/speech-to-text.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/file-inputs.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-file-search.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/fine-tuning-best-practices.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/function-calling.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/files.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -3649,124 +4092,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/evaluation-getting-started.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/graders.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/live-partner-integrations.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/promptfoo-codex.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -3844,7 +4170,85 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/image-generation.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/live-partner-integrations.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/graders.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -3884,6 +4288,201 @@
     },
     {
       "finalUrl": "https://developers.openai.com/api/docs/guides/agents/guardrails-approvals.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/health-alerts.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/image-generation.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-image-generation.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/image-cost-calculator.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/image-prompting.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4000,163 +4599,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/image-cost-calculator.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/ip-addresses.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-image-generation.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/ip-allowlist.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/image-prompting.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/prompt-optimizer.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4234,7 +4677,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/latency-optimization.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/ip-allowlist.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4273,7 +4716,85 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/tools/mcp.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/ip-addresses.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/keep-prefix-unchanged.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/latency-optimization.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4351,124 +4872,46 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/terraform/service-accounts.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-local-shell.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/live-conversations.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/terraform/projects-and-access.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/terraform/service-accounts.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4546,7 +4989,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/live-migration.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/live-conversations.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4585,85 +5028,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/safety-checks/misalignment-monitoring.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/steering.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/tools/mcp.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4741,46 +5106,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/migrate-to-responses.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/modal.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/steering.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4858,7 +5184,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/multi-agent.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/evaluation-getting-started.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4897,7 +5223,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/mutual-tls.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/evals.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4936,7 +5262,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/model-selection.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -4975,7 +5301,163 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/moderation.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/live-migration.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/java-sdk-migration.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/migrate-to-responses.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/safety-checks/misalignment-monitoring.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/modal.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5015,6 +5497,45 @@
     },
     {
       "finalUrl": "https://developers.openai.com/api/docs/guides/model-optimization.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/model-selection.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5131,6 +5652,84 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/moderation.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/multi-agent.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/responses-multi-agent.md",
       "checks": [
         {
@@ -5170,46 +5769,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/amazon-bedrock.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/openai-hosted.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/mutual-tls.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5287,7 +5847,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents/orchestration.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/amazon-bedrock.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5326,7 +5886,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/node-reference.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/google-cloud.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5365,7 +5925,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/oci.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/openai-hosted.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5443,7 +6003,163 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/oci.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents/orchestration.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/persistent-reasoning.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/tools/plugins.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/prewarmed.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5521,124 +6237,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/prompt-engineering.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/prompt-generation.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/private-link.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5716,6 +6315,84 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/prompt-caching.md",
       "checks": [
         {
@@ -5755,7 +6432,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/private-link.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/prompt-engineering.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5794,85 +6471,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/terraform/rate-limits-and-spend.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents/quickstart.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/live-prompting.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/prompt-generation.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -5950,7 +6549,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/prompt-optimizer.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/live-prompting.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -6028,45 +6627,6 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/rate-limits.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/voice-prompting.md",
       "checks": [
         {
@@ -6106,7 +6666,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/red-teaming.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents/quickstart.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -6145,7 +6705,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime-transcription.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/rate-limits.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -6184,163 +6744,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/reasoning-best-practices.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime-mcp.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime-translation.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/reinforcement-fine-tuning.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/reasoning.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/terraform/rate-limits-and-spend.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -6418,124 +6822,280 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime-transcription.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime-translation.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime-mcp.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/reasoning-best-practices.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/reasoning.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/red-teaming.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/reserved-tier.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/agents/results.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/safety-best-practices.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/sessions.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents/running-agents.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -6613,6 +7173,201 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/sessions/memory-and-history.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/sessions.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/custom-chatkit.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents/running-agents.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/safety-best-practices.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/safety-checks.md",
       "checks": [
         {
@@ -6652,319 +7407,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/runloop.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/rft-use-cases.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/self-hosted.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/security.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/voice-server-controls.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/lifecycle.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/secure-mcp-tunnels.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents/sandboxes.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/sessions/webhooks.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/safety-enforcement.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -7042,7 +7485,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/terraform.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents/sandboxes.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -7081,7 +7524,319 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/supervised-fine-tuning.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/lifecycle.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/security.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/sessions/automations.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/secure-mcp-tunnels.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/self-hosted.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/voice-server-controls.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/sessions/webhooks.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/asymmetric-keys.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-shell.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -7198,7 +7953,85 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/streaming-responses.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/structured-outputs.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/supervised-fine-tuning.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -7276,280 +8109,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/streaming-responses.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-shell.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/trace-grading.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/transcription.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/text-to-speech.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/ultrafast-mode.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-tool-search.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/chatkit-themes.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/terraform.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -7627,7 +8187,202 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/text-to-speech.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/chatkit-themes.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-tool-search.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/tracing.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/transcription.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/ultrafast-mode.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -7705,7 +8460,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/daybreak.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/ruby-sdk-migration.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -7741,84 +8496,6 @@
         "total": 24,
         "applicable": 5,
         "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-4.1.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/upgrading-to-gpt-5p6-sol.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "fail",
-          "message": "Contains: noindex"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 3,
-        "failed": 2,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 60
       }
     },
     {
@@ -7900,7 +8577,85 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.1.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/upgrading-to-gpt-5p6-sol.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "fail",
+          "message": "Contains: noindex"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 3,
+        "failed": 2,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 60
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/daybreak.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-4.1.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -7978,7 +8733,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.1.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8056,163 +8811,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.6.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.3-codex.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.5.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/tools/vaults.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8290,7 +8889,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-web-search.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.5.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8329,7 +8928,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/vision-fine-tuning.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.6.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8368,7 +8967,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/voice-agents.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8407,7 +9006,124 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/webhooks.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/tools/vaults.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8485,6 +9201,123 @@
       }
     },
     {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/vercel.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-video-understanding.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/vision-fine-tuning.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
       "finalUrl": "https://developers.openai.com/api/docs/guides/realtime-vad.md",
       "checks": [
         {
@@ -8524,7 +9357,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/agents-api/environments/providers/vercel.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/voice-agents.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8602,7 +9435,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/evals.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/tools-web-search.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8641,46 +9474,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/libraries.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/webhooks.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8758,7 +9552,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/voice-websockets.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime-webrtc-warp.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8836,7 +9630,46 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/guides/realtime-webrtc-warp.md",
+      "finalUrl": "https://developers.openai.com/api/docs/guides/voice-websockets.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/guides/workload-identity-federation.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -8914,46 +9747,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/pricing.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/supported-countries.md",
+      "finalUrl": "https://developers.openai.com/api/docs/libraries.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -9031,85 +9825,7 @@
       }
     },
     {
-      "finalUrl": "https://developers.openai.com/api/docs/quickstart.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
       "finalUrl": "https://developers.openai.com/api/docs/mcp.md",
-      "checks": [
-        {
-          "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
-        },
-        {
-          "id": "http.redirect-chain",
-          "status": "pass",
-          "message": "0 hops"
-        },
-        {
-          "id": "http.no-noindex-noai",
-          "status": "pass",
-          "message": "no x-robots-tag"
-        },
-        {
-          "id": "api.schema-link",
-          "status": "fail",
-          "message": "no openapi/swagger/schema link found"
-        },
-        {
-          "id": "discovery.indexed",
-          "status": "pass"
-        }
-      ],
-      "summary": {
-        "passed": 4,
-        "failed": 1,
-        "warned": 0,
-        "errored": 0,
-        "na": 19,
-        "total": 24,
-        "applicable": 5,
-        "score": 80
-      }
-    },
-    {
-      "finalUrl": "https://developers.openai.com/api/docs/models/compare.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -9188,6 +9904,162 @@
     },
     {
       "finalUrl": "https://developers.openai.com/api/docs/models/all.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/models/compare.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/pricing.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/quickstart.md",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "api.schema-link",
+          "status": "fail",
+          "message": "no openapi/swagger/schema link found"
+        },
+        {
+          "id": "discovery.indexed",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "failed": 1,
+        "warned": 0,
+        "errored": 0,
+        "na": 19,
+        "total": 24,
+        "applicable": 5,
+        "score": 80
+      }
+    },
+    {
+      "finalUrl": "https://developers.openai.com/api/docs/supported-countries.md",
       "checks": [
         {
           "id": "http.status-200",
@@ -9357,12 +10229,12 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "109 headings"
+          "message": "117 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "17.9%"
+          "message": "17.7%"
         },
         {
           "id": "html.glossary-link",
@@ -9430,8 +10302,8 @@
       "checks": [
         {
           "id": "http.status-200",
-          "status": "fail",
-          "message": "Got 403"
+          "status": "pass",
+          "message": "200"
         },
         {
           "id": "http.redirect-chain",
@@ -9440,8 +10312,8 @@
         },
         {
           "id": "http.content-type-html",
-          "status": "pass",
-          "message": "text/html; charset=utf-8"
+          "status": "fail",
+          "message": "text/html"
         },
         {
           "id": "http.no-noindex-noai",
@@ -9460,8 +10332,7 @@
         },
         {
           "id": "html.og-title",
-          "status": "fail",
-          "message": "missing"
+          "status": "pass"
         },
         {
           "id": "html.og-description",
@@ -9470,8 +10341,8 @@
         },
         {
           "id": "html.lang-attribute",
-          "status": "fail",
-          "message": "missing"
+          "status": "pass",
+          "message": "en"
         },
         {
           "id": "html.json-ld",
@@ -9485,8 +10356,8 @@
         },
         {
           "id": "html.text-ratio",
-          "status": "pass",
-          "message": "45.5%"
+          "status": "fail",
+          "message": "7.7%"
         },
         {
           "id": "html.glossary-link",
@@ -9495,8 +10366,8 @@
         },
         {
           "id": "markdown.mirror-suffix",
-          "status": "fail",
-          "message": "no .md/.mdx mirror found"
+          "status": "pass",
+          "message": "https://platform.openai.com/login.md"
         },
         {
           "id": "markdown.alternate-link",
@@ -9504,9 +10375,24 @@
           "message": "no <link rel=\"alternate\" type=\"text/markdown\">"
         },
         {
+          "id": "markdown.frontmatter",
+          "status": "fail",
+          "message": "missing: title, description, doc_version, last_updated"
+        },
+        {
+          "id": "markdown.canonical-header",
+          "status": "fail",
+          "message": "no Link header"
+        },
+        {
           "id": "markdown.content-negotiation",
           "status": "fail",
-          "message": "text/html; charset=utf-8"
+          "message": "text/html"
+        },
+        {
+          "id": "markdown.sitemap-section",
+          "status": "fail",
+          "message": "no \"## Sitemap\" heading in mirror"
         },
         {
           "id": "discovery.indexed",
@@ -9515,14 +10401,14 @@
         }
       ],
       "summary": {
-        "passed": 4,
-        "failed": 13,
+        "passed": 6,
+        "failed": 14,
         "warned": 0,
         "errored": 0,
-        "na": 7,
+        "na": 4,
         "total": 24,
-        "applicable": 17,
-        "score": 24
+        "applicable": 20,
+        "score": 30
       }
     },
     {
@@ -9530,8 +10416,8 @@
       "checks": [
         {
           "id": "http.status-200",
-          "status": "fail",
-          "message": "Got 403"
+          "status": "pass",
+          "message": "200"
         },
         {
           "id": "http.redirect-chain",
@@ -9540,8 +10426,8 @@
         },
         {
           "id": "http.content-type-html",
-          "status": "pass",
-          "message": "text/html; charset=utf-8"
+          "status": "fail",
+          "message": "text/html"
         },
         {
           "id": "http.no-noindex-noai",
@@ -9560,8 +10446,7 @@
         },
         {
           "id": "html.og-title",
-          "status": "fail",
-          "message": "missing"
+          "status": "pass"
         },
         {
           "id": "html.og-description",
@@ -9570,8 +10455,8 @@
         },
         {
           "id": "html.lang-attribute",
-          "status": "fail",
-          "message": "missing"
+          "status": "pass",
+          "message": "en"
         },
         {
           "id": "html.json-ld",
@@ -9585,8 +10470,8 @@
         },
         {
           "id": "html.text-ratio",
-          "status": "pass",
-          "message": "45.5%"
+          "status": "fail",
+          "message": "7.7%"
         },
         {
           "id": "html.glossary-link",
@@ -9595,8 +10480,8 @@
         },
         {
           "id": "markdown.mirror-suffix",
-          "status": "fail",
-          "message": "no .md/.mdx mirror found"
+          "status": "pass",
+          "message": "https://platform.openai.com/api-keys.md"
         },
         {
           "id": "markdown.alternate-link",
@@ -9604,9 +10489,24 @@
           "message": "no <link rel=\"alternate\" type=\"text/markdown\">"
         },
         {
+          "id": "markdown.frontmatter",
+          "status": "fail",
+          "message": "missing: title, description, doc_version, last_updated"
+        },
+        {
+          "id": "markdown.canonical-header",
+          "status": "fail",
+          "message": "no Link header"
+        },
+        {
           "id": "markdown.content-negotiation",
           "status": "fail",
-          "message": "text/html; charset=utf-8"
+          "message": "text/html"
+        },
+        {
+          "id": "markdown.sitemap-section",
+          "status": "fail",
+          "message": "no \"## Sitemap\" heading in mirror"
         },
         {
           "id": "discovery.indexed",
@@ -9615,25 +10515,27 @@
         }
       ],
       "summary": {
-        "passed": 4,
-        "failed": 13,
+        "passed": 6,
+        "failed": 14,
         "warned": 0,
         "errored": 0,
-        "na": 7,
+        "na": 4,
         "total": 24,
-        "applicable": 17,
-        "score": 24
+        "applicable": 20,
+        "score": 30
       }
     }
   ],
   "summary": {
-    "passed": 971,
-    "failed": 286,
+    "passed": 1065,
+    "failed": 311,
     "warned": 0,
     "errored": 0,
-    "na": 4469,
-    "total": 5726,
-    "applicable": 1257,
+    "na": 4878,
+    "total": 6254,
+    "applicable": 1376,
     "score": 77
-  }
+  },
+  "previousPageOverlap": 0.8884615384615384,
+  "previousRunFinishedAt": "2026-10-01T05:46:58.186Z"
 }

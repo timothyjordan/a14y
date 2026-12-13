@@ -2,11 +2,11 @@
   "url": "https://www.samsung.com/",
   "baseUrl": "https://www.samsung.com/",
   "mode": "site",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:10:57.753Z",
-  "finishedAt": "2026-10-01T10:10:58.691Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:04:36.179Z",
+  "finishedAt": "2026-12-12T12:04:38.161Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -42,6 +42,26 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "discovery.no-duplicate-content",
+      "status": "pass",
+      "message": "1 URLs, no duplicate canonicals"
+    },
+    {
+      "id": "discovery.in-page-link",
+      "status": "fail",
+      "message": "no page links to an agent file in-page"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -106,7 +126,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "52.6%"
+          "message": "52.8%"
         },
         {
           "id": "html.glossary-link",
@@ -132,28 +152,37 @@
           "id": "discovery.indexed",
           "status": "fail",
           "message": "orphaned (not announced by any index)"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "fail",
+          "message": "only 15 words in initial HTML (looks like a JS-rendered shell)"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 3,
-        "failed": 14,
+        "passed": 4,
+        "failed": 15,
         "warned": 0,
         "errored": 0,
-        "na": 7,
-        "total": 24,
-        "applicable": 17,
-        "score": 18
+        "na": 10,
+        "total": 29,
+        "applicable": 19,
+        "score": 21
       }
     }
   ],
   "summary": {
-    "passed": 5,
-    "failed": 19,
+    "passed": 7,
+    "failed": 23,
     "warned": 0,
     "errored": 0,
-    "na": 14,
-    "total": 38,
-    "applicable": 24,
-    "score": 21
+    "na": 22,
+    "total": 52,
+    "applicable": 30,
+    "score": 23
   }
 }

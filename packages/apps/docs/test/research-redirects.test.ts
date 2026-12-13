@@ -20,22 +20,16 @@ import {
   listSiteRoutes,
   listPageRoutes,
 } from '../src/lib/site-routes';
-import { getLeaderboard } from '../src/lib/research-data';
-import { listSiteRunSlugs } from '../src/lib/site-run';
+import { computeExpectedLeaderboardState } from './helpers/expected-leaderboard-slugs';
 
 const PAGES_DIR = fileURLToPath(new URL('../src/pages', import.meta.url));
 
 /**
- * Independently recompute the set of published leaderboard slugs from the same
- * two data sources the spec names: a leaderboard entry counts iff its site run
- * has been published. This is *not* read from the subject; it is the oracle the
- * subject is checked against.
+ * Independently recompute the set of published leaderboard slugs from the
+ * public data loaders (never from `site-routes.ts`).
  */
 function publishedLeaderboardSlugs(): string[] {
-  const published = new Set(listSiteRunSlugs());
-  return getLeaderboard()
-    .filter((e) => published.has(e.slug))
-    .map((e) => e.slug);
+  return computeExpectedLeaderboardState().expectedSlugs;
 }
 
 /**

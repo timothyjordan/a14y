@@ -32,11 +32,9 @@ import {
   OG_WIDTH,
   renderBadgeOgHtml,
 } from '../src/lib/build-site-og';
-import {
-  getLeaderboard,
-  type LeaderboardEntry,
-} from '../src/lib/research-data';
-import { listSiteRunSlugs, loadSiteRun } from '../src/lib/site-run';
+import { type LeaderboardEntry } from '../src/lib/research-data';
+import { listPublishedLeaderboardEntries } from '../src/lib/site-routes';
+import { loadDefaultSiteRun } from '../src/lib/site-run';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(here, '..', 'public');
@@ -204,8 +202,7 @@ async function main(): Promise<void> {
   const manifest = loadManifest(templateHash);
   manifest.templateHash = templateHash;
 
-  const published = new Set(listSiteRunSlugs());
-  const entries = getLeaderboard().filter((e) => published.has(e.slug));
+  const entries = listPublishedLeaderboardEntries();
   const eligible = new Set(entries.map((e) => e.slug));
 
   type Job = { slug: string; data: BadgeData; fingerprint: string };
@@ -213,7 +210,7 @@ async function main(): Promise<void> {
   let cached = 0;
 
   for (const entry of entries) {
-    const run = await loadSiteRun(entry.slug);
+    const run = await loadDefaultSiteRun(entry.slug);
     if (!run) continue;
     const data = badgeDataFor(entry, run);
     const fp = dataFingerprint(data, entry.name);

@@ -5,8 +5,8 @@
   "scorecardVersion": "0.2.0",
   "scorecardReleasedAt": "2026-04-06",
   "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:23:13.851Z",
-  "finishedAt": "2026-10-01T10:23:14.406Z",
+  "startedAt": "2026-12-12T12:21:54.976Z",
+  "finishedAt": "2026-12-12T12:22:08.762Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -25,7 +25,7 @@
     {
       "id": "llms-txt.md-extensions",
       "status": "fail",
-      "message": "32/38 links are not .md/.mdx"
+      "message": "33/39 links are not .md/.mdx"
     },
     {
       "id": "robots-txt.exists",
@@ -43,8 +43,18 @@
     },
     {
       "id": "sitemap-xml.exists",
-      "status": "fail",
-      "message": "sitemap.xml not reachable"
+      "status": "pass",
+      "message": "https://www.coinbase.com/sitemap.xml"
+    },
+    {
+      "id": "sitemap-xml.valid",
+      "status": "pass",
+      "message": "sitemapindex"
+    },
+    {
+      "id": "sitemap-xml.has-lastmod",
+      "status": "pass",
+      "message": "48317 entries with lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -54,12 +64,12 @@
     {
       "id": "agents-md.exists",
       "status": "pass",
-      "message": "https://www.coinbase.com/llms-full.txt"
+      "message": "https://www.coinbase.com/agents.md"
     },
     {
       "id": "agents-md.has-min-sections",
-      "status": "pass",
-      "message": "Found: installation, configuration, usage"
+      "status": "fail",
+      "message": "Found only: (none)"
     }
   ],
   "pages": [
@@ -124,7 +134,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "58.5%"
+          "message": "57.3%"
         },
         {
           "id": "html.glossary-link",
@@ -160,13 +170,15 @@
     }
   ],
   "summary": {
-    "passed": 13,
+    "passed": 15,
     "failed": 14,
     "warned": 0,
     "errored": 0,
-    "na": 11,
+    "na": 9,
     "total": 38,
-    "applicable": 27,
-    "score": 48
-  }
+    "applicable": 29,
+    "score": 52
+  },
+  "previousPageOverlap": 1,
+  "previousRunFinishedAt": "2026-10-01T10:23:14.406Z"
 }

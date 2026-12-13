@@ -7,5 +7,5 @@
     }
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"]
+  "exclude": ["dist", "src/worker.ts", "src/lib/worker-handler.ts", "test/worker.test.ts", "worker-configuration.d.ts"]
 }

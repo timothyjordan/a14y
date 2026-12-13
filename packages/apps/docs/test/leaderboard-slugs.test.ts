@@ -12,22 +12,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { listLeaderboardSlugs, listSiteRoutes } from '../src/lib/site-routes';
-import { getLeaderboard } from '../src/lib/research-data';
-import { listSiteRunSlugs } from '../src/lib/site-run';
+import type { LeaderboardEntry, ResearchData } from '../src/lib/research-data';
+import { computeExpectedLeaderboardState } from './helpers/expected-leaderboard-slugs';
 
-/**
- * Independent recomputation of the expected slug set, straight from the spec:
- * "Include a slug for each leaderboard entry whose site run is published, and
- * no slug for a leaderboard entry without a published run." This mirrors the
- * filter the `/leaderboard/[slug]/` route's `getStaticPaths` applies, computed
- * here from the loaders rather than from the subject.
- */
-const publishedRuns = new Set(listSiteRunSlugs());
-const leaderboardEntries = getLeaderboard();
-const knownSlugs = new Set(leaderboardEntries.map((e) => e.slug));
-const expectedSlugs = leaderboardEntries
-  .filter((e) => publishedRuns.has(e.slug))
-  .map((e) => e.slug);
+const {
+  publishedRuns,
+  entries: leaderboardEntries,
+  knownSlugs,
+  expectedSlugs,
+} = computeExpectedLeaderboardState();
 
 /** The `/leaderboard/<slug>/` paths `listSiteRoutes()` announces, slug-extracted. */
 function announcedLeaderboardSlugs(): string[] {
@@ -148,6 +141,73 @@ describe('listLeaderboardSlugs determinism', () => {
   });
 });
 
+describe('listLeaderboardSlugs multi-scorecard fixture coverage', () => {
+  afterEach(() => {
+    vi.doUnmock('../src/lib/research-data');
+    vi.doUnmock('../src/lib/site-run');
+    vi.resetModules();
+  });
+
+  function stubEntry(slug: string): LeaderboardEntry {
+    return {
+      slug,
+      name: slug,
+      url: `https://${slug}.example.com`,
+      category: 'dev-tool',
+      mode: 'site',
+      score: 50,
+      summary: { passed: 1, failed: 1, warned: 0, errored: 0, na: 0, total: 2, applicable: 2 },
+      topFailures: [],
+      scannedAt: '2026-12-12T00:00:00.000Z',
+    };
+  }
+
+  function stubDataset(version: string, slugs: string[]): ResearchData {
+    return {
+      scorecardVersion: version,
+      scorecardReleasedAt: '2026-12-01',
+      generatedAt: '2026-12-13T00:00:00.000Z',
+      sites: slugs.map(stubEntry),
+      stats: { byCategory: [], scoreHistogram: [], checkPassRates: [] },
+    };
+  }
+
+  it('includes a site published only in an older scorecard in routes and redirects, and excludes unpublished sites', async () => {
+    const datasets: Record<string, ResearchData> = {
+      '0.3.0': stubDataset('0.3.0', ['promoted-site']),
+      '0.2.0': stubDataset('0.2.0', ['promoted-site', 'older-only-site', 'unpublished-site']),
+    };
+    const runsByVersion: Record<string, string[]> = {
+      '0.3.0': ['promoted-site'],
+      '0.2.0': ['promoted-site', 'older-only-site'],
+    };
+
+    vi.resetModules();
+    vi.doMock('../src/lib/research-data', () => ({
+      getLeaderboard: () => datasets['0.3.0']!.sites,
+      listAvailableScorecards: () => ['0.3.0', '0.2.0'],
+      getResearchDataFor: (v: string) => datasets[v]!,
+    }));
+    vi.doMock('../src/lib/site-run', () => ({
+      listSiteRunSlugs: () => runsByVersion['0.3.0']!,
+      listVersionedRunScorecards: () => ['0.3.0', '0.2.0'],
+      listSiteRunSlugsForVersion: (v: string) => runsByVersion[v] ?? [],
+    }));
+
+    const fresh = await import('../src/lib/site-routes');
+    const slugs = fresh.listLeaderboardSlugs();
+    const routes = new Set(fresh.listSiteRoutes());
+    const redirects = fresh.listResearchRedirects();
+
+    expect(slugs).toEqual(['promoted-site', 'older-only-site']);
+    expect(routes.has('/leaderboard/promoted-site/')).toBe(true);
+    expect(routes.has('/leaderboard/older-only-site/')).toBe(true);
+    expect(routes.has('/leaderboard/unpublished-site/')).toBe(false);
+    expect(redirects['/research/older-only-site/']).toBe('/leaderboard/older-only-site/');
+    expect(redirects['/research/unpublished-site/']).toBeUndefined();
+  });
+});
+
 describe('listLeaderboardSlugs throws when no run resolves as published', () => {
   afterEach(() => {
     vi.doUnmock('../src/lib/site-run');
@@ -163,7 +223,11 @@ describe('listLeaderboardSlugs throws when no run resolves as published', () => 
     // public loader the spec references.
     expect(leaderboardEntries.length).toBeGreaterThan(0); // precondition for the throw
     vi.resetModules();
-    vi.doMock('../src/lib/site-run', () => ({ listSiteRunSlugs: () => [] }));
+    vi.doMock('../src/lib/site-run', () => ({
+      listSiteRunSlugs: () => [],
+      listVersionedRunScorecards: () => [],
+      listSiteRunSlugsForVersion: () => [],
+    }));
     const fresh = await import('../src/lib/site-routes');
     expect(() => fresh.listLeaderboardSlugs()).toThrow();
   });

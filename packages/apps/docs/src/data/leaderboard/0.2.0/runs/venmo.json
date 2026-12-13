@@ -5,8 +5,8 @@
   "scorecardVersion": "0.2.0",
   "scorecardReleasedAt": "2026-04-06",
   "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:25:21.492Z",
-  "finishedAt": "2026-10-01T10:25:24.068Z",
+  "startedAt": "2026-12-12T12:22:18.906Z",
+  "finishedAt": "2026-12-12T12:22:20.920Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -40,7 +40,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "fail",
-      "message": "71/71 entries missing <lastmod>"
+      "message": "78/78 entries missing <lastmod>"
     },
     {
       "id": "sitemap-md.exists",
@@ -103,7 +103,7 @@
         {
           "id": "html.json-ld",
           "status": "pass",
-          "message": "4 block(s)"
+          "message": "1 block(s)"
         },
         {
           "id": "html.json-ld.date-modified",
@@ -118,7 +118,7 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "16 headings"
+          "message": "13 headings"
         },
         {
           "id": "html.text-ratio",
@@ -167,5 +167,7 @@
     "total": 38,
     "applicable": 27,
     "score": 63
-  }
+  },
+  "previousPageOverlap": 1,
+  "previousRunFinishedAt": "2026-10-01T10:25:24.068Z"
 }

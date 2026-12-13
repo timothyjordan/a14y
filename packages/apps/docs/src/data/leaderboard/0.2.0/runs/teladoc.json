@@ -5,27 +5,13 @@
   "scorecardVersion": "0.2.0",
   "scorecardReleasedAt": "2026-04-06",
   "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:26:58.788Z",
-  "finishedAt": "2026-10-01T10:27:00.778Z",
+  "startedAt": "2026-12-12T12:24:54.495Z",
+  "finishedAt": "2026-12-12T12:24:56.693Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
-      "status": "pass",
-      "message": "Found llms.txt at https://www.teladochealth.com/errors/404"
-    },
-    {
-      "id": "llms-txt.content-type",
-      "status": "warn",
-      "message": "Content-Type is \"text/html;charset=utf-8\", expected text/plain"
-    },
-    {
-      "id": "llms-txt.non-empty",
-      "status": "pass"
-    },
-    {
-      "id": "llms-txt.md-extensions",
-      "status": "warn",
-      "message": "llms.txt contains no links to evaluate"
+      "status": "fail",
+      "message": "No llms.txt or llms-full.txt found at /, /.well-known/, or /docs/"
     },
     {
       "id": "robots-txt.exists",
@@ -54,27 +40,17 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "2156 entries with lastmod"
+      "message": "2213 entries with lastmod"
     },
     {
       "id": "sitemap-md.exists",
-      "status": "pass",
-      "message": "https://www.teladochealth.com/errors/404"
-    },
-    {
-      "id": "sitemap-md.has-structure",
       "status": "fail",
-      "message": "sitemap.md is missing headings or links"
+      "message": "sitemap.md not reachable"
     },
     {
       "id": "agents-md.exists",
-      "status": "pass",
-      "message": "https://www.teladochealth.com/errors/404"
-    },
-    {
-      "id": "agents-md.has-min-sections",
       "status": "fail",
-      "message": "Found only: (none)"
+      "message": "No agent skill file found"
     }
   ],
   "pages": [
@@ -146,8 +122,8 @@
         },
         {
           "id": "html.text-ratio",
-          "status": "fail",
-          "message": "14.7%"
+          "status": "pass",
+          "message": "18.1%"
         },
         {
           "id": "html.glossary-link",
@@ -156,8 +132,8 @@
         },
         {
           "id": "markdown.mirror-suffix",
-          "status": "pass",
-          "message": "https://www.teladochealth.com/errors/404"
+          "status": "fail",
+          "message": "no .md/.mdx mirror found"
         },
         {
           "id": "markdown.alternate-link",
@@ -165,46 +141,33 @@
           "message": "no <link rel=\"alternate\" type=\"text/markdown\">"
         },
         {
-          "id": "markdown.frontmatter",
-          "status": "fail",
-          "message": "missing: title, description, doc_version, last_updated"
-        },
-        {
-          "id": "markdown.canonical-header",
-          "status": "fail",
-          "message": "no Link header"
-        },
-        {
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html;charset=utf-8"
-        },
-        {
-          "id": "markdown.sitemap-section",
-          "status": "fail",
-          "message": "no \"## Sitemap\" heading in mirror"
         }
       ],
       "summary": {
         "passed": 12,
-        "failed": 9,
+        "failed": 6,
         "warned": 0,
         "errored": 0,
-        "na": 3,
+        "na": 6,
         "total": 24,
-        "applicable": 21,
-        "score": 57
+        "applicable": 18,
+        "score": 67
       }
     }
   ],
   "summary": {
-    "passed": 22,
-    "failed": 11,
-    "warned": 2,
+    "passed": 18,
+    "failed": 9,
+    "warned": 0,
     "errored": 0,
-    "na": 3,
+    "na": 11,
     "total": 38,
-    "applicable": 35,
-    "score": 63
-  }
+    "applicable": 27,
+    "score": 67
+  },
+  "previousPageOverlap": 1,
+  "previousRunFinishedAt": "2026-10-01T10:27:00.778Z"
 }

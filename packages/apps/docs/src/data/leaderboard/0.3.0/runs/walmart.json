@@ -1,0 +1,219 @@
+{
+  "url": "https://www.walmart.com/",
+  "baseUrl": "https://www.walmart.com/",
+  "mode": "page",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T11:20:44.107Z",
+  "finishedAt": "2026-12-12T11:20:45.445Z",
+  "siteChecks": [
+    {
+      "id": "llms-txt.exists",
+      "status": "fail",
+      "message": "https://www.walmart.com/blocked?url=L2xsbXMudHh0&uuid=12642724-f61e-11f1-95c5-25ba0b059685&vid=&g=b returned an HTML page, not an llms.txt file"
+    },
+    {
+      "id": "robots-txt.exists",
+      "status": "pass",
+      "message": "https://www.walmart.com/robots.txt"
+    },
+    {
+      "id": "robots-txt.allows-ai-bots",
+      "status": "pass",
+      "message": "Allowed: GPTBot, ClaudeBot, CCBot, Google-Extended"
+    },
+    {
+      "id": "robots-txt.allows-llms-txt",
+      "status": "pass"
+    },
+    {
+      "id": "sitemap-xml.exists",
+      "status": "pass",
+      "message": "https://www.walmart.com/blocked?url=L3NpdGVtYXAueG1s&uuid=1269c3cb-f61e-11f1-a577-30581bd14df8&vid=&g=b"
+    },
+    {
+      "id": "sitemap-xml.valid",
+      "status": "fail",
+      "message": "sitemap.xml did not parse as urlset/sitemapindex"
+    },
+    {
+      "id": "sitemap-md.exists",
+      "status": "fail",
+      "message": "https://www.walmart.com/blocked?url=L3NpdGVtYXAubWQ=&uuid=1268322d-f61e-11f1-a56f-30581bd14df8&vid=&g=b returned an HTML page, not a sitemap.md file"
+    },
+    {
+      "id": "agents-md.exists",
+      "status": "fail",
+      "message": "https://www.walmart.com/blocked?url=L0FHRU5UUy5tZA==&uuid=126491f1-f61e-11f1-9025-d5c2dea41131&vid=&g=b returned an HTML page, not an agent skill file"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
+    }
+  ],
+  "pages": [
+    {
+      "finalUrl": "https://www.walmart.com/",
+      "checks": [
+        {
+          "id": "http.status-200",
+          "status": "pass",
+          "message": "200"
+        },
+        {
+          "id": "http.redirect-chain",
+          "status": "pass",
+          "message": "0 hops"
+        },
+        {
+          "id": "http.content-type-html",
+          "status": "pass",
+          "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "http.no-noindex-noai",
+          "status": "pass",
+          "message": "no x-robots-tag"
+        },
+        {
+          "id": "html.canonical-link",
+          "status": "pass",
+          "message": "https://www.walmart.com/"
+        },
+        {
+          "id": "html.meta-description",
+          "status": "pass",
+          "message": "179 chars"
+        },
+        {
+          "id": "html.og-title",
+          "status": "pass"
+        },
+        {
+          "id": "html.og-description",
+          "status": "pass"
+        },
+        {
+          "id": "html.lang-attribute",
+          "status": "pass",
+          "message": "en-US"
+        },
+        {
+          "id": "html.json-ld",
+          "status": "pass",
+          "message": "2 block(s)"
+        },
+        {
+          "id": "html.json-ld.date-modified",
+          "status": "fail",
+          "message": "no dateModified anywhere in JSON-LD"
+        },
+        {
+          "id": "html.json-ld.breadcrumb",
+          "status": "fail",
+          "message": "no BreadcrumbList node"
+        },
+        {
+          "id": "html.headings",
+          "status": "fail",
+          "message": "only 1 headings"
+        },
+        {
+          "id": "html.text-ratio",
+          "status": "pass",
+          "message": "57.7%"
+        },
+        {
+          "id": "html.glossary-link",
+          "status": "fail",
+          "message": "no glossary/terminology link"
+        },
+        {
+          "id": "markdown.mirror-suffix",
+          "status": "pass",
+          "message": "https://www.walmart.com/blocked?url=L2luZGV4Lm1k&uuid=12b281a0-f61e-11f1-94b3-066b4988f10a&vid=&g=b"
+        },
+        {
+          "id": "markdown.alternate-link",
+          "status": "fail",
+          "message": "no <link rel=\"alternate\" type=\"text/markdown\">"
+        },
+        {
+          "id": "markdown.frontmatter",
+          "status": "fail",
+          "message": "missing: title, description, doc_version, last_updated"
+        },
+        {
+          "id": "markdown.canonical-header",
+          "status": "fail",
+          "message": "no Link header"
+        },
+        {
+          "id": "markdown.content-negotiation",
+          "status": "fail",
+          "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "markdown.sitemap-section",
+          "status": "fail",
+          "message": "no \"## Sitemap\" heading in mirror"
+        },
+        {
+          "id": "markdown.navigation-stripped",
+          "status": "pass"
+        },
+        {
+          "id": "markdown.size-reduction",
+          "status": "pass",
+          "message": "95.8% smaller (15195B vs 365980B)"
+        },
+        {
+          "id": "markdown.valid-markdown",
+          "status": "fail",
+          "message": "looks like HTML (HTML prologue at top of body)"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "146 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "passed": 16,
+        "failed": 10,
+        "warned": 0,
+        "errored": 0,
+        "na": 3,
+        "total": 29,
+        "applicable": 26,
+        "score": 62
+      }
+    }
+  ],
+  "summary": {
+    "passed": 20,
+    "failed": 17,
+    "warned": 0,
+    "errored": 0,
+    "na": 15,
+    "total": 52,
+    "applicable": 37,
+    "score": 54
+  }
+}

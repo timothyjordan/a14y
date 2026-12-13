@@ -2,11 +2,11 @@
   "url": "https://www.bbc.com/",
   "baseUrl": "https://www.bbc.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T07:21:21.919Z",
-  "finishedAt": "2026-10-01T07:21:23.891Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T07:22:10.171Z",
+  "finishedAt": "2026-12-12T07:22:12.492Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -40,7 +40,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "fail",
-      "message": "5/5 entries missing <lastmod>"
+      "message": "5 missing <lastmod> of 5 entries"
     },
     {
       "id": "sitemap-md.exists",
@@ -51,6 +51,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: Amazonbot, CCBot, ClaudeBot, anthropic-ai, cohere-ai, Bytespider, Applebot-Extended, GPTBot, ChatGPT-User, Google-Extended, OAI-SearchBot, PerplexityBot, Perplexity-User, Google-CloudVertexBot, Meta-ExternalAgent, Claude-SearchBot, DuckAssistBot"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -85,7 +100,7 @@
         {
           "id": "html.meta-description",
           "status": "pass",
-          "message": "126 chars"
+          "message": "125 chars"
         },
         {
           "id": "html.og-title",
@@ -118,12 +133,12 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "161 headings"
+          "message": "167 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "28.8%"
+          "message": "29.0%"
         },
         {
           "id": "html.glossary-link",
@@ -144,28 +159,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "2180 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 12,
+        "passed": 14,
         "failed": 6,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 67
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 70
       }
     }
   ],
   "summary": {
-    "passed": 16,
-    "failed": 11,
+    "passed": 19,
+    "failed": 13,
     "warned": 0,
     "errored": 0,
-    "na": 11,
-    "total": 38,
-    "applicable": 27,
+    "na": 20,
+    "total": 52,
+    "applicable": 32,
     "score": 59
   }
 }

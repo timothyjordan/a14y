@@ -39,9 +39,14 @@ missing. The URL list now comes from `listSiteRoutes()`.
   pages. `llms.txt` is an index agents read start to finish, so the per-site
   pages are left to the full-sitemap pointer the file already carries, and the
   file stays under roughly 200 lines.
-- Write `robots.txt` containing `User-agent: *`, `Allow: /`, and
-  `Sitemap: https://a14y.dev/sitemap.xml`, so every crawler including the AI
-  crawlers is allowed and can find the sitemap.
+- Write `robots.txt` containing explicit `Allow: /` groups for named AI
+  crawlers (`GPTBot`, `OAI-SearchBot`, `ClaudeBot`, `Claude-SearchBot`,
+  `PerplexityBot`, `Google-Extended`), `User-agent: *` with `Allow: /`,
+  `Content-Signal: search=yes, ai-input=yes, ai-train=yes`,
+  `Content-Usage: train-ai=y, ai-use=y, search=y`, and
+  `Sitemap: https://a14y.dev/sitemap.xml`, so every crawler including AI
+  crawlers is allowed, content preferences are declared, and the sitemap is
+  discoverable.
 - Escape XML metacharacters in any URL written into `sitemap.xml`, so the
   document stays well-formed regardless of slug content.
 
