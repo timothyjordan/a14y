@@ -30,6 +30,7 @@ describe('markdown-mirrors helpers', () => {
     // badge mirrors that used to be served as stubs.
     it.each([
       ['research', 'research/index.html'],
+      ['research/q4-2026-trends', 'research/q4-2026-trends/index.html'],
       ['research/scorecard-evals', 'research/scorecard-evals/index.html'],
       ['research/llms-txt-linking', 'research/llms-txt-linking/index.html'],
       ['research/per-feature-ablation', 'research/per-feature-ablation/index.html'],

@@ -3,6 +3,7 @@ import BaseLayout from '~/layouts/BaseLayout.astro';
 import { listCaseStudies, caseStudyUrl } from '~/lib/case-study-data';
 import { getBulkLeaderboard, getDefaultBulkVersion } from '~/lib/bulk-data';
 import {
+  Q4_2026_TRENDS_PUBLISHED,
   STATE_OF_AGENT_READABILITY_PUBLISHED,
   FEATURE_ABLATION_PUBLISHED,
   LLMS_TXT_LINKING_PUBLISHED,
@@ -25,6 +26,9 @@ const bulkWebUrl = `${base}/research/web/`;
 
 const ablationDate = formatPublishDate(FEATURE_ABLATION_PUBLISHED);
 const ablationUrl = `${base}/research/per-feature-ablation/`;
+
+const trendsDate = formatPublishDate(Q4_2026_TRENDS_PUBLISHED);
+const trendsUrl = `${base}/research/q4-2026-trends/`;
 
 const linkingDate = formatPublishDate(LLMS_TXT_LINKING_PUBLISHED);
 const linkingUrl = `${base}/research/llms-txt-linking/`;
@@ -50,6 +54,24 @@ const linkingUrl = `${base}/research/llms-txt-linking/`;
 
   <section class="section" aria-label="Case studies">
     <ul class="case-study-list" role="list">
+      <li class="case-study-card">
+        <div class="case-study-card-meta">
+          <span class="eyebrow-pin">v0.2.0 + v0.3.0</span>
+          <time datetime={Q4_2026_TRENDS_PUBLISHED}>{trendsDate}</time>
+        </div>
+        <h3 class="case-study-card-title">
+          <a href={trendsUrl}>Agent readability in Q4 2026: six months of trends and the v0.3.0 baseline</a>
+        </h3>
+        <p class="case-study-card-tldr">
+          Six months of curated leaderboard scans across 324 sites on v0.2.0 (June to December 2026) plus the first
+          v0.3.0 baseline across 322 sites. Sites scoring 70+ grew 88% (25 to 47), Markdown content negotiation grew
+          2.6x (11 to 29 strict all-pages, 65 at 50%+ coverage), news publishers kept HTTP 403 walls up, and v0.3.0
+          filtered out dozens of soft-200 HTML fallbacks posing as discovery files.
+        </p>
+        <p class="case-study-card-cta">
+          <a href={trendsUrl}>Read the trend study →</a> · <a href={`${base}/leaderboard/`}>Explore the leaderboard →</a>
+        </p>
+      </li>
       <li class="case-study-card">
         <div class="case-study-card-meta">
           <span class="eyebrow-pin">v0.2.0</span>
