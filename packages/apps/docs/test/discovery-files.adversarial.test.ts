@@ -395,4 +395,20 @@ describe('discoveryFilesIntegration', () => {
     const blanket = lines.filter((l) => /^Disallow:\s*\/\s*$/i.test(l));
     expect(blanket).toEqual([]);
   });
+
+  it('robots.txt declares Content-Signal, Content-Usage, and explicit AI crawler groups', () => {
+    const lines = robotsTxt.split('\n').map((l) => l.trim());
+    expect(lines).toContain('Content-Signal: search=yes, ai-input=yes, ai-train=yes');
+    expect(lines).toContain('Content-Usage: train-ai=y, ai-use=y, search=y');
+    for (const bot of [
+      'GPTBot',
+      'OAI-SearchBot',
+      'ClaudeBot',
+      'Claude-SearchBot',
+      'PerplexityBot',
+      'Google-Extended',
+    ]) {
+      expect(lines).toContain(`User-agent: ${bot}`);
+    }
+  });
 });
