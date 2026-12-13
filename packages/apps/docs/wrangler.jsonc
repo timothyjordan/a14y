@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "a14y",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-12-13",
+  "compatibility_flags": ["nodejs_compat"],
+  // Stage on workers.dev in PR 1 so GitHub Pages continues serving a14y.dev
+  // until workers.dev is verified at 100 / 100. PR 2 attaches custom domain
+  // routes for a14y.dev and www.a14y.dev and cuts over DNS and CI.
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/*",
+      "!/_astro/*",
+      "!/brand/*",
+      "!/leaderboard/*.png",
+      "!/favicon.ico"
+    ]
+  }
+}
