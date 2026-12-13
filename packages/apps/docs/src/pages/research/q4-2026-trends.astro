@@ -120,16 +120,16 @@ const V3_LEADERS = [
       <p class="study-summary-label">Summary</p>
       <p class="lead study-tldr">
         <strong>Developer and docs platforms accelerated Markdown serving in Q4, news publishers kept their 403 walls up, and v0.3.0 exposed dozens of soft-200 HTML fallbacks posing as discovery files.</strong><br /><br />
-        We tracked 323 to 325 curated sites across five monthly snapshots on frozen scorecard <code>v0.2.0</code>
-        (June, August, September, October, and December 2026) and scored 322 of them on our newly frozen
-        <code>v0.3.0</code> scorecard (52 checks, <code>per-check-mean-v1</code>). On <code>v0.2.0</code>, strict
+        We tracked 323 to 325 curated sites across five snapshots over six months on frozen scorecard
+        <code>v0.2.0</code> (June, August, September, October, and December 2026) and scored 322 of them on our newly
+        frozen <code>v0.3.0</code> scorecard (52 checks, <code>per-check-mean-v1</code>). On <code>v0.2.0</code>, strict
         all-pages Markdown content negotiation grew 2.6x in six months (11 to 29 sites, with 65 sites negotiating
         Markdown on at least half their crawled pages), and sites scoring 70 or above rose 88% (25 to 47). On
         <code>v0.3.0</code>, stricter validation cut false-positive <code>llms.txt</code> and <code>AGENTS.md</code>
         passes and set our first baseline for late-2026 bot-policy and <code>.well-known</code> capability checks.
       </p>
       <p class="study-back">
-        <a href={`${base}/research/`}>← All research</a> · <a href={leaderboardUrl}>Explore the live leaderboard →</a>
+        <a href={`${base}/research/`}>← All research</a> · <a href={leaderboardUrl}>Browse the published leaderboard (October snapshot) →</a>
       </p>
     </div>
   </section>
@@ -378,7 +378,7 @@ const V3_LEADERS = [
         <tbody>
           {CLEAN_GAINS.map((m) => (
             <tr>
-              <th scope="row"><a href={`${base}/leaderboard/${m.slug}/`}>{m.name}</a></th>
+              <th scope="row">{m.name}</th>
               <td class="behind"><code>{m.cat}</code></td>
               <td class="num">{m.oct}</td>
               <td class="num">{m.dec}</td>
@@ -407,7 +407,7 @@ const V3_LEADERS = [
         <tbody>
           {CLEAN_DROPS.map((m) => (
             <tr>
-              <th scope="row"><a href={`${base}/leaderboard/${m.slug}/`}>{m.name}</a></th>
+              <th scope="row">{m.name}</th>
               <td class="behind"><code>{m.cat}</code></td>
               <td class="num">{m.oct}</td>
               <td class="num">{m.dec}</td>
@@ -545,7 +545,7 @@ const V3_LEADERS = [
           {V3_LEADERS.map((s) => (
             <tr>
               <td class="num">{s.rank}</td>
-              <th scope="row"><a href={`${base}/leaderboard/${s.slug}/`}>{s.name}</a></th>
+              <th scope="row">{s.name}</th>
               <td class="behind"><code>{s.cat}</code></td>
               <td class="num strong-cell">{s.v3}</td>
               <td class="num">{s.v2}</td>
@@ -572,7 +572,7 @@ const V3_LEADERS = [
     </div>
     <dl class="kv-table">
       <div><dt>v0.2.0 series</dt><dd><code>leaderboard-2026-06-22T18-45-19-419Z.json</code> (325), <code>2026-08-04T23-05-22-749Z.json</code> (323), <code>2026-09-24T18-25-50-004Z.json</code> (323), <code>2026-10-06T22-19-34-836Z.json</code> (323), and <code>2026-12-13T17-30-36-794Z.json</code> (324, scans run 2026-12-12)</dd></div>
-      <div><dt>v0.3.0 baseline</dt><dd><code>leaderboard-2026-12-13T17-30-45-108Z.json</code> (322 sites; <code>best-buy</code> and <code>costco</code> had stale May 2026 <code>v0.2.0</code> artifacts and were skipped)</dd></div>
+      <div><dt>v0.3.0 baseline</dt><dd><code>leaderboard-2026-12-13T17-30-45-108Z.json</code> (322 sites; <code>best-buy</code> and <code>costco</code> had stale May 2026 <code>v0.2.0</code> artifacts and were skipped). Note: the interactive <a href={leaderboardUrl}>leaderboard</a> on this site still serves the October 2026 snapshot until the December data refresh is published separately.</dd></div>
       <div><dt>Delta guard</dt><dd>Omits <code>previousScore</code> when page overlap &lt; 50% with a 15+ point swing (<code>sample-churn</code>, 16 sites in Dec) or when a score returns within 3 points of two scans ago after a 10+ point detour (<code>oscillation</code>, 0 sites in Dec)</dd></div>
       <div><dt>Pacing fix</dt><dd>Commit <code>a6bca87</code> (2026-12-11) fixed synchronous <code>politeDelayMs</code> reservation, eliminating burst 403/429 responses on several enterprise and docs origins; those recoveries are reported separately from feature changes</dd></div>
       <div><dt>Reproduce locally</dt><dd>Run the same frozen scorecards against any site with the open-source CLI</dd></div>
