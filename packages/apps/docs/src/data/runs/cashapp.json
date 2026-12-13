@@ -2,11 +2,11 @@
   "url": "https://cash.app/",
   "baseUrl": "https://cash.app/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:23:15.521Z",
-  "finishedAt": "2026-10-01T10:23:17.561Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:22:10.240Z",
+  "finishedAt": "2026-12-12T12:22:12.959Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -40,7 +40,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "179 entries with lastmod"
+      "message": "179 entries with valid lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -51,6 +51,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -122,7 +137,7 @@
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "34.4%"
+          "message": "35.5%"
         },
         {
           "id": "html.glossary-link",
@@ -143,28 +158,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/plain;charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "663 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 13,
+        "passed": 15,
         "failed": 5,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 72
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 75
       }
     }
   ],
   "summary": {
-    "passed": 19,
-    "failed": 8,
+    "passed": 21,
+    "failed": 11,
     "warned": 0,
     "errored": 0,
-    "na": 11,
-    "total": 38,
-    "applicable": 27,
-    "score": 70
+    "na": 20,
+    "total": 52,
+    "applicable": 32,
+    "score": 66
   }
 }

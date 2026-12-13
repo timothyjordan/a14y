@@ -2,11 +2,11 @@
   "url": "https://www.newyorker.com/",
   "baseUrl": "https://www.newyorker.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:39:02.707Z",
-  "finishedAt": "2026-10-01T10:39:06.865Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:41:04.022Z",
+  "finishedAt": "2026-12-12T12:41:09.786Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -40,7 +40,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "20695 entries with lastmod"
+      "message": "20822 entries with valid lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -51,6 +51,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: Amazonbot, Applebot-Extended, Bytespider, CCBot, Claude-SearchBot, Claude-User, ClaudeBot, cohere-ai, cohere-training-data-crawler, DuckAssistBot, Google-CloudVertexBot, Google-Extended, Meta-ExternalAgent, Meta-ExternalFetcher, MistralAI-User, Perplexity-User, PerplexityBot"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -118,12 +133,12 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "67 headings"
+          "message": "99 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "62.8%"
+          "message": "65.0%"
         },
         {
           "id": "html.glossary-link",
@@ -144,28 +159,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "2413 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 12,
+        "passed": 14,
         "failed": 6,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 67
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 70
       }
     }
   ],
   "summary": {
-    "passed": 17,
-    "failed": 10,
+    "passed": 20,
+    "failed": 12,
     "warned": 0,
     "errored": 0,
-    "na": 11,
-    "total": 38,
-    "applicable": 27,
+    "na": 20,
+    "total": 52,
+    "applicable": 32,
     "score": 63
   }
 }

@@ -2,11 +2,11 @@
   "url": "https://www.wsj.com/",
   "baseUrl": "https://www.wsj.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T07:21:41.883Z",
-  "finishedAt": "2026-10-01T07:21:45.856Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T07:22:33.133Z",
+  "finishedAt": "2026-12-12T07:22:36.215Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -41,7 +41,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "224 entries with lastmod"
+      "message": "222 entries with valid lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -52,6 +52,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: Google-CloudVertexBot, ChatGPT-User, GPTBot, OAI-SearchBot"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -137,28 +152,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html;charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "fail",
+          "message": "only 8 words in initial HTML (looks like a JS-rendered shell)"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 5,
-        "failed": 11,
+        "passed": 6,
+        "failed": 12,
         "warned": 0,
         "errored": 0,
-        "na": 8,
-        "total": 24,
-        "applicable": 16,
-        "score": 31
+        "na": 11,
+        "total": 29,
+        "applicable": 18,
+        "score": 33
       }
     }
   ],
   "summary": {
-    "passed": 9,
-    "failed": 16,
+    "passed": 11,
+    "failed": 19,
     "warned": 0,
     "errored": 0,
-    "na": 13,
-    "total": 38,
-    "applicable": 25,
-    "score": 36
+    "na": 22,
+    "total": 52,
+    "applicable": 30,
+    "score": 37
   }
 }

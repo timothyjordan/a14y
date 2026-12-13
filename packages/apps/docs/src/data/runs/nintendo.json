@@ -2,11 +2,11 @@
   "url": "https://www.nintendo.com/",
   "baseUrl": "https://www.nintendo.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:39:32.455Z",
-  "finishedAt": "2026-10-01T10:39:35.203Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:41:42.380Z",
+  "finishedAt": "2026-12-12T12:41:46.243Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -34,13 +34,8 @@
     },
     {
       "id": "sitemap-xml.valid",
-      "status": "pass",
-      "message": "urlset"
-    },
-    {
-      "id": "sitemap-xml.has-lastmod",
       "status": "fail",
-      "message": "39/39 entries missing <lastmod>"
+      "message": "sitemap.xml did not parse as urlset/sitemapindex"
     },
     {
       "id": "sitemap-md.exists",
@@ -51,6 +46,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: Bytespider, CCBot, GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, Meta-ExternalAgent, cohere-ai, cohere-training-data-crawler"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -118,12 +128,12 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "115 headings"
+          "message": "119 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "57.9%"
+          "message": "57.1%"
         },
         {
           "id": "html.glossary-link",
@@ -144,28 +154,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "pass",
+          "message": "902 words in initial HTML"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 12,
+        "passed": 14,
         "failed": 6,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
-        "applicable": 18,
-        "score": 67
+        "na": 9,
+        "total": 29,
+        "applicable": 20,
+        "score": 70
       }
     }
   ],
   "summary": {
-    "passed": 16,
-    "failed": 11,
+    "passed": 18,
+    "failed": 13,
     "warned": 0,
     "errored": 0,
-    "na": 11,
-    "total": 38,
-    "applicable": 27,
-    "score": 59
+    "na": 21,
+    "total": 52,
+    "applicable": 31,
+    "score": 58
   }
 }

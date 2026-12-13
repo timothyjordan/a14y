@@ -5,8 +5,8 @@
   "scorecardVersion": "0.2.0",
   "scorecardReleasedAt": "2026-04-06",
   "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:26:20.588Z",
-  "finishedAt": "2026-10-01T10:26:23.147Z",
+  "startedAt": "2026-12-12T12:23:15.609Z",
+  "finishedAt": "2026-12-12T12:24:19.992Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -129,12 +129,12 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "22 headings"
+          "message": "26 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "50.6%"
+          "message": "47.8%"
         },
         {
           "id": "html.glossary-link",
@@ -193,5 +193,7 @@
     "total": 38,
     "applicable": 32,
     "score": 56
-  }
+  },
+  "previousPageOverlap": 1,
+  "previousRunFinishedAt": "2026-10-01T10:26:23.147Z"
 }

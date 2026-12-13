@@ -2,11 +2,11 @@
   "url": "https://www.allrecipes.com/",
   "baseUrl": "https://www.allrecipes.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T07:21:58.805Z",
-  "finishedAt": "2026-10-01T07:22:00.753Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T07:22:51.835Z",
+  "finishedAt": "2026-12-12T07:22:53.860Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -51,6 +51,21 @@
       "id": "agents-md.exists",
       "status": "fail",
       "message": "No agent skill file found"
+    },
+    {
+      "id": "bot-policy.content-signals",
+      "status": "fail",
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "pass",
+      "message": "Explicit rules for: ChatGPT-User, OAI-SearchBot, GPTBot, Google-Extended, anthropic-ai, CCBot, Claude-SearchBot, cohere-ai, Meta-ExternalAgent, PerplexityBot, Amazonbot, Applebot-Extended, Bytespider, Claude-User, ClaudeBot, cohere-training-data-crawler, DuckAssistBot, Google-CloudVertexBot, Meta-ExternalFetcher, MistralAI-User, Perplexity-User"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -115,7 +130,7 @@
         {
           "id": "html.text-ratio",
           "status": "fail",
-          "message": "0.5%"
+          "message": "0.4%"
         },
         {
           "id": "html.glossary-link",
@@ -136,28 +151,37 @@
           "id": "markdown.content-negotiation",
           "status": "fail",
           "message": "text/html; charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "fail",
+          "message": "only 0 words in initial HTML (looks like a JS-rendered shell)"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 4,
-        "failed": 12,
+        "passed": 5,
+        "failed": 13,
         "warned": 0,
         "errored": 0,
-        "na": 8,
-        "total": 24,
-        "applicable": 16,
-        "score": 25
+        "na": 11,
+        "total": 29,
+        "applicable": 18,
+        "score": 28
       }
     }
   ],
   "summary": {
-    "passed": 8,
-    "failed": 16,
+    "passed": 10,
+    "failed": 19,
     "warned": 1,
     "errored": 0,
-    "na": 13,
-    "total": 38,
-    "applicable": 25,
-    "score": 32
+    "na": 22,
+    "total": 52,
+    "applicable": 30,
+    "score": 33
   }
 }

@@ -5,13 +5,27 @@
   "scorecardVersion": "0.2.0",
   "scorecardReleasedAt": "2026-04-06",
   "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:26:49.198Z",
-  "finishedAt": "2026-10-01T10:26:50.757Z",
+  "startedAt": "2026-12-12T12:24:39.379Z",
+  "finishedAt": "2026-12-12T12:24:40.752Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
+      "status": "pass",
+      "message": "Found llms.txt at https://www.humana.com/llms.txt"
+    },
+    {
+      "id": "llms-txt.content-type",
+      "status": "pass",
+      "message": "text/plain; charset=utf-8"
+    },
+    {
+      "id": "llms-txt.non-empty",
+      "status": "pass"
+    },
+    {
+      "id": "llms-txt.md-extensions",
       "status": "fail",
-      "message": "No llms.txt or llms-full.txt found at /, /.well-known/, or /docs/"
+      "message": "1/2 links are not .md/.mdx"
     },
     {
       "id": "robots-txt.exists",
@@ -40,7 +54,7 @@
     {
       "id": "sitemap-xml.has-lastmod",
       "status": "pass",
-      "message": "873 entries with lastmod"
+      "message": "878 entries with lastmod"
     },
     {
       "id": "sitemap-md.exists",
@@ -118,12 +132,12 @@
         {
           "id": "html.headings",
           "status": "pass",
-          "message": "14 headings"
+          "message": "13 headings"
         },
         {
           "id": "html.text-ratio",
           "status": "pass",
-          "message": "64.6%"
+          "message": "65.5%"
         },
         {
           "id": "html.glossary-link",
@@ -159,13 +173,15 @@
     }
   ],
   "summary": {
-    "passed": 18,
+    "passed": 21,
     "failed": 9,
     "warned": 0,
     "errored": 0,
-    "na": 11,
+    "na": 8,
     "total": 38,
-    "applicable": 27,
-    "score": 67
-  }
+    "applicable": 30,
+    "score": 70
+  },
+  "previousPageOverlap": 1,
+  "previousRunFinishedAt": "2026-10-01T10:26:50.757Z"
 }

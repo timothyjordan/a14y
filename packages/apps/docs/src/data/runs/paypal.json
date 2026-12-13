@@ -2,11 +2,11 @@
   "url": "https://www.paypal.com/",
   "baseUrl": "https://www.paypal.com/",
   "mode": "page",
-  "scorecardVersion": "0.2.0",
-  "scorecardReleasedAt": "2026-04-06",
-  "scoringMethodology": "flat-pool-v1",
-  "startedAt": "2026-10-01T10:23:18.685Z",
-  "finishedAt": "2026-10-01T10:25:20.393Z",
+  "scorecardVersion": "0.3.0",
+  "scorecardReleasedAt": "2026-12-11",
+  "scoringMethodology": "per-check-mean-v1",
+  "startedAt": "2026-12-12T12:22:14.395Z",
+  "finishedAt": "2026-12-12T12:22:17.460Z",
   "siteChecks": [
     {
       "id": "llms-txt.exists",
@@ -25,7 +25,7 @@
     {
       "id": "llms-txt.md-extensions",
       "status": "fail",
-      "message": "151/151 links are not .md/.mdx"
+      "message": "160/165 links are not .md/.mdx"
     },
     {
       "id": "robots-txt.exists",
@@ -53,13 +53,23 @@
     },
     {
       "id": "agents-md.exists",
-      "status": "pass",
-      "message": "https://www.paypal.com/.cursor/rules"
+      "status": "fail",
+      "message": "https://www.paypal.com/.cursor/rules returned an HTML page, not an agent skill file"
     },
     {
-      "id": "agents-md.has-min-sections",
+      "id": "bot-policy.content-signals",
       "status": "fail",
-      "message": "Found only: (none)"
+      "message": "No Content-Signal or Content-Usage preference declared in robots.txt or HTTP headers"
+    },
+    {
+      "id": "bot-policy.granular-ai-bot-rules",
+      "status": "fail",
+      "message": "No explicit User-agent rules for named AI crawlers (only blanket or non-AI rules)"
+    },
+    {
+      "id": "well-known.agent-skills",
+      "status": "fail",
+      "message": "No /.well-known/agent-skills/index.json manifest or valid skill link found"
     }
   ],
   "pages": [
@@ -68,8 +78,8 @@
       "checks": [
         {
           "id": "http.status-200",
-          "status": "pass",
-          "message": "200"
+          "status": "fail",
+          "message": "Got 403"
         },
         {
           "id": "http.redirect-chain",
@@ -79,7 +89,7 @@
         {
           "id": "http.content-type-html",
           "status": "pass",
-          "message": "text/html; charset=utf-8"
+          "message": "text/html;charset=utf-8"
         },
         {
           "id": "http.no-noindex-noai",
@@ -88,51 +98,43 @@
         },
         {
           "id": "html.canonical-link",
-          "status": "pass",
-          "message": "https://www.paypal.com/us/home"
+          "status": "fail",
+          "message": "missing"
         },
         {
           "id": "html.meta-description",
-          "status": "pass",
-          "message": "117 chars"
+          "status": "fail",
+          "message": "missing"
         },
         {
           "id": "html.og-title",
-          "status": "pass"
+          "status": "fail",
+          "message": "missing"
         },
         {
           "id": "html.og-description",
-          "status": "pass"
+          "status": "fail",
+          "message": "missing"
         },
         {
           "id": "html.lang-attribute",
           "status": "pass",
-          "message": "en-US"
+          "message": "en"
         },
         {
           "id": "html.json-ld",
-          "status": "pass",
-          "message": "1 block(s)"
-        },
-        {
-          "id": "html.json-ld.date-modified",
-          "status": "pass",
-          "message": "2026-08-25"
-        },
-        {
-          "id": "html.json-ld.breadcrumb",
           "status": "fail",
-          "message": "no BreadcrumbList node"
+          "message": "no parseable JSON-LD found"
         },
         {
           "id": "html.headings",
-          "status": "pass",
-          "message": "41 headings"
+          "status": "fail",
+          "message": "only 0 headings"
         },
         {
           "id": "html.text-ratio",
-          "status": "pass",
-          "message": "27.9%"
+          "status": "fail",
+          "message": "8.8%"
         },
         {
           "id": "html.glossary-link",
@@ -152,29 +154,38 @@
         {
           "id": "markdown.content-negotiation",
           "status": "fail",
-          "message": "text/html; charset=utf-8"
+          "message": "text/html;charset=utf-8"
+        },
+        {
+          "id": "html.ssr-content",
+          "status": "fail",
+          "message": "only 8 words in initial HTML (looks like a JS-rendered shell)"
+        },
+        {
+          "id": "http.no-interstitial",
+          "status": "pass"
         }
       ],
       "summary": {
-        "passed": 13,
-        "failed": 5,
+        "passed": 5,
+        "failed": 13,
         "warned": 0,
         "errored": 0,
-        "na": 6,
-        "total": 24,
+        "na": 11,
+        "total": 29,
         "applicable": 18,
-        "score": 72
+        "score": 28
       }
     }
   ],
   "summary": {
-    "passed": 20,
-    "failed": 9,
+    "passed": 11,
+    "failed": 20,
     "warned": 0,
     "errored": 0,
-    "na": 9,
-    "total": 38,
-    "applicable": 29,
-    "score": 69
+    "na": 21,
+    "total": 52,
+    "applicable": 31,
+    "score": 35
   }
 }
