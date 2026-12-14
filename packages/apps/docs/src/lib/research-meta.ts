@@ -30,7 +30,8 @@ export const Q4_2026_TRENDS_PUBLISHED = '2026-12-13';
  * every research route has a real title so new articles get one.
  */
 export const RESEARCH_ARTICLE_TITLES: Record<string, string> = {
-  'q4-2026-trends': 'The web spent 2026 arguing about llms.txt. Meanwhile, the top sites quietly split in two.',
+  'q4-2026-trends':
+    'The web spent 2026 arguing about llms.txt. Meanwhile, 65 top sites shipped live Markdown (and 127 discovery files turned out to be fake).',
   'state-of-agent-readability': 'The State of Agent Readability on the Web',
   web: 'How agent-ready is the web?',
   'per-feature-ablation': 'Which agent-readiness features actually pay off',
