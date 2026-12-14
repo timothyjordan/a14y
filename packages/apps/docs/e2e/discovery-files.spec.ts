@@ -247,7 +247,7 @@ test.describe('Q4 2026 trend study page', () => {
     await page.goto('/research/q4-2026-trends/');
     await expect(
       page.getByRole('heading', {
-        name: 'The web spent 2026 arguing about llms.txt. Meanwhile, the top sites quietly split in two.',
+        name: 'The web spent 2026 arguing about llms.txt. Meanwhile, 65 top sites shipped live Markdown (and 127 discovery files turned out to be fake).',
         level: 1,
       }),
     ).toBeVisible();
