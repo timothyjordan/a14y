@@ -9,5 +9,11 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["src/worker.ts", "src/lib/worker-handler.ts", "test/worker.test.ts", "worker-configuration.d.ts"]
+  "include": [
+    "src/worker.ts",
+    "src/lib/worker-handler.ts",
+    "src/generated/worker-redirects.ts",
+    "test/worker.test.ts",
+    "worker-configuration.d.ts"
+  ]
 }

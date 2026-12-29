@@ -1,5 +1,14 @@
 export const CONTENT_USAGE_VALUE = 'train-ai=y, ai-use=y, search=y';
 
+export interface WorkerRedirectConfig {
+  permanentRedirects: Record<string, string>;
+  draftScorecardVersion?: string;
+}
+
+const DEFAULT_REDIRECT_CONFIG: WorkerRedirectConfig = {
+  permanentRedirects: {},
+};
+
 const PRODUCTION_ORIGIN = 'https://a14y.dev';
 const PRODUCTION_HOST = 'a14y.dev';
 const WWW_HOST = 'www.a14y.dev';
@@ -156,6 +165,55 @@ export function safePathname(rawUrl: string): string {
   }
 }
 
+/**
+ * Resolve temporary 302 targets for `/scorecards/draft` alias URLs (HTML and
+ * `.md` forms) to the active concrete draft scorecard version in one hop.
+ */
+export function resolveDraftAliasRedirect(
+  pathname: string,
+  draftScorecardVersion: string | undefined,
+): string | null {
+  if (!draftScorecardVersion) return null;
+
+  if (pathname === '/scorecards/draft.md') {
+    return `/scorecards/${draftScorecardVersion}.md`;
+  }
+  if (pathname.startsWith('/scorecards/draft/') && pathname.endsWith('.md')) {
+    const rest = pathname.slice('/scorecards/draft'.length);
+    return `/scorecards/${draftScorecardVersion}${rest}`;
+  }
+
+  if (pathname === '/scorecards/draft' || pathname === '/scorecards/draft/') {
+    return `/scorecards/${draftScorecardVersion}/`;
+  }
+  if (pathname.startsWith('/scorecards/draft/')) {
+    const cleanTail = pathname.slice('/scorecards/draft/'.length).replace(/\/+$/, '');
+    if (!cleanTail) {
+      return `/scorecards/${draftScorecardVersion}/`;
+    }
+    return `/scorecards/${draftScorecardVersion}/${cleanTail}/`;
+  }
+
+  return null;
+}
+
+/**
+ * Resolve permanent 301 targets from a trailing-slashed redirect map, matching
+ * incoming paths both with and without trailing slashes in a single hop.
+ */
+export function resolvePermanentRedirect(
+  pathname: string,
+  permanentRedirects: Record<string, string>,
+): string | null {
+  const normalized =
+    pathname === '/' ? '/' : `${pathname.replace(/\/+$/, '')}/`;
+  if (!Object.prototype.hasOwnProperty.call(permanentRedirects, normalized)) {
+    return null;
+  }
+  const target = permanentRedirects[normalized];
+  return typeof target === 'string' ? target : null;
+}
+
 async function resolveCanonicalPath(
   mirrorPathname: string,
   url: URL,
@@ -215,7 +273,11 @@ async function buildMarkdownResponse(
   });
 }
 
-export async function handleWorkerRequest(request: Request, env: Env): Promise<Response> {
+export async function handleWorkerRequest(
+  request: Request,
+  env: Env,
+  config: WorkerRedirectConfig = DEFAULT_REDIRECT_CONFIG,
+): Promise<Response> {
   const url = new URL(request.url);
 
   if (url.hostname === WWW_HOST) {
@@ -226,6 +288,17 @@ export async function handleWorkerRequest(request: Request, env: Env): Promise<R
   const isGetOrHead = request.method === 'GET' || request.method === 'HEAD';
   if (!isGetOrHead) {
     return env.ASSETS.fetch(request);
+  }
+
+  const draftRedirectTarget = resolveDraftAliasRedirect(
+    url.pathname,
+    config.draftScorecardVersion,
+  );
+  if (draftRedirectTarget) {
+    return Response.redirect(
+      `${canonicalOriginFor(url)}${draftRedirectTarget}${url.search}`,
+      302,
+    );
   }
 
   if (url.pathname.endsWith('.md')) {
@@ -241,6 +314,17 @@ export async function handleWorkerRequest(request: Request, env: Env): Promise<R
       });
     }
     return assetResponse;
+  }
+
+  const permanentRedirectTarget = resolvePermanentRedirect(
+    url.pathname,
+    config.permanentRedirects,
+  );
+  if (permanentRedirectTarget) {
+    return Response.redirect(
+      `${canonicalOriginFor(url)}${permanentRedirectTarget}${url.search}`,
+      301,
+    );
   }
 
   if (prefersMarkdown(request.headers.get('accept'))) {
