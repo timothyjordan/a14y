@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
 import {
   createLastmodResolver,
@@ -262,12 +262,25 @@ describe('real repository routes via default getPageLastmod / resolveRouteLastmo
     }
   });
 
-  it('reflects historical dates rather than today for unchanged static pages and case studies', () => {
-    const today = new Date().toISOString().slice(0, 10);
-    expect(getPageLastmod('/glossary/')).not.toBe(today);
-    expect(getPageLastmod('/badge/')).not.toBe(today);
-    expect(getPageLastmod('/research/scorecard-evals/')).not.toBe(today);
-    expect(getPageLastmod('/chrome-extension/')).not.toBe(today);
+  it('ignores wall-clock time for static pages and case studies', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2099-01-01T00:00:00Z'));
+      const resolver = createLastmodResolver();
+      for (const route of [
+        '/glossary/',
+        '/badge/',
+        '/research/scorecard-evals/',
+        '/chrome-extension/',
+      ]) {
+        const resolved = resolver.getPageLastmod(route);
+        expect(resolved, `${route} should be YYYY-MM-DD`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(isRealCalendarDate(resolved), `${route} should be a real date`).toBe(true);
+        expect(resolved, `${route} must not fall back to wall-clock date`).not.toBe('2099-01-01');
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('resolves deterministic skill lastmod dates from git history', () => {

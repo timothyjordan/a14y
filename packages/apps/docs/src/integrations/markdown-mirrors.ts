@@ -12,7 +12,10 @@ import {
   getLatestScorecardVersion,
   isDraftScorecardVersion,
 } from '../lib/scorecard-data';
-import { applyPageSubstitutions } from '../lib/page-substitutions';
+import {
+  applyPageSubstitutions,
+  getPageSubstitutions,
+} from '../lib/page-substitutions';
 import {
   renderPageMarkdown,
   extractMetadataFromHtml,
@@ -198,8 +201,9 @@ export function markdownMirrorsIntegration(): AstroIntegration {
               intro.frontmatter.description ??
                 'a14y · agent readability for the web · Privacy',
             );
-            const introBody = applyPageSubstitutions(intro.body).replace(/\n+$/, '');
-            const tailBody = applyPageSubstitutions(tail.body).replace(/\n+$/, '');
+            const privacySubs = getPageSubstitutions('/privacy/');
+            const introBody = applyPageSubstitutions(intro.body, privacySubs).replace(/\n+$/, '');
+            const tailBody = applyPageSubstitutions(tail.body, privacySubs).replace(/\n+$/, '');
             body = `${introBody}\n\n${tailBody}`;
           } else if (pagesSlug === 'scorecards') {
             // The /scorecards/ page is split across two markdown
@@ -222,8 +226,9 @@ export function markdownMirrorsIntegration(): AstroIntegration {
               intro.frontmatter.description ??
                 'a14y · agent readability for the web · Scorecards',
             );
-            const introBody = applyPageSubstitutions(intro.body).replace(/\n+$/, '');
-            const tailBody = applyPageSubstitutions(tail.body).replace(/\n+$/, '');
+            const scorecardsSubs = getPageSubstitutions('/scorecards/');
+            const introBody = applyPageSubstitutions(intro.body, scorecardsSubs).replace(/\n+$/, '');
+            const tailBody = applyPageSubstitutions(tail.body, scorecardsSubs).replace(/\n+$/, '');
             body = `${introBody}\n\n${renderShippedVersionsList()}\n\n${tailBody}`;
           } else if (pagesSlug === 'scorecards-version') {
             // The /scorecards/<version>/ page is fully dynamic — its
@@ -305,7 +310,8 @@ export function markdownMirrorsIntegration(): AstroIntegration {
               parsed.frontmatter.description ??
                 `a14y · agent readability for the web · ${title}`,
             );
-            body = applyPageSubstitutions(parsed.body);
+            const pageRoute = cleanPath === '' ? '/' : `/${cleanPath}/`;
+            body = applyPageSubstitutions(parsed.body, getPageSubstitutions(pageRoute));
           } else {
             // Fallback for any page added without a matching `pages`
             // collection entry: emit the legacy stub so the mirror

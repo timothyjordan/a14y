@@ -15,7 +15,23 @@ import { getPageLastmod } from './page-lastmod';
 
 export type PageSubstitutions = Record<string, string>;
 
-export function getPageSubstitutions(): PageSubstitutions {
+export function routePathForPagesContentFile(
+  filePath: string | undefined,
+): string | undefined {
+  if (!filePath) return undefined;
+  const normalized = filePath.replace(/\\/g, '/');
+  const match = /(?:^|\/)content\/pages\/([^/]+)\.md$/i.exec(normalized);
+  if (!match) return undefined;
+  const stem = match[1]!;
+  if (stem.startsWith('privacy-')) return '/privacy/';
+  if (stem.startsWith('scorecards-')) return '/scorecards/';
+  if (stem.startsWith('press-')) return '/press/';
+  return `/${stem}/`;
+}
+
+export function getPageSubstitutions(
+  routePath: string = '/privacy/',
+): PageSubstitutions {
   const version = getLatestScorecardVersion();
   const scorecard = getScorecardByVersion(version);
   return {
@@ -26,7 +42,7 @@ export function getPageSubstitutions(): PageSubstitutions {
     ),
     SITE_CHECK_COUNT: String(scorecard.siteChecks.length),
     PAGE_CHECK_COUNT: String(scorecard.pageChecks.length),
-    LAST_UPDATED: getPageLastmod('/privacy/'),
+    LAST_UPDATED: getPageLastmod(routePath),
   };
 }
 
