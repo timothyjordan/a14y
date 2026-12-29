@@ -179,15 +179,24 @@ export function resolveDraftAliasRedirect(
     return `/scorecards/${draftScorecardVersion}.md`;
   }
   if (pathname.startsWith('/scorecards/draft/') && pathname.endsWith('.md')) {
-    const rest = pathname.slice('/scorecards/draft'.length);
-    return `/scorecards/${draftScorecardVersion}${rest}`;
+    const collapsed = pathname
+      .slice('/scorecards/draft/'.length)
+      .replace(/\/+/g, '/')
+      .replace(/^\/+/, '');
+    if (!collapsed || collapsed === '.md' || collapsed.endsWith('/.md')) {
+      return null;
+    }
+    return `/scorecards/${draftScorecardVersion}/${collapsed}`;
   }
 
   if (pathname === '/scorecards/draft' || pathname === '/scorecards/draft/') {
     return `/scorecards/${draftScorecardVersion}/`;
   }
   if (pathname.startsWith('/scorecards/draft/')) {
-    const cleanTail = pathname.slice('/scorecards/draft/'.length).replace(/\/+$/, '');
+    const cleanTail = pathname
+      .slice('/scorecards/draft/'.length)
+      .replace(/\/+/g, '/')
+      .replace(/^\/+|\/+$/g, '');
     if (!cleanTail) {
       return `/scorecards/${draftScorecardVersion}/`;
     }
@@ -211,7 +220,10 @@ export function resolvePermanentRedirect(
     return null;
   }
   const target = permanentRedirects[normalized];
-  return typeof target === 'string' ? target : null;
+  if (typeof target !== 'string' || !target.startsWith('/') || target.startsWith('//')) {
+    return null;
+  }
+  return target;
 }
 
 async function resolveCanonicalPath(
@@ -281,7 +293,11 @@ export async function handleWorkerRequest(
   const url = new URL(request.url);
 
   if (url.hostname === WWW_HOST) {
-    const target = new URL(`${url.pathname}${url.search}`, PRODUCTION_ORIGIN);
+    const target = new URL(url.toString());
+    target.protocol = 'https:';
+    target.hostname = PRODUCTION_HOST;
+    target.port = '';
+    target.pathname = `/${target.pathname.replace(/^\/+/, '')}`;
     return Response.redirect(target.toString(), 301);
   }
 

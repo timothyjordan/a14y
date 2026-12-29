@@ -845,4 +845,107 @@ describe('worker.fetch', () => {
 
     expect(calls).toEqual(['POST /research/turso/', 'POST /scorecards/draft/']);
   });
+
+  it('prevents open redirects on www.a14y.dev with protocol-relative or multi-slash paths', async () => {
+    const { env, calls } = makeEnv({});
+
+    const doubleSlash = await worker.fetch(
+      new Request('https://www.a14y.dev//evil.com/?q=1'),
+      env,
+    );
+    expect(doubleSlash.status).toBe(301);
+    expect(doubleSlash.headers.get('location')).toBe('https://a14y.dev/evil.com/?q=1');
+
+    const tripleSlash = await worker.fetch(
+      new Request('https://www.a14y.dev///evil.com'),
+      env,
+    );
+    expect(tripleSlash.status).toBe(301);
+    expect(tripleSlash.headers.get('location')).toBe('https://a14y.dev/evil.com');
+
+    const backslash = await worker.fetch(
+      new Request('https://www.a14y.dev/\\evil.com/path'),
+      env,
+    );
+    expect(backslash.status).toBe(301);
+    expect(backslash.headers.get('location')).toBe('https://a14y.dev/evil.com/path');
+
+    expect(calls).toEqual([]);
+  });
+
+  it('normalizes repeated slashes and rejects malformed .md stems on /scorecards/draft/* redirects', async () => {
+    const { env } = makeEnv({});
+
+    const multiHtml = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft//changes'),
+      env,
+    );
+    expect(multiHtml.status).toBe(302);
+    expect(multiHtml.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/changes/`,
+    );
+
+    const multiEvil = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft//evil.com'),
+      env,
+    );
+    expect(multiEvil.status).toBe(302);
+    expect(multiEvil.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/evil.com/`,
+    );
+
+    const multiMd = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft//changes.md'),
+      env,
+    );
+    expect(multiMd.status).toBe(302);
+    expect(multiMd.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/changes.md`,
+    );
+
+    const emptyStemMd = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/.md'),
+      env,
+    );
+    expect(emptyStemMd.status).toBe(404);
+
+    const nestedEmptyStemMd = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/checks/.md'),
+      env,
+    );
+    expect(nestedEmptyStemMd.status).toBe(404);
+  });
+
+  it('ignores non-relative or protocol-relative permanent redirect targets as defense in depth', async () => {
+    const { env } = makeEnv({});
+    const config = {
+      permanentRedirects: {
+        '/bad-proto/': '//evil.com/',
+        '/bad-abs/': 'https://evil.com/',
+        '/good/': '/safe/',
+      },
+    };
+
+    const badProto = await handleWorkerRequest(
+      new Request('https://a14y.dev/bad-proto/'),
+      env,
+      config,
+    );
+    expect(badProto.status).toBe(404);
+
+    const badAbs = await handleWorkerRequest(
+      new Request('https://a14y.dev/bad-abs/'),
+      env,
+      config,
+    );
+    expect(badAbs.status).toBe(404);
+
+    const good = await handleWorkerRequest(
+      new Request('https://a14y.dev/good/'),
+      env,
+      config,
+    );
+    expect(good.status).toBe(301);
+    expect(good.headers.get('location')).toBe('https://a14y.dev/safe/');
+  });
 });

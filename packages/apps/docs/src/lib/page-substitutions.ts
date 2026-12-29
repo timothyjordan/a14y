@@ -11,6 +11,7 @@ import {
   getLatestScorecardVersion,
   getScorecardByVersion,
 } from './scorecard-data';
+import { getPageLastmod } from './page-lastmod';
 
 export type PageSubstitutions = Record<string, string>;
 
@@ -25,7 +26,7 @@ export function getPageSubstitutions(): PageSubstitutions {
     ),
     SITE_CHECK_COUNT: String(scorecard.siteChecks.length),
     PAGE_CHECK_COUNT: String(scorecard.pageChecks.length),
-    LAST_UPDATED: new Date().toISOString().slice(0, 10),
+    LAST_UPDATED: getPageLastmod('/privacy/'),
   };
 }
 

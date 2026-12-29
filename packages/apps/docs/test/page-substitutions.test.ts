@@ -3,6 +3,7 @@ import {
   applyPageSubstitutions,
   getPageSubstitutions,
 } from '../src/lib/page-substitutions';
+import { getPageLastmod } from '../src/lib/page-lastmod';
 
 describe('page substitutions', () => {
   it('exposes every documented token from the live scorecard', () => {
@@ -16,6 +17,7 @@ describe('page substitutions', () => {
       Number(subs.SITE_CHECK_COUNT) + Number(subs.PAGE_CHECK_COUNT),
     ).toBe(Number(subs.TOTAL_CHECKS));
     expect(subs.LAST_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(subs.LAST_UPDATED).toBe(getPageLastmod('/privacy/'));
   });
 
   it('substitutes every {{TOKEN}} occurrence with its mapped value', () => {
