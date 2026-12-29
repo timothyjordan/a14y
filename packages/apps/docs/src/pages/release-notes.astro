@@ -1,14 +1,14 @@
 ---
 import { getEntry } from 'astro:content';
 import BaseLayout from '~/layouts/BaseLayout.astro';
+import { getPageLastmod } from '~/lib/page-lastmod';
 
 const entry = await getEntry('pages', 'release-notes');
 if (!entry) throw new Error('Missing pages/release-notes content entry');
 const { Content } = await entry.render();
 
-// Build-time stamp so the eyebrow always reflects the freshest deploy
-// without requiring a manual touch on every release.
-const lastUpdated = new Date().toISOString().slice(0, 10);
+// Derived from the latest content or page modification date rather than deploy day.
+const lastUpdated = getPageLastmod('/release-notes/');
 ---
 
 <BaseLayout

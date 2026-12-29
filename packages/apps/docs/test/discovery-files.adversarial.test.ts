@@ -206,6 +206,11 @@ describe('discoveryFilesIntegration', () => {
     const urlCount = (sitemapXml.match(/<url>/g) ?? []).length;
     expect(lastmodCount).toBe(urlCount);
     expect(urlCount).toBe(routes.length);
+
+    // Per-page modification dates must vary across historical pages rather than
+    // stamping every URL with a single build-day date.
+    const distinctLastmods = new Set(urls.map((u) => String(u.lastmod)));
+    expect(distinctLastmods.size).toBeGreaterThan(1);
   });
 
   it('sitemap.xml announces well over 400 URLs, not the 95 it replaced', () => {

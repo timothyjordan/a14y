@@ -395,6 +395,11 @@ describe('P3: sitemap.xml well-formedness (universal over every <url> entry)', (
     }
   });
 
+  it('emits per-page <lastmod> dates across multiple distinct historical dates, not a single blanket date', () => {
+    const distinctLastmods = new Set(urlEntries.flatMap((entry) => entry.lastmods));
+    expect(distinctLastmods.size).toBeGreaterThan(1);
+  });
+
   it('every <loc> is a syntactically valid absolute URL on the https://a14y.dev origin', () => {
     for (const entry of urlEntries) {
       expect(

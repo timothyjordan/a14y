@@ -7,6 +7,7 @@ import { getAllSkills, getSkillBody } from '../lib/skills-data';
 import { listCaseStudies, caseStudyUrl } from '../lib/case-study-data';
 import { listSiteRoutes } from '../lib/site-routes';
 import { RESEARCH_ARTICLE_TITLES } from '../lib/research-meta';
+import { getPageLastmod, getSkillLastmod, maxIsoDate } from '../lib/page-lastmod';
 
 /**
  * Astro integration that emits the site-level discovery files the
@@ -40,7 +41,6 @@ export function discoveryFilesIntegration(): AstroIntegration {
         const publicDir = fileURLToPath(config.publicDir);
         const origin = 'https://a14y.dev';
         const sitemapXmlUrl = `${origin}/sitemap.xml`;
-        const lastmodIso = new Date().toISOString().slice(0, 10);
         const scorecards = listAllScorecards();
 
         // Every route the site builds, derived from src/pages/ rather
@@ -49,7 +49,7 @@ export function discoveryFilesIntegration(): AstroIntegration {
 
         const xmlEntries = allPaths.map(
           (p) =>
-            `  <url>\n    <loc>${escapeXml(`${origin}${p}`)}</loc>\n    <lastmod>${lastmodIso}</lastmod>\n  </url>`,
+            `  <url>\n    <loc>${escapeXml(`${origin}${p}`)}</loc>\n    <lastmod>${getPageLastmod(p)}</lastmod>\n  </url>`,
         );
         const xml =
           `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -206,9 +206,12 @@ export function discoveryFilesIntegration(): AstroIntegration {
         if (skills.length > 0) {
           await fs.mkdir(skillsDir, { recursive: true });
           const indexUrl = `${origin}/.well-known/agent-skills/index.json`;
+          const skillsUpdated =
+            maxIsoDate(skills.map((skill) => getSkillLastmod(skill.filePath))) ??
+            getSkillLastmod(skills[0]!.filePath);
           const index = {
             version: '1.0',
-            updated: lastmodIso,
+            updated: skillsUpdated,
             skills: skills.map((skill) => ({
               name: skill.name,
               description: skill.description,
