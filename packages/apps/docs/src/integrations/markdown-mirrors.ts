@@ -18,6 +18,7 @@ import {
   extractMetadataFromHtml,
 } from '../lib/html-to-markdown';
 import { listRetiredDraftRedirects } from '../lib/site-routes';
+import { getPageLastmod } from '../lib/page-lastmod';
 
 /**
  * Pages whose canonical source is the `.astro` file (too much
@@ -112,7 +113,6 @@ export function markdownMirrorsIntegration(): AstroIntegration {
         const checksContentDir = path.join(docsRoot, 'src/content/checks');
         const pagesContentDir = path.join(docsRoot, 'src/content/pages');
 
-        const lastUpdated = new Date().toISOString();
         const sitemapHref = '/sitemap.md';
 
         const docVersion = getLatestScorecardVersion();
@@ -327,11 +327,12 @@ export function markdownMirrorsIntegration(): AstroIntegration {
             body = `# ${title}\n\nThis is the markdown mirror of [${canonicalPath}](${canonicalPath}). Open the canonical page for the full rendered version with navigation, code blocks, and the version selector.\n`;
           }
 
+          const canonicalPath = cleanPath === '' ? '/' : `/${cleanPath}/`;
           const frontmatter = formatFrontmatter({
             title,
             description,
             doc_version: docVersion,
-            last_updated: lastUpdated,
+            last_updated: getPageLastmod(canonicalPath),
           });
 
           const sitemapFooter = `\n## Sitemap\n\nFull docs site index: [${sitemapHref}](${sitemapHref}).\n`;
@@ -357,7 +358,7 @@ export function markdownMirrorsIntegration(): AstroIntegration {
             title: `Moved to ${toPath}`,
             description: `Retired draft scorecard mirror moved to ${targetMd}.`,
             doc_version: docVersion,
-            last_updated: lastUpdated,
+            last_updated: getPageLastmod(toPath),
           });
           const body =
             `# Moved to ${toPath}\n\n` +

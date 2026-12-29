@@ -19,6 +19,7 @@ import {
   getDraftScorecardVersion,
   getLatestScorecardVersion,
 } from '../src/lib/scorecard-data';
+import { getPageLastmod } from '../src/lib/page-lastmod';
 
 describe('markdown-mirrors helpers', () => {
   describe('HTML_DERIVED_PAGES', () => {
@@ -164,9 +165,44 @@ describe('markdown-mirrors helpers', () => {
         const md = await fs.readFile(nodePath.join(tmpDist, 'research/web.md'), 'utf8');
         expect(md).toContain(`doc_version: ${latest}`);
         expect(md).not.toContain('doc_version: 0.1.0');
+        expect(md).toContain(`last_updated: ${getPageLastmod('/research/web/')}`);
         expect(md).toContain('# How agent-ready is the web?');
       } finally {
         delete SCORECARDS['0.1.0'];
+        await fs.rm(tmpDist, { recursive: true, force: true });
+      }
+    });
+
+    it('emits deterministic per-page last_updated dates for pages and retired draft stubs', async () => {
+      const tmpDist = await fs.mkdtemp(nodePath.join(os.tmpdir(), 'a14y-mirror-lastmod-'));
+      try {
+        const integration = markdownMirrorsIntegration();
+        const doneHook = integration.hooks['astro:build:done'];
+        expect(doneHook).toBeDefined();
+        await doneHook!({
+          dir: pathToFileURL(tmpDist),
+          pages: [
+            { pathname: 'glossary/' },
+            { pathname: 'scorecards/0.2.0/' },
+          ],
+        } as unknown as Parameters<NonNullable<typeof doneHook>>[0]);
+
+        const glossaryMd = await fs.readFile(nodePath.join(tmpDist, 'glossary.md'), 'utf8');
+        const sc02Md = await fs.readFile(nodePath.join(tmpDist, 'scorecards/0.2.0.md'), 'utf8');
+        const retiredDraftMd = await fs.readFile(
+          nodePath.join(tmpDist, 'scorecards/0.3.0-draft.md'),
+          'utf8',
+        );
+
+        const expectedGlossary = getPageLastmod('/glossary/');
+        const expected02 = getPageLastmod('/scorecards/0.2.0/');
+        const expected03 = getPageLastmod('/scorecards/0.3.0/');
+
+        expect(glossaryMd).toContain(`last_updated: ${expectedGlossary}`);
+        expect(sc02Md).toContain(`last_updated: ${expected02}`);
+        expect(retiredDraftMd).toContain(`last_updated: ${expected03}`);
+        expect(new Set([expectedGlossary, expected02, expected03]).size).toBeGreaterThanOrEqual(2);
+      } finally {
         await fs.rm(tmpDist, { recursive: true, force: true });
       }
     });
