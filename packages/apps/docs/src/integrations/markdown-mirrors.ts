@@ -554,7 +554,7 @@ export function renderShippedVersionsList(): string {
     lines.push('');
     const checkCount = Object.keys(draft.checks).length;
     lines.push(
-      `- [v${draft.version} (draft)](/scorecards/draft/) — ${draft.description}`,
+      `- [v${draft.version} (draft)](/scorecards/${draft.version}/) — ${draft.description}`,
     );
     lines.push(`  unreleased · ${checkCount} checks pinned`);
   }
@@ -700,18 +700,19 @@ export function renderFrozenChangesPage(version: string): string {
   const publishedVersions = listPublishedScorecards().map((c) => c.version);
   const idx = publishedVersions.indexOf(version);
   const predecessorVersion = idx > 0 ? publishedVersions[idx - 1] : null;
+  const draftVersion = getDraftScorecardVersion();
 
   if (predecessorVersion === null) {
     return [
       `Scorecard [v${version}](/scorecards/${version}/) is the first scorecard release and therefore doesn't have a changelist.`,
       '',
-      'See the [draft scorecard\'s changes page](/scorecards/draft/changes/) for what\'s in flight for the next release.',
+      `See the [draft scorecard's changes page](/scorecards/${draftVersion}/changes/) for what's in flight for the next release.`,
     ].join('\n');
   }
   return [
     `Scorecard [v${version}](/scorecards/${version}/) shipped as the successor to [v${predecessorVersion}](/scorecards/${predecessorVersion}/); see [release notes](/release-notes/) for the prose summary of what changed at cut time.`,
     '',
-    'The [draft scorecard\'s changes page](/scorecards/draft/changes/) tracks the next release\'s in-flight diff.',
+    `The [draft scorecard's changes page](/scorecards/${draftVersion}/changes/) tracks the next release's in-flight diff.`,
   ].join('\n');
 }
 

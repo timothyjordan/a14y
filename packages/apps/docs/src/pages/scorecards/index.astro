@@ -65,7 +65,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </p>
       <ul class="check-list">
         <li>
-          <a class="check-card" href={`${base}/scorecards/draft/`}>
+          <a class="check-card" href={`${base}/scorecards/${draft.version}/`}>
             <span class="name">v{draft.version} (draft)</span>
             <span class="desc">{draft.description}</span>
             <span class="id">

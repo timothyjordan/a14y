@@ -192,14 +192,13 @@ describe('markdown-mirrors helpers', () => {
   });
 
   describe('renderShippedVersionsList draft section', () => {
-    it('emits a "## Draft" section with a link to /scorecards/draft/', () => {
+    it('emits a "## Draft" section with a link to the concrete draft scorecard version', () => {
       const out = renderShippedVersionsList();
-      // Driven by whether a draft is currently registered. The draft
-      // exists today (0.3.0-draft); if a future cut leaves no draft,
-      // this assertion needs revisiting alongside that change.
+      const draftVersion = getDraftScorecardVersion();
       expect(out).toMatch(/^## Draft/m);
       expect(out).toContain('(draft)');
-      expect(out).toContain('/scorecards/draft/');
+      expect(out).toContain(`/scorecards/${draftVersion}/`);
+      expect(out).not.toContain('/scorecards/draft/');
     });
   });
 
@@ -278,9 +277,11 @@ describe('markdown-mirrors helpers', () => {
     // resolve to real markdown.
     it('frames v0.2.0 (first release) as "no predecessor to diff against"', () => {
       const out = renderFrozenChangesPage('0.2.0');
+      const draftVersion = getDraftScorecardVersion();
       expect(out).toContain('v0.2.0');
       expect(out).toContain('first scorecard release');
-      expect(out).toContain('/scorecards/draft/changes/');
+      expect(out).toContain(`/scorecards/${draftVersion}/changes/`);
+      expect(out).not.toContain('/scorecards/draft/changes/');
       expect(out).not.toContain('**Added**');
       expect(out).not.toContain('**Bumped**');
       expect(out).not.toContain('successor to');
@@ -288,10 +289,12 @@ describe('markdown-mirrors helpers', () => {
 
     it('frames v0.3.0 as the successor to v0.2.0 and links to release notes', () => {
       const out = renderFrozenChangesPage('0.3.0');
+      const draftVersion = getDraftScorecardVersion();
       expect(out).toContain('v0.3.0');
       expect(out).toContain('successor to [v0.2.0](/scorecards/0.2.0/)');
       expect(out).toContain('/release-notes/');
-      expect(out).toContain('/scorecards/draft/changes/');
+      expect(out).toContain(`/scorecards/${draftVersion}/changes/`);
+      expect(out).not.toContain('/scorecards/draft/changes/');
       expect(out).not.toContain('first scorecard release');
     });
   });

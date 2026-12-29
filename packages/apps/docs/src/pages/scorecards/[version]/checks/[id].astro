@@ -7,7 +7,6 @@ import {
   listAllScorecards,
   getScorecardByVersion,
   getCheckSummary,
-  getDraftScorecardVersion,
   isDraftScorecardVersion,
 } from '~/lib/scorecard-data';
 
@@ -17,7 +16,6 @@ export const getStaticPaths = (async () => {
     params: { version: string; id: string };
     props: { entrySlug: string; resolvedVersion: string };
   }> = [];
-  const draftVersion = getDraftScorecardVersion();
   for (const card of listAllScorecards()) {
     const scorecard = getScorecardByVersion(card.version);
     const allIds = new Set([
@@ -30,14 +28,6 @@ export const getStaticPaths = (async () => {
         params: { version: card.version, id: entry.data.id },
         props: { entrySlug: entry.slug, resolvedVersion: card.version },
       });
-      // Mirror every draft check id under the `/scorecards/draft/...`
-      // alias so both URLs work.
-      if (card.version === draftVersion) {
-        paths.push({
-          params: { version: 'draft', id: entry.data.id },
-          props: { entrySlug: entry.slug, resolvedVersion: draftVersion },
-        });
-      }
     }
   }
   return paths;
