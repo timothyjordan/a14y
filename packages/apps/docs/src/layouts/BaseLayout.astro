@@ -3,6 +3,7 @@ import '~/styles/global.css';
 import Analytics from '~/components/Analytics.astro';
 import ScorecardSubHeader from '~/components/ScorecardSubHeader.astro';
 import { getLatestScorecardVersion, getScorecardByVersion } from '~/lib/scorecard-data';
+import { getPageLastmod } from '~/lib/page-lastmod';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -66,7 +67,7 @@ const breadcrumbItems = [
   }),
 ];
 
-const dateModified = new Date().toISOString();
+const dateModified = getPageLastmod(Astro.url.pathname);
 
 const jsonLd = {
   '@context': 'https://schema.org',

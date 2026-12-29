@@ -12,12 +12,16 @@ import {
   getLatestScorecardVersion,
   isDraftScorecardVersion,
 } from '../lib/scorecard-data';
-import { applyPageSubstitutions } from '../lib/page-substitutions';
+import {
+  applyPageSubstitutions,
+  getPageSubstitutions,
+} from '../lib/page-substitutions';
 import {
   renderPageMarkdown,
   extractMetadataFromHtml,
 } from '../lib/html-to-markdown';
 import { listRetiredDraftRedirects } from '../lib/site-routes';
+import { getPageLastmod } from '../lib/page-lastmod';
 
 /**
  * Pages whose canonical source is the `.astro` file (too much
@@ -112,7 +116,6 @@ export function markdownMirrorsIntegration(): AstroIntegration {
         const checksContentDir = path.join(docsRoot, 'src/content/checks');
         const pagesContentDir = path.join(docsRoot, 'src/content/pages');
 
-        const lastUpdated = new Date().toISOString();
         const sitemapHref = '/sitemap.md';
 
         const docVersion = getLatestScorecardVersion();
@@ -198,8 +201,9 @@ export function markdownMirrorsIntegration(): AstroIntegration {
               intro.frontmatter.description ??
                 'a14y · agent readability for the web · Privacy',
             );
-            const introBody = applyPageSubstitutions(intro.body).replace(/\n+$/, '');
-            const tailBody = applyPageSubstitutions(tail.body).replace(/\n+$/, '');
+            const privacySubs = getPageSubstitutions('/privacy/');
+            const introBody = applyPageSubstitutions(intro.body, privacySubs).replace(/\n+$/, '');
+            const tailBody = applyPageSubstitutions(tail.body, privacySubs).replace(/\n+$/, '');
             body = `${introBody}\n\n${tailBody}`;
           } else if (pagesSlug === 'scorecards') {
             // The /scorecards/ page is split across two markdown
@@ -222,8 +226,9 @@ export function markdownMirrorsIntegration(): AstroIntegration {
               intro.frontmatter.description ??
                 'a14y · agent readability for the web · Scorecards',
             );
-            const introBody = applyPageSubstitutions(intro.body).replace(/\n+$/, '');
-            const tailBody = applyPageSubstitutions(tail.body).replace(/\n+$/, '');
+            const scorecardsSubs = getPageSubstitutions('/scorecards/');
+            const introBody = applyPageSubstitutions(intro.body, scorecardsSubs).replace(/\n+$/, '');
+            const tailBody = applyPageSubstitutions(tail.body, scorecardsSubs).replace(/\n+$/, '');
             body = `${introBody}\n\n${renderShippedVersionsList()}\n\n${tailBody}`;
           } else if (pagesSlug === 'scorecards-version') {
             // The /scorecards/<version>/ page is fully dynamic — its
@@ -305,7 +310,8 @@ export function markdownMirrorsIntegration(): AstroIntegration {
               parsed.frontmatter.description ??
                 `a14y · agent readability for the web · ${title}`,
             );
-            body = applyPageSubstitutions(parsed.body);
+            const pageRoute = cleanPath === '' ? '/' : `/${cleanPath}/`;
+            body = applyPageSubstitutions(parsed.body, getPageSubstitutions(pageRoute));
           } else {
             // Fallback for any page added without a matching `pages`
             // collection entry: emit the legacy stub so the mirror
@@ -327,11 +333,12 @@ export function markdownMirrorsIntegration(): AstroIntegration {
             body = `# ${title}\n\nThis is the markdown mirror of [${canonicalPath}](${canonicalPath}). Open the canonical page for the full rendered version with navigation, code blocks, and the version selector.\n`;
           }
 
+          const canonicalPath = cleanPath === '' ? '/' : `/${cleanPath}/`;
           const frontmatter = formatFrontmatter({
             title,
             description,
             doc_version: docVersion,
-            last_updated: lastUpdated,
+            last_updated: getPageLastmod(canonicalPath),
           });
 
           const sitemapFooter = `\n## Sitemap\n\nFull docs site index: [${sitemapHref}](${sitemapHref}).\n`;
@@ -357,7 +364,7 @@ export function markdownMirrorsIntegration(): AstroIntegration {
             title: `Moved to ${toPath}`,
             description: `Retired draft scorecard mirror moved to ${targetMd}.`,
             doc_version: docVersion,
-            last_updated: lastUpdated,
+            last_updated: getPageLastmod(toPath),
           });
           const body =
             `# Moved to ${toPath}\n\n` +
@@ -554,7 +561,7 @@ export function renderShippedVersionsList(): string {
     lines.push('');
     const checkCount = Object.keys(draft.checks).length;
     lines.push(
-      `- [v${draft.version} (draft)](/scorecards/draft/) — ${draft.description}`,
+      `- [v${draft.version} (draft)](/scorecards/${draft.version}/) — ${draft.description}`,
     );
     lines.push(`  unreleased · ${checkCount} checks pinned`);
   }
@@ -700,18 +707,19 @@ export function renderFrozenChangesPage(version: string): string {
   const publishedVersions = listPublishedScorecards().map((c) => c.version);
   const idx = publishedVersions.indexOf(version);
   const predecessorVersion = idx > 0 ? publishedVersions[idx - 1] : null;
+  const draftVersion = getDraftScorecardVersion();
 
   if (predecessorVersion === null) {
     return [
       `Scorecard [v${version}](/scorecards/${version}/) is the first scorecard release and therefore doesn't have a changelist.`,
       '',
-      'See the [draft scorecard\'s changes page](/scorecards/draft/changes/) for what\'s in flight for the next release.',
+      `See the [draft scorecard's changes page](/scorecards/${draftVersion}/changes/) for what's in flight for the next release.`,
     ].join('\n');
   }
   return [
     `Scorecard [v${version}](/scorecards/${version}/) shipped as the successor to [v${predecessorVersion}](/scorecards/${predecessorVersion}/); see [release notes](/release-notes/) for the prose summary of what changed at cut time.`,
     '',
-    'The [draft scorecard\'s changes page](/scorecards/draft/changes/) tracks the next release\'s in-flight diff.',
+    `The [draft scorecard's changes page](/scorecards/${draftVersion}/changes/) tracks the next release's in-flight diff.`,
   ].join('\n');
 }
 

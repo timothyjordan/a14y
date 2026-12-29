@@ -1,5 +1,14 @@
 export const CONTENT_USAGE_VALUE = 'train-ai=y, ai-use=y, search=y';
 
+export interface WorkerRedirectConfig {
+  permanentRedirects: Record<string, string>;
+  draftScorecardVersion?: string;
+}
+
+const DEFAULT_REDIRECT_CONFIG: WorkerRedirectConfig = {
+  permanentRedirects: {},
+};
+
 const PRODUCTION_ORIGIN = 'https://a14y.dev';
 const PRODUCTION_HOST = 'a14y.dev';
 const WWW_HOST = 'www.a14y.dev';
@@ -156,6 +165,67 @@ export function safePathname(rawUrl: string): string {
   }
 }
 
+/**
+ * Resolve temporary 302 targets for `/scorecards/draft` alias URLs (HTML and
+ * `.md` forms) to the active concrete draft scorecard version in one hop.
+ */
+export function resolveDraftAliasRedirect(
+  pathname: string,
+  draftScorecardVersion: string | undefined,
+): string | null {
+  if (!draftScorecardVersion) return null;
+
+  if (pathname === '/scorecards/draft.md') {
+    return `/scorecards/${draftScorecardVersion}.md`;
+  }
+  if (pathname.startsWith('/scorecards/draft/') && pathname.endsWith('.md')) {
+    const collapsed = pathname
+      .slice('/scorecards/draft/'.length)
+      .replace(/\/+/g, '/')
+      .replace(/^\/+/, '');
+    if (!collapsed || collapsed === '.md' || collapsed.endsWith('/.md')) {
+      return null;
+    }
+    return `/scorecards/${draftScorecardVersion}/${collapsed}`;
+  }
+
+  if (pathname === '/scorecards/draft' || pathname === '/scorecards/draft/') {
+    return `/scorecards/${draftScorecardVersion}/`;
+  }
+  if (pathname.startsWith('/scorecards/draft/')) {
+    const cleanTail = pathname
+      .slice('/scorecards/draft/'.length)
+      .replace(/\/+/g, '/')
+      .replace(/^\/+|\/+$/g, '');
+    if (!cleanTail) {
+      return `/scorecards/${draftScorecardVersion}/`;
+    }
+    return `/scorecards/${draftScorecardVersion}/${cleanTail}/`;
+  }
+
+  return null;
+}
+
+/**
+ * Resolve permanent 301 targets from a trailing-slashed redirect map, matching
+ * incoming paths both with and without trailing slashes in a single hop.
+ */
+export function resolvePermanentRedirect(
+  pathname: string,
+  permanentRedirects: Record<string, string>,
+): string | null {
+  const normalized =
+    pathname === '/' ? '/' : `${pathname.replace(/\/+$/, '')}/`;
+  if (!Object.prototype.hasOwnProperty.call(permanentRedirects, normalized)) {
+    return null;
+  }
+  const target = permanentRedirects[normalized];
+  if (typeof target !== 'string' || !target.startsWith('/') || target.startsWith('//')) {
+    return null;
+  }
+  return target;
+}
+
 async function resolveCanonicalPath(
   mirrorPathname: string,
   url: URL,
@@ -215,17 +285,36 @@ async function buildMarkdownResponse(
   });
 }
 
-export async function handleWorkerRequest(request: Request, env: Env): Promise<Response> {
+export async function handleWorkerRequest(
+  request: Request,
+  env: Env,
+  config: WorkerRedirectConfig = DEFAULT_REDIRECT_CONFIG,
+): Promise<Response> {
   const url = new URL(request.url);
 
   if (url.hostname === WWW_HOST) {
-    const target = new URL(`${url.pathname}${url.search}`, PRODUCTION_ORIGIN);
+    const target = new URL(url.toString());
+    target.protocol = 'https:';
+    target.hostname = PRODUCTION_HOST;
+    target.port = '';
+    target.pathname = `/${target.pathname.replace(/^\/+/, '')}`;
     return Response.redirect(target.toString(), 301);
   }
 
   const isGetOrHead = request.method === 'GET' || request.method === 'HEAD';
   if (!isGetOrHead) {
     return env.ASSETS.fetch(request);
+  }
+
+  const draftRedirectTarget = resolveDraftAliasRedirect(
+    url.pathname,
+    config.draftScorecardVersion,
+  );
+  if (draftRedirectTarget) {
+    return Response.redirect(
+      `${canonicalOriginFor(url)}${draftRedirectTarget}${url.search}`,
+      302,
+    );
   }
 
   if (url.pathname.endsWith('.md')) {
@@ -241,6 +330,17 @@ export async function handleWorkerRequest(request: Request, env: Env): Promise<R
       });
     }
     return assetResponse;
+  }
+
+  const permanentRedirectTarget = resolvePermanentRedirect(
+    url.pathname,
+    config.permanentRedirects,
+  );
+  if (permanentRedirectTarget) {
+    return Response.redirect(
+      `${canonicalOriginFor(url)}${permanentRedirectTarget}${url.search}`,
+      301,
+    );
   }
 
   if (prefersMarkdown(request.headers.get('accept'))) {

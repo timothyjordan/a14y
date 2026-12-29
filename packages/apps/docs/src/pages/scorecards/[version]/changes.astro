@@ -15,24 +15,22 @@ import {
 
 /**
  * Release-notes-style page listing every recorded change to the draft
- * scorecard vs the latest published version, with attribution + PR links.
+ * scorecard vs the latest published version, with attribution and PR links.
  *
- * Generated for every scorecard version plus the literal `/scorecards/draft/`
- * alias. Frozen versions render a short "this scorecard is frozen; the
- * in-flight diff lives on the draft" body — that path exists so the version
- * dropdown can switch between draft and frozen `/changes/` URLs without 404ing.
+ * Generated for every concrete scorecard version (the `/scorecards/draft/`
+ * alias redirects to the active draft via the Cloudflare Worker). Frozen
+ * versions render a short notice pointing to the active draft changes page so
+ * the version dropdown can switch between draft and frozen `/changes/` URLs
+ * without 404ing.
  */
-export const getStaticPaths = (() => {
-  const draftVersion = getDraftScorecardVersion();
-  const paths = listAllScorecards().map((card) => ({
+export const getStaticPaths = (() =>
+  listAllScorecards().map((card) => ({
     params: { version: card.version },
     props: { resolvedVersion: card.version },
-  }));
-  paths.push({ params: { version: 'draft' }, props: { resolvedVersion: draftVersion } });
-  return paths;
-}) satisfies GetStaticPaths;
+  }))) satisfies GetStaticPaths;
 
 const resolvedVersion = Astro.props.resolvedVersion as string;
+const draftVersion = getDraftScorecardVersion();
 const latest = getLatestScorecardVersion();
 const isDraft = isDraftScorecardVersion(resolvedVersion);
 const entries = isDraft ? getDraftDiffEntries() : [];
@@ -117,7 +115,7 @@ const sorted = [...entries].sort((a, b) => {
         <p class="lead">
           Scorecard <a href={`${base}/scorecards/${resolvedVersion}/`}>v{resolvedVersion}</a>
           is the first scorecard release and therefore doesn't have a changelist.
-          See the <a href={`${base}/scorecards/draft/changes/`}>draft scorecard's changes page</a>
+          See the <a href={`${base}/scorecards/${draftVersion}/changes/`}>draft scorecard's changes page</a>
           for what's in flight for the next release.
         </p>
       </div>
@@ -135,7 +133,7 @@ const sorted = [...entries].sort((a, b) => {
           shipped as the successor to <a href={`${base}/scorecards/${predecessorVersion}/`}>v{predecessorVersion}</a>;
           see <a href={`${base}/release-notes/`}>release notes</a> for the
           prose summary of what changed at cut time. The
-          <a href={`${base}/scorecards/draft/changes/`}>draft scorecard's changes page</a>
+          <a href={`${base}/scorecards/${draftVersion}/changes/`}>draft scorecard's changes page</a>
           tracks the next release's in-flight diff.
         </p>
       </div>

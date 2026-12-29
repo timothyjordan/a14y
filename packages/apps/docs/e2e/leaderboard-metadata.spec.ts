@@ -63,3 +63,73 @@ test.describe('leaderboard per-site metadata', () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 });
+
+test.describe('leaderboard parameter URL crawl-budget cleanup', () => {
+  test('/leaderboard/ omits ?scorecard= from all anchor hrefs and marks /badge/? links nofollow', async ({
+    page,
+    request,
+  }) => {
+    // Raw HTML check matches what a non-JS crawler receives.
+    const response = await request.get('/leaderboard/');
+    expect(response.ok()).toBe(true);
+    const rawHtml = await response.text();
+    expect(rawHtml).not.toMatch(/<a\b[^>]*href="[^"]*\?scorecard=/i);
+
+    await page.goto('/leaderboard/');
+    await expect(page.locator('a[href*="scorecard="]')).toHaveCount(0);
+
+    const badgeLinks = page.locator('a[href*="/badge/?"]');
+    const badgeCount = await badgeLinks.count();
+    expect(badgeCount).toBeGreaterThan(0);
+    const relValues = await badgeLinks.evaluateAll((els) =>
+      els.map((el) => el.getAttribute('rel') ?? ''),
+    );
+    for (const rel of relValues) {
+      expect(rel.split(/\s+/)).toContain('nofollow');
+    }
+  });
+
+  test('per-site leaderboard page marks /badge/? CTA with rel="nofollow"', async ({ page }) => {
+    await page.goto('/leaderboard/merriam-webster/');
+
+    const embedLink = page.getByRole('link', { name: /Embed Agent-Ready badge for Merriam-Webster/ });
+    await expect(embedLink).toBeVisible();
+    await expect(embedLink).toHaveAttribute('href', /\/badge\/\?/);
+    await expect(embedLink).toHaveAttribute('rel', /\bnofollow\b/);
+
+    const allBadgeLinks = page.locator('a[href*="/badge/?"]');
+    const badgeCount = await allBadgeLinks.count();
+    expect(badgeCount).toBeGreaterThan(0);
+    const relValues = await allBadgeLinks.evaluateAll((els) =>
+      els.map((el) => el.getAttribute('rel') ?? ''),
+    );
+    for (const rel of relValues) {
+      expect(rel.split(/\s+/)).toContain('nofollow');
+    }
+  });
+
+  test('switching /leaderboard/ to v0.2.0 and clicking a site link carries ?scorecard=0.2.0', async ({
+    page,
+  }) => {
+    await page.goto('/leaderboard/');
+
+    const versionSelect = page.locator('[data-scorecard-select]');
+    await expect(versionSelect).toBeVisible();
+    await versionSelect.selectOption('0.2.0');
+    await expect(page).toHaveURL(/\/leaderboard\/\?scorecard=0\.2\.0$/);
+
+    // Anchor href stays clean in the DOM while data-href carries the version.
+    const activePane = page.locator('.leaderboard-pane[data-version="0.2.0"]');
+    await expect(activePane).toBeVisible();
+    const firstRow = activePane.locator('tr.lb-row:not([hidden])').first();
+    const slug = await firstRow.getAttribute('data-slug');
+    expect(slug).toBeTruthy();
+    const siteLink = firstRow.locator('.col-name a');
+    await expect(siteLink).toHaveAttribute('href', `/leaderboard/${slug}/`);
+    await expect(firstRow).toHaveAttribute('data-href', `/leaderboard/${slug}/?scorecard=0.2.0`);
+
+    await siteLink.click();
+    await expect(page).toHaveURL(new RegExp(`/leaderboard/${slug}/\\?scorecard=0\\.2\\.0$`));
+    await expect(page.locator('.score-meta [data-active-version]')).toHaveText('0.2.0');
+  });
+});

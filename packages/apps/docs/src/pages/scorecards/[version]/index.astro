@@ -8,23 +8,16 @@ import {
   listAllScorecards,
   getScorecardByVersion,
   getChecksGroupedByCategory,
-  getDraftScorecardVersion,
   isDraftScorecardVersion,
 } from '~/lib/scorecard-data';
 
-export const getStaticPaths = (() => {
-  const draftVersion = getDraftScorecardVersion();
-  const paths = listAllScorecards().map((card) => ({
+export const getStaticPaths = (() =>
+  listAllScorecards().map((card) => ({
     params: { version: card.version },
-  }));
-  // Friendly alias: /scorecards/draft/ resolves to whichever -draft version
-  // is current. Both URLs render the same page.
-  paths.push({ params: { version: 'draft' }, props: { resolvedVersion: draftVersion } });
-  return paths;
-}) satisfies GetStaticPaths;
+  }))) satisfies GetStaticPaths;
 
 const { version } = Astro.params;
-const resolvedVersion = (Astro.props.resolvedVersion as string | undefined) ?? version!;
+const resolvedVersion = version!;
 const scorecard = getScorecardByVersion(resolvedVersion);
 const groups = getChecksGroupedByCategory(resolvedVersion);
 const siteGroups = groups.filter((g) => g.scope === 'site');

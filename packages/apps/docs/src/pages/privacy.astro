@@ -1,6 +1,7 @@
 ---
 import { getEntry } from 'astro:content';
 import BaseLayout from '~/layouts/BaseLayout.astro';
+import { getPageLastmod } from '~/lib/page-lastmod';
 
 const intro = await getEntry('pages', 'privacy-intro');
 const tail = await getEntry('pages', 'privacy-tail');
@@ -8,9 +9,8 @@ if (!intro || !tail) throw new Error('Missing privacy content entries');
 const { Content: IntroContent } = await intro.render();
 const { Content: TailContent } = await tail.render();
 
-// Build-time stamp. Astro is SSG so this value is fixed per deploy:
-// the freshness signal readers (and agents) look for.
-const lastUpdated = new Date().toISOString().slice(0, 10);
+// Derived from the latest content or page modification date rather than deploy day.
+const lastUpdated = getPageLastmod('/privacy/');
 ---
 
 <BaseLayout

@@ -5,10 +5,17 @@ import {
   appendVary,
   canonicalOriginFor,
   canonicalPathForMarkdown,
+  handleWorkerRequest,
   isStandaloneMarkdownPath,
   mirrorPathFor,
   prefersMarkdown,
+  resolveDraftAliasRedirect,
+  resolvePermanentRedirect,
 } from '../src/lib/worker-handler';
+import {
+  DRAFT_SCORECARD_VERSION,
+  PERMANENT_REDIRECTS,
+} from '../src/generated/worker-redirects';
 
 interface MockAssetEntry {
   status?: number;
@@ -156,6 +163,51 @@ describe('path and header helpers', () => {
     const h3 = new Headers({ Vary: 'Accept-Encoding, accept' });
     appendVary(h3, 'Accept');
     expect(h3.get('vary')).toBe('Accept-Encoding, accept');
+  });
+
+  it('resolves /scorecards/draft alias redirects for HTML and .md paths', () => {
+    expect(resolveDraftAliasRedirect('/scorecards/draft', '0.4.0-draft')).toBe(
+      '/scorecards/0.4.0-draft/',
+    );
+    expect(resolveDraftAliasRedirect('/scorecards/draft/', '0.4.0-draft')).toBe(
+      '/scorecards/0.4.0-draft/',
+    );
+    expect(resolveDraftAliasRedirect('/scorecards/draft///', '0.4.0-draft')).toBe(
+      '/scorecards/0.4.0-draft/',
+    );
+    expect(resolveDraftAliasRedirect('/scorecards/draft/changes', '0.4.0-draft')).toBe(
+      '/scorecards/0.4.0-draft/changes/',
+    );
+    expect(resolveDraftAliasRedirect('/scorecards/draft/changes/', '0.4.0-draft')).toBe(
+      '/scorecards/0.4.0-draft/changes/',
+    );
+    expect(
+      resolveDraftAliasRedirect('/scorecards/draft/checks/html.canonical-link', '0.4.0-draft'),
+    ).toBe('/scorecards/0.4.0-draft/checks/html.canonical-link/');
+    expect(resolveDraftAliasRedirect('/scorecards/draft.md', '0.4.0-draft')).toBe(
+      '/scorecards/0.4.0-draft.md',
+    );
+    expect(resolveDraftAliasRedirect('/scorecards/draft/changes.md', '0.4.0-draft')).toBe(
+      '/scorecards/0.4.0-draft/changes.md',
+    );
+    expect(
+      resolveDraftAliasRedirect('/scorecards/draft/checks/html.canonical-link.md', '0.4.0-draft'),
+    ).toBe('/scorecards/0.4.0-draft/checks/html.canonical-link.md');
+
+    expect(resolveDraftAliasRedirect('/scorecards/draft2/', '0.4.0-draft')).toBeNull();
+    expect(resolveDraftAliasRedirect('/scorecards/0.4.0-draft/', '0.4.0-draft')).toBeNull();
+    expect(resolveDraftAliasRedirect('/scorecards/0.3.0-draft.md', '0.4.0-draft')).toBeNull();
+    expect(resolveDraftAliasRedirect('/scorecards/draft/', undefined)).toBeNull();
+  });
+
+  it('resolves permanent redirects with or without trailing slashes and ignores prototype keys', () => {
+    const map = { '/research/turso/': '/leaderboard/turso/' };
+    expect(resolvePermanentRedirect('/research/turso/', map)).toBe('/leaderboard/turso/');
+    expect(resolvePermanentRedirect('/research/turso', map)).toBe('/leaderboard/turso/');
+    expect(resolvePermanentRedirect('/research/turso//', map)).toBe('/leaderboard/turso/');
+    expect(resolvePermanentRedirect('/research/web/', map)).toBeNull();
+    expect(resolvePermanentRedirect('/toString', map)).toBeNull();
+    expect(resolvePermanentRedirect('/constructor/', map)).toBeNull();
   });
 });
 
@@ -427,8 +479,17 @@ describe('worker.fetch', () => {
       }),
       env,
     );
-    expect(retiredNegotiated.status).toBe(200);
-    expect(retiredNegotiated.headers.get('link')).toBe(
+    expect(retiredNegotiated.status).toBe(301);
+    expect(retiredNegotiated.headers.get('location')).toBe('https://a14y.dev/scorecards/0.3.0/');
+
+    const retiredNegotiatedWithoutRedirectMap = await handleWorkerRequest(
+      new Request('https://a14y.dev/scorecards/0.3.0-draft/', {
+        headers: { Accept: 'text/markdown' },
+      }),
+      env,
+    );
+    expect(retiredNegotiatedWithoutRedirectMap.status).toBe(200);
+    expect(retiredNegotiatedWithoutRedirectMap.headers.get('link')).toBe(
       '<https://a14y.dev/scorecards/0.3.0/>; rel="canonical"',
     );
 
@@ -586,5 +647,305 @@ describe('worker.fetch', () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+
+  it('serves 301 permanent redirects for legacy /research/<slug>/ and retired draft URLs in one hop', async () => {
+    expect(Object.keys(PERMANENT_REDIRECTS).length).toBeGreaterThan(300);
+    const { env, calls } = makeEnv({
+      '/research/web/': {
+        body: '<!doctype html><html><body>Web study</body></html>',
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      },
+    });
+
+    const researchSlash = await worker.fetch(new Request('https://a14y.dev/research/turso/'), env);
+    expect(researchSlash.status).toBe(301);
+    expect(researchSlash.headers.get('location')).toBe('https://a14y.dev/leaderboard/turso/');
+
+    const researchNoSlash = await worker.fetch(
+      new Request('https://a14y.dev/research/turso?utm=search'),
+      env,
+    );
+    expect(researchNoSlash.status).toBe(301);
+    expect(researchNoSlash.headers.get('location')).toBe(
+      'https://a14y.dev/leaderboard/turso/?utm=search',
+    );
+
+    const researchHead = await worker.fetch(
+      new Request('https://a14y.dev/research/turso/', { method: 'HEAD' }),
+      env,
+    );
+    expect(researchHead.status).toBe(301);
+    expect(researchHead.body).toBeNull();
+    expect(researchHead.headers.get('location')).toBe('https://a14y.dev/leaderboard/turso/');
+
+    const retiredOverview = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/0.3.0-draft'),
+      env,
+    );
+    expect(retiredOverview.status).toBe(301);
+    expect(retiredOverview.headers.get('location')).toBe('https://a14y.dev/scorecards/0.3.0/');
+
+    const retiredChanges = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/0.3.0-draft/changes'),
+      env,
+    );
+    expect(retiredChanges.status).toBe(301);
+    expect(retiredChanges.headers.get('location')).toBe(
+      'https://a14y.dev/scorecards/0.3.0/changes/',
+    );
+
+    const retiredCheck = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/0.3.0-draft/checks/html.canonical-link?ref=x'),
+      env,
+    );
+    expect(retiredCheck.status).toBe(301);
+    expect(retiredCheck.headers.get('location')).toBe(
+      'https://a14y.dev/scorecards/0.3.0/checks/html.canonical-link/?ref=x',
+    );
+
+    const staging = await worker.fetch(
+      new Request('https://a14y.oakandohmllc.workers.dev/research/turso/'),
+      env,
+    );
+    expect(staging.status).toBe(301);
+    expect(staging.headers.get('location')).toBe(
+      'https://a14y.oakandohmllc.workers.dev/leaderboard/turso/',
+    );
+
+    const local = await worker.fetch(new Request('http://localhost:8788/research/turso'), env);
+    expect(local.status).toBe(301);
+    expect(local.headers.get('location')).toBe('http://localhost:8788/leaderboard/turso/');
+
+    expect(calls).toEqual([]);
+
+    // Real /research/ articles and excluded slugs (amd, mckinsey) must not redirect.
+    const article = await worker.fetch(new Request('https://a14y.dev/research/web/'), env);
+    expect(article.status).toBe(200);
+
+    const amd = await worker.fetch(new Request('https://a14y.dev/research/amd/'), env);
+    expect(amd.status).toBe(404);
+
+    const mckinsey = await worker.fetch(new Request('https://a14y.dev/research/mckinsey/'), env);
+    expect(mckinsey.status).toBe(404);
+  });
+
+  it('serves 302 temporary redirects for /scorecards/draft/* HTML and .md aliases', async () => {
+    const { env, calls } = makeEnv({});
+
+    const indexNoSlash = await worker.fetch(new Request('https://a14y.dev/scorecards/draft'), env);
+    expect(indexNoSlash.status).toBe(302);
+    expect(indexNoSlash.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/`,
+    );
+
+    const indexSlash = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/?tab=checks'),
+      env,
+    );
+    expect(indexSlash.status).toBe(302);
+    expect(indexSlash.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/?tab=checks`,
+    );
+
+    const changes = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/changes'),
+      env,
+    );
+    expect(changes.status).toBe(302);
+    expect(changes.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/changes/`,
+    );
+
+    const check = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/checks/html.canonical-link/'),
+      env,
+    );
+    expect(check.status).toBe(302);
+    expect(check.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/checks/html.canonical-link/`,
+    );
+
+    const rootMd = await worker.fetch(new Request('https://a14y.dev/scorecards/draft.md'), env);
+    expect(rootMd.status).toBe(302);
+    expect(rootMd.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}.md`,
+    );
+
+    const checkMd = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/checks/html.canonical-link.md?raw=1'),
+      env,
+    );
+    expect(checkMd.status).toBe(302);
+    expect(checkMd.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/checks/html.canonical-link.md?raw=1`,
+    );
+
+    const headDraft = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/', { method: 'HEAD' }),
+      env,
+    );
+    expect(headDraft.status).toBe(302);
+    expect(headDraft.body).toBeNull();
+
+    const stagingDraft = await worker.fetch(
+      new Request('https://a14y.oakandohmllc.workers.dev/scorecards/draft/'),
+      env,
+    );
+    expect(stagingDraft.status).toBe(302);
+    expect(stagingDraft.headers.get('location')).toBe(
+      `https://a14y.oakandohmllc.workers.dev/scorecards/${DRAFT_SCORECARD_VERSION}/`,
+    );
+
+    expect(calls).toEqual([]);
+  });
+
+  it('supports synthetic redirect configs in handleWorkerRequest without global state', async () => {
+    const { env, calls } = makeEnv({});
+    const config = {
+      permanentRedirects: { '/legacy/page/': '/new/page/' },
+      draftScorecardVersion: '9.9.0-draft',
+    };
+
+    const perm = await handleWorkerRequest(
+      new Request('https://a14y.dev/legacy/page?k=v'),
+      env,
+      config,
+    );
+    expect(perm.status).toBe(301);
+    expect(perm.headers.get('location')).toBe('https://a14y.dev/new/page/?k=v');
+
+    const temp = await handleWorkerRequest(
+      new Request('https://a14y.dev/scorecards/draft/changes/'),
+      env,
+      config,
+    );
+    expect(temp.status).toBe(302);
+    expect(temp.headers.get('location')).toBe('https://a14y.dev/scorecards/9.9.0-draft/changes/');
+    expect(calls).toEqual([]);
+  });
+
+  it('passes non-GET/HEAD requests on redirect paths directly to ASSETS', async () => {
+    const { env, calls } = makeEnv({
+      '/research/turso/': { status: 405, body: 'Method Not Allowed' },
+      '/scorecards/draft/': { status: 405, body: 'Method Not Allowed' },
+    });
+
+    const r1 = await worker.fetch(
+      new Request('https://a14y.dev/research/turso/', { method: 'POST' }),
+      env,
+    );
+    expect(r1.status).toBe(405);
+
+    const r2 = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/', { method: 'POST' }),
+      env,
+    );
+    expect(r2.status).toBe(405);
+
+    expect(calls).toEqual(['POST /research/turso/', 'POST /scorecards/draft/']);
+  });
+
+  it('prevents open redirects on www.a14y.dev with protocol-relative or multi-slash paths', async () => {
+    const { env, calls } = makeEnv({});
+
+    const doubleSlash = await worker.fetch(
+      new Request('https://www.a14y.dev//evil.com/?q=1'),
+      env,
+    );
+    expect(doubleSlash.status).toBe(301);
+    expect(doubleSlash.headers.get('location')).toBe('https://a14y.dev/evil.com/?q=1');
+
+    const tripleSlash = await worker.fetch(
+      new Request('https://www.a14y.dev///evil.com'),
+      env,
+    );
+    expect(tripleSlash.status).toBe(301);
+    expect(tripleSlash.headers.get('location')).toBe('https://a14y.dev/evil.com');
+
+    const backslash = await worker.fetch(
+      new Request('https://www.a14y.dev/\\evil.com/path'),
+      env,
+    );
+    expect(backslash.status).toBe(301);
+    expect(backslash.headers.get('location')).toBe('https://a14y.dev/evil.com/path');
+
+    expect(calls).toEqual([]);
+  });
+
+  it('normalizes repeated slashes and rejects malformed .md stems on /scorecards/draft/* redirects', async () => {
+    const { env } = makeEnv({});
+
+    const multiHtml = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft//changes'),
+      env,
+    );
+    expect(multiHtml.status).toBe(302);
+    expect(multiHtml.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/changes/`,
+    );
+
+    const multiEvil = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft//evil.com'),
+      env,
+    );
+    expect(multiEvil.status).toBe(302);
+    expect(multiEvil.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/evil.com/`,
+    );
+
+    const multiMd = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft//changes.md'),
+      env,
+    );
+    expect(multiMd.status).toBe(302);
+    expect(multiMd.headers.get('location')).toBe(
+      `https://a14y.dev/scorecards/${DRAFT_SCORECARD_VERSION}/changes.md`,
+    );
+
+    const emptyStemMd = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/.md'),
+      env,
+    );
+    expect(emptyStemMd.status).toBe(404);
+
+    const nestedEmptyStemMd = await worker.fetch(
+      new Request('https://a14y.dev/scorecards/draft/checks/.md'),
+      env,
+    );
+    expect(nestedEmptyStemMd.status).toBe(404);
+  });
+
+  it('ignores non-relative or protocol-relative permanent redirect targets as defense in depth', async () => {
+    const { env } = makeEnv({});
+    const config = {
+      permanentRedirects: {
+        '/bad-proto/': '//evil.com/',
+        '/bad-abs/': 'https://evil.com/',
+        '/good/': '/safe/',
+      },
+    };
+
+    const badProto = await handleWorkerRequest(
+      new Request('https://a14y.dev/bad-proto/'),
+      env,
+      config,
+    );
+    expect(badProto.status).toBe(404);
+
+    const badAbs = await handleWorkerRequest(
+      new Request('https://a14y.dev/bad-abs/'),
+      env,
+      config,
+    );
+    expect(badAbs.status).toBe(404);
+
+    const good = await handleWorkerRequest(
+      new Request('https://a14y.dev/good/'),
+      env,
+      config,
+    );
+    expect(good.status).toBe(301);
+    expect(good.headers.get('location')).toBe('https://a14y.dev/safe/');
   });
 });
