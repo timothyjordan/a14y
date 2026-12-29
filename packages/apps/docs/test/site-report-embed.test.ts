@@ -23,4 +23,10 @@ describe('per-site report page embed-badge CTA (TJ-642 activation)', () => {
   it('sets a per-site aria-label so screen readers read which site the badge belongs to', () => {
     expect(page).toMatch(/aria-label=\{`Embed Agent-Ready badge for \$\{entry\.name\}`\}/);
   });
+
+  it('marks the embed-badge CTA with rel="nofollow"', () => {
+    const match = page.match(/<a\b[^>]*class="embed-badge-cta"[^>]*>/);
+    expect(match).not.toBeNull();
+    expect(match![0]).toMatch(/\brel="[^"]*\bnofollow\b[^"]*"/);
+  });
 });

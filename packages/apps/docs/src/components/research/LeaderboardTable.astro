@@ -58,7 +58,7 @@ function hostOf(url: string): string {
         >
           <td class="col-rank"><span class="rank">{i + 1}</span></td>
           <td class="col-name">
-            <a href={siteRunUrl(entry.slug, scorecardVersion)}>
+            <a href={siteRunUrl(entry.slug)}>
               <span class="lb-name">{entry.name}</span>
               <span class="lb-host">{hostOf(entry.url)}</span>
             </a>
@@ -118,6 +118,7 @@ function hostOf(url: string): string {
             <a
               class="lb-badge-link"
               href={leaderboardEntryBadgeUrl(entry, scorecardVersion)}
+              rel="nofollow"
               aria-label={`Embed Agent-Ready badge for ${entry.name}`}
             >Badge</a>
           </td>
@@ -344,32 +345,64 @@ function hostOf(url: string): string {
 </style>
 
 <script is:inline>
-  // Make the entire leaderboard row a click target for the scorecard
-  // page, while preserving the inner anchors (the .col-name link, which
-  // is the keyboard/screen-reader handle, and every .lb-fail-id in the
-  // Top failures column, which links to its own check page). Mouse
-  // users get the affordance on the whole row; keyboard users still
-  // tab to the col-name anchor and activate it the usual way.
+  // Make the entire leaderboard row a click target for the per-site page,
+  // while preserving inner anchors (.lb-fail-id and .lb-badge-link follow
+  // their own href natively). Every .col-name anchor emits a clean canonical
+  // /leaderboard/<slug>/ href in HTML so crawlers do not index ?scorecard=
+  // duplicates, while tr.lb-row carries data-href with ?scorecard=<v> for
+  // non-latest panes. Intercepting clicks on .col-name anchors when data-href
+  // differs preserves version carry-over for interactive navigation.
   (function () {
-    var table = document.querySelector('.leaderboard');
-    if (!table) return;
-    table.addEventListener('click', function (e) {
-      // If the click landed on an anchor (or anything inside one),
-      // let it handle navigation itself — including modifier-clicks
-      // and middle-clicks for new tabs.
-      if (e.target.closest('a')) return;
-      var row = e.target.closest('tr.lb-row');
-      if (!row) return;
-      var href = row.getAttribute('data-href');
-      if (!href) return;
-      // Mirror normal anchor semantics: middle/cmd/ctrl/shift open in
-      // new tab/window. Browsers handle this on real <a> automatically;
-      // we replicate the meaningful subset here.
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) {
+    var tables = document.querySelectorAll('.leaderboard');
+    if (!tables.length) return;
+
+    function navigate(href, newTab) {
+      if (newTab) {
         window.open(href, '_blank');
       } else {
         window.location.href = href;
       }
-    });
+    }
+
+    function resolveRowNavigation(target) {
+      if (!target || typeof target.closest !== 'function') return null;
+      var row = target.closest('tr.lb-row');
+      if (!row) return null;
+      var rowHref = row.getAttribute('data-href');
+      if (!rowHref) return null;
+      var anchor = target.closest('a');
+      if (anchor) {
+        // Non-site links (check docs, badge embed) always follow their own href.
+        if (!anchor.closest('.col-name')) return null;
+        // Latest scorecard pane: anchor href already matches data-href, so let
+        // the browser handle native link navigation.
+        if (anchor.getAttribute('href') === rowHref) return null;
+        return { href: rowHref, fromAnchor: true };
+      }
+      return { href: rowHref, fromAnchor: false };
+    }
+
+    for (var i = 0; i < tables.length; i++) {
+      var table = tables[i];
+      if (table.__a14yRowClickBound) continue;
+      table.__a14yRowClickBound = true;
+
+      table.addEventListener('click', function (e) {
+        if (e.defaultPrevented) return;
+        var nav = resolveRowNavigation(e.target);
+        if (!nav) return;
+        if (nav.fromAnchor) e.preventDefault();
+        var newTab = e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1;
+        navigate(nav.href, newTab);
+      });
+
+      table.addEventListener('auxclick', function (e) {
+        if (e.defaultPrevented || e.button !== 1) return;
+        var nav = resolveRowNavigation(e.target);
+        if (!nav) return;
+        e.preventDefault();
+        navigate(nav.href, true);
+      });
+    }
   })();
 </script>

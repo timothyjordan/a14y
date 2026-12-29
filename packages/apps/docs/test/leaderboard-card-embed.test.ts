@@ -52,4 +52,20 @@ describe('LeaderboardTable Badge column (TJ-642 activation)', () => {
     // certain the badge CTA is an <a>, not a <button> or div.
     expect(html).toMatch(/<a[^>]*class="lb-badge-link"[^>]*>Badge<\/a>/);
   });
+
+  it('marks every badge link with rel="nofollow" so crawlers do not index parameterized badge URLs', async () => {
+    const container = await AstroContainer.create();
+    const entries = getLeaderboard().slice(0, 3);
+    const scorecardVersion =
+      getLatestAvailableScorecard() ?? getResearchData().scorecardVersion;
+    const html = await container.renderToString(LeaderboardTable, {
+      props: { entries, scorecardVersion },
+    });
+
+    const badgeAnchors = html.match(/<a\b[^>]*class="lb-badge-link"[^>]*>/g) ?? [];
+    expect(badgeAnchors).toHaveLength(entries.length);
+    for (const tag of badgeAnchors) {
+      expect(tag).toMatch(/\brel="[^"]*\bnofollow\b[^"]*"/);
+    }
+  });
 });
